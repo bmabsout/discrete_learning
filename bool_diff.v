@@ -385,3 +385,362 @@ Proof.
 Qed.
 
 
+
+(* ------------------------------------------------------------------ *)
+(* When is the chain rule exact?                                       *)
+(* chain_rule above covers one path from x to the output. When x        *)
+(* reaches the output along two paths, a second-order term appears.    *)
+(* ------------------------------------------------------------------ *)
+
+(* Does flipping b change whether flipping a matters? *)
+Definition bool_deriv2 (g: bool -> bool -> bool) (a b: bool) : bool :=
+  xorb (xorb (g a b) (g (negb a) b))
+       (xorb (g a (negb b)) (g (negb a) (negb b))).
+
+(* The usual rule: XOR the contributions of the two paths *)
+Definition first_order (g: bool -> bool -> bool) (a b da db: bool) : bool :=
+  xorb (andb da (bool_deriv (fun y => g y b) a))
+       (andb db (bool_deriv (fun y => g a y) b)).
+
+(* What the usual rule leaves out *)
+Definition interaction (g: bool -> bool -> bool) (a b da db: bool) : bool :=
+  andb (andb da db) (bool_deriv2 g a b).
+
+Ltac case_binary g :=
+  repeat match goal with
+  | [ |- context[g ?a ?b] ] => destruct (g a b)
+  end.
+
+Lemma gate_flip : forall (g: bool -> bool -> bool) (a b da db: bool),
+  xorb (g a b) (g (xorb a da) (xorb b db)) =
+  xorb (first_order g a b da db) (interaction g a b da db).
+Proof.
+  intros. unfold first_order, interaction, bool_deriv2, bool_deriv.
+  destruct a, b, da, db; simpl; case_binary g; reflexivity.
+Qed.
+
+Theorem chain_rule_two_paths :
+  forall (g: bool -> bool -> bool) (f1 f2: bool_fn) (x: bool),
+  bool_deriv (fun y => g (f1 y) (f2 y)) x =
+  xorb (first_order g (f1 x) (f2 x) (bool_deriv f1 x) (bool_deriv f2 x))
+       (interaction g (f1 x) (f2 x) (bool_deriv f1 x) (bool_deriv f2 x)).
+Proof.
+  intros. rewrite <- gate_flip. unfold bool_deriv.
+  destruct (f1 x), (f1 (negb x)), (f2 x), (f2 (negb x)); reflexivity.
+Qed.
+
+(* So the usual rule is exact precisely when the interaction vanishes *)
+Theorem first_order_exact_iff :
+  forall (g: bool -> bool -> bool) (f1 f2: bool_fn) (x: bool),
+  bool_deriv (fun y => g (f1 y) (f2 y)) x =
+    first_order g (f1 x) (f2 x) (bool_deriv f1 x) (bool_deriv f2 x)
+  <-> interaction g (f1 x) (f2 x) (bool_deriv f1 x) (bool_deriv f2 x) = false.
+Proof.
+  intros. rewrite chain_rule_two_paths.
+  destruct (first_order _ _ _ _ _), (interaction _ _ _ _ _); simpl;
+    split; intro H; try reflexivity; discriminate H.
+Qed.
+
+(* Whole circuits. A variable may occur many times, which models fan-out. *)
+Inductive circuit : Type :=
+  | Const (c: bool)
+  | Var (i: nat)
+  | Gate (g: bool -> bool -> bool) (l r: circuit).
+
+Definition env := nat -> bool.
+
+Definition flip (e: env) (i: nat) : env :=
+  fun j => if Nat.eqb i j then negb (e j) else e j.
+
+Fixpoint eval (e: env) (c: circuit) : bool :=
+  match c with
+  | Const b => b
+  | Var j => e j
+  | Gate g l r => g (eval e l) (eval e r)
+  end.
+
+(* Ground truth: flip input i, rerun, compare *)
+Definition sensitivity (e: env) (i: nat) (c: circuit) : bool :=
+  xorb (eval e c) (eval (flip e i) c).
+
+(* Forward propagation, with the interaction term *)
+Fixpoint forward_sens (e: env) (i: nat) (c: circuit) : bool :=
+  match c with
+  | Const _ => false
+  | Var j => Nat.eqb i j
+  | Gate g l r =>
+      let a := eval e l in let b := eval e r in
+      let da := forward_sens e i l in let db := forward_sens e i r in
+      xorb (first_order g a b da db) (interaction g a b da db)
+  end.
+
+(* Reverse mode: push s down from the output, XOR where paths meet *)
+Fixpoint backprop (e: env) (i: nat) (s: bool) (c: circuit) : bool :=
+  match c with
+  | Const _ => false
+  | Var j => andb s (Nat.eqb i j)
+  | Gate g l r =>
+      let a := eval e l in let b := eval e r in
+      xorb (backprop e i (andb s (bool_deriv (fun y => g y b) a)) l)
+           (backprop e i (andb s (bool_deriv (fun y => g a y) b)) r)
+  end.
+
+Theorem forward_sens_exact : forall e i c,
+  forward_sens e i c = sensitivity e i c.
+Proof.
+  intros e i c. unfold sensitivity.
+  induction c as [b | j | g l IHl r IHr]; simpl.
+  - destruct b; reflexivity.
+  - unfold flip. destruct (Nat.eqb i j), (e j); reflexivity.
+  - rewrite IHl, IHr, <- gate_flip.
+    destruct (eval e l), (eval (flip e i) l), (eval e r), (eval (flip e i) r);
+      reflexivity.
+Qed.
+
+(* No gate sees input i arrive on both sides at once *)
+Fixpoint no_reconvergence (e: env) (i: nat) (c: circuit) : Prop :=
+  match c with
+  | Gate _ l r =>
+      andb (sensitivity e i l) (sensitivity e i r) = false
+      /\ no_reconvergence e i l /\ no_reconvergence e i r
+  | _ => True
+  end.
+
+Theorem backprop_exact : forall e i c,
+  no_reconvergence e i c ->
+  forall s, backprop e i s c = andb s (sensitivity e i c).
+Proof.
+  intros e i c. induction c as [b | j | g l IHl r IHr]; intros H s.
+  - simpl. unfold sensitivity. destruct s, b; reflexivity.
+  - rewrite <- forward_sens_exact. reflexivity.
+  - destruct H as [Hs [Hl Hr]]. simpl. rewrite IHl, IHr by assumption.
+    rewrite <- (forward_sens_exact e i (Gate g l r)). simpl.
+    rewrite !forward_sens_exact. unfold interaction. rewrite Hs.
+    unfold first_order.
+    destruct s, (sensitivity e i l), (sensitivity e i r),
+      (bool_deriv (fun y => g y (eval e r)) (eval e l)),
+      (bool_deriv (fun y => g (eval e l) y) (eval e r)); reflexivity.
+Qed.
+
+(* The smallest failure: a AND a. Flipping a matters, backprop says no. *)
+Example backprop_misses_reuse :
+  let e := fun _ => true in
+  let c := Gate andb (Var 0) (Var 0) in
+  backprop e 0 true c = false /\ sensitivity e 0 c = true.
+Proof. split; reflexivity. Qed.
+
+(* ------------------------------------------------------------------ *)
+(* Composition through a neuron: XOR, integer sum, threshold          *)
+(* ------------------------------------------------------------------ *)
+From Coq Require Import ZArith.
+Open Scope Z_scope.
+
+(* +1 if a flip of b raises it, -1 if it lowers it *)
+Definition direction (b: bool) : Z := if b then -1 else 1.
+
+(* Number of TRUEs of xor(x, w) over the inputs of one neuron *)
+Fixpoint xor_count (l: list (bool * bool)) : Z :=
+  match l with
+  | [] => 0
+  | (x, w) :: rest => Z.b2z (xorb x w) + xor_count rest
+  end.
+
+Lemma xor_count_app : forall l1 l2,
+  xor_count (l1 ++ l2) = xor_count l1 + xor_count l2.
+Proof.
+  induction l1 as [| [x w] l1 IH]; intros; simpl; [reflexivity | rewrite IH; lia].
+Qed.
+
+(* Flipping any one weight moves the sum by exactly one, in a known direction *)
+Theorem flip_weight_moves_sum : forall l1 x w l2,
+  xor_count (l1 ++ (x, negb w) :: l2) =
+  xor_count (l1 ++ (x, w) :: l2) + direction x * direction w.
+Proof.
+  intros. rewrite !xor_count_app. destruct x, w; cbn [xor_count xorb negb Z.b2z direction]; lia.
+Qed.
+
+Definition fires (tau s: Z) : bool := tau <=? s.
+
+(* Change of the output when the sum moves by d *)
+Definition output_change (tau s d: Z) : Z :=
+  Z.b2z (fires tau (s + d)) - Z.b2z (fires tau s).
+
+(* The derivative in deep_boolean.typ: the change when s goes to s + 1 *)
+Definition step_up (tau s: Z) : Z := if s =? tau - 1 then 1 else 0.
+
+Ltac threshold_cases :=
+  unfold output_change, step_up, fires;
+  repeat match goal with
+  | [ |- context[?a <=? ?b] ] => destruct (Z.leb_spec a b)
+  | [ |- context[?a =? ?b] ] => destruct (Z.eqb_spec a b)
+  end; simpl; try lia.
+
+(* A move down from s is the reverse of a move up from s - 1 *)
+Theorem threshold_rule_up : forall tau s,
+  output_change tau s 1 = step_up tau s.
+Proof. intros. threshold_cases. Qed.
+
+Theorem threshold_rule_down : forall tau s,
+  output_change tau s (-1) = - step_up tau (s - 1).
+Proof. intros. threshold_cases. Qed.
+
+(* Multiplying the derivative at s by the direction is wrong for a neuron
+   sitting exactly on its threshold: it turns off, the rule says it stays. *)
+Theorem naive_threshold_rule_fails_down : forall tau,
+  output_change tau tau (-1) = -1 /\ step_up tau tau * (-1) = 0.
+Proof. intros. split; threshold_cases. Qed.
+
+(* ... and that is one of only two places where it is wrong *)
+Theorem naive_threshold_rule_down_iff : forall tau s,
+  output_change tau s (-1) = step_up tau s * (-1)
+  <-> (s <> tau /\ s <> tau - 1).
+Proof.
+  intros. rewrite threshold_rule_down. unfold step_up.
+  destruct (Z.eqb_spec (s - 1) (tau - 1)), (Z.eqb_spec s (tau - 1)); lia.
+Qed.
+
+(* Several inputs changing together: only the total move matters. Adding up
+   the effect of each input alone can miss the crossing. *)
+Example separate_effects_miss_joint_crossing :
+  output_change 2 0 1 + output_change 2 0 1 = 0 /\ output_change 2 0 2 = 1.
+Proof. split; reflexivity. Qed.
+
+(* ------------------------------------------------------------------ *)
+(* The same neuron built only from gates                              *)
+(* No integer rule is needed: the gate rules above already give it.   *)
+(* ------------------------------------------------------------------ *)
+Close Scope Z_scope.
+
+Definition count (l: list bool) : nat := length (filter (fun b => b) l).
+
+(* At least k of (x :: xs): at least k of xs, or x and at least k-1 of xs *)
+Fixpoint at_least (k: nat) (cs: list circuit) : circuit :=
+  match k, cs with
+  | O, _ => Const true
+  | S _, [] => Const false
+  | S k', c :: rest => Gate orb (at_least k rest) (Gate andb c (at_least k' rest))
+  end.
+
+Theorem at_least_counts : forall e cs k,
+  eval e (at_least k cs) = Nat.leb k (count (map (eval e) cs)).
+Proof.
+  intros e cs. induction cs as [| c rest IH]; intros [| k]; try reflexivity.
+  cbn [at_least eval map]. rewrite !IH. unfold count.
+  cbn [filter]. destruct (eval e c); cbn [length].
+  - destruct (Nat.leb_spec (S k) (length (filter (fun b => b) (map (eval e) rest)))),
+      (Nat.leb_spec k (length (filter (fun b => b) (map (eval e) rest)))),
+      (Nat.leb_spec (S k) (S (length (filter (fun b => b) (map (eval e) rest)))));
+      try reflexivity; lia.
+  - destruct (Nat.leb (S k) _), (Nat.leb k _); reflexivity.
+Qed.
+
+(* One flip: it matters exactly when the OTHER inputs count to k-1. In terms of
+   the full sum s that is s = k-1 if x was off and s = k if x was on. *)
+Theorem threshold_deriv : forall (xs: list bool) (k: nat) (x: bool),
+  bool_deriv (fun y => Nat.leb (S k) (count (y :: xs))) x = Nat.eqb (count xs) k.
+Proof.
+  intros. unfold bool_deriv, count. destruct x; cbn [filter negb length];
+  destruct (Nat.eqb_spec (length (filter (fun b => b) xs)) k),
+    (Nat.leb_spec (S k) (length (filter (fun b => b) xs))),
+    (Nat.leb_spec (S k) (S (length (filter (fun b => b) xs))));
+    try reflexivity; lia.
+Qed.
+
+(* Any set d of inputs flipping together, through any circuit *)
+Definition flip_set (e d: env) : env := fun j => xorb (e j) (d j).
+
+Fixpoint forward_change (e d: env) (c: circuit) : bool :=
+  match c with
+  | Const _ => false
+  | Var j => d j
+  | Gate g l r =>
+      let a := eval e l in let b := eval e r in
+      let da := forward_change e d l in let db := forward_change e d r in
+      xorb (first_order g a b da db) (interaction g a b da db)
+  end.
+
+Theorem forward_change_exact : forall e d c,
+  forward_change e d c = xorb (eval e c) (eval (flip_set e d) c).
+Proof.
+  intros e d c. induction c as [b | j | g l IHl r IHr]; simpl.
+  - destruct b; reflexivity.
+  - unfold flip_set. destruct (e j), (d j); reflexivity.
+  - rewrite IHl, IHr, <- gate_flip.
+    destruct (eval e l), (eval (flip_set e d) l),
+      (eval e r), (eval (flip_set e d) r); reflexivity.
+Qed.
+
+(* A Boolean neuron on arbitrary sub-circuits, so layers can be stacked *)
+Definition neuron (tau: nat) (inputs weights: list circuit) : circuit :=
+  at_least tau (map (fun p => Gate xorb (fst p) (snd p)) (combine inputs weights)).
+
+(* Joint flips of inputs and weights give the exact change of the integer test *)
+Corollary neuron_change_exact : forall e d tau xs ws,
+  let sum v := count (map (fun p => xorb (eval v (fst p)) (eval v (snd p))) (combine xs ws)) in
+  forward_change e d (neuron tau xs ws) =
+  xorb (Nat.leb tau (sum e)) (Nat.leb tau (sum (flip_set e d))).
+Proof.
+  intros. rewrite forward_change_exact. unfold neuron.
+  rewrite !at_least_counts, !map_map. reflexivity.
+Qed.
+
+(* Reverse mode through one neuron is exact when its inputs are distinct: the
+   two copies of rest in at_least are never sensitive at the same time. *)
+Lemma count_flip_absent : forall e i js, ~ In i js ->
+  map (eval (flip e i)) (map Var js) = map (eval e) (map Var js).
+Proof.
+  intros e i js. induction js as [| j js IH]; intros H; [reflexivity |].
+  simpl in *. rewrite IH by tauto. unfold flip.
+  destruct (Nat.eqb_spec i j); [exfalso; auto | reflexivity].
+Qed.
+
+Lemma count_flip_close : forall e i js, NoDup js ->
+  let m := count (map (eval e) (map Var js)) in
+  let m' := count (map (eval (flip e i)) (map Var js)) in
+  m <= S m' /\ m' <= S m.
+Proof.
+  intros e i js H. induction H as [| j js Hj H IH]; [simpl; lia |].
+  destruct (Nat.eqb_spec i j) as [-> | Hij].
+  - cbn [map]. rewrite (count_flip_absent e j js Hj). cbn [eval].
+    unfold count. cbn [filter]. destruct (e j), (flip e j j); cbn [length]; lia.
+  - cbn [map eval]. replace (flip e i j) with (e j)
+      by (unfold flip; destruct (Nat.eqb_spec i j); [contradiction | reflexivity]).
+    unfold count in *. cbn [filter]. destruct (e j); cbn [length]; lia.
+Qed.
+
+Lemma neuron_no_reconvergence : forall e i js, NoDup js ->
+  forall k, no_reconvergence e i (at_least k (map Var js)).
+Proof.
+  intros e i js H. induction H as [| j js Hj H IH]; intros [| k];
+    try exact I.
+  cbn [map at_least no_reconvergence].
+  repeat split; auto.
+  - unfold sensitivity. cbn [eval]. rewrite !at_least_counts.
+    destruct (Nat.eqb_spec i j) as [-> | Hij].
+    + rewrite (count_flip_absent e j js Hj), xorb_nilpotent. reflexivity.
+    + replace (flip e i j) with (e j)
+        by (unfold flip; destruct (Nat.eqb_spec i j); [contradiction | reflexivity]).
+      pose proof (count_flip_close e i js H) as C. cbv zeta in C.
+      set (m := count (map (eval e) (map Var js))) in *.
+      set (m' := count (map (eval (flip e i)) (map Var js))) in *.
+      destruct (e j), (Nat.leb_spec (S k) m), (Nat.leb_spec (S k) m'),
+        (Nat.leb_spec k m), (Nat.leb_spec k m'); try reflexivity; lia.
+  - unfold sensitivity. rewrite !at_least_counts. cbn [eval].
+    destruct (Nat.eqb_spec i j) as [-> | Hij].
+    + rewrite (count_flip_absent e j js Hj), xorb_nilpotent, andb_false_r. reflexivity.
+    + unfold flip at 1. destruct (Nat.eqb_spec i j); [contradiction |].
+      rewrite xorb_nilpotent. reflexivity.
+Qed.
+
+Theorem neuron_backprop_exact : forall e i js k, NoDup js ->
+  forall s, backprop e i s (at_least k (map Var js)) =
+            andb s (sensitivity e i (at_least k (map Var js))).
+Proof. intros. apply backprop_exact, neuron_no_reconvergence. assumption. Qed.
+
+(* It fails once two inputs move together, which is what happens when one
+   hidden unit reaches a later neuron along two paths. *)
+Example neuron_backprop_fails_when_shared :
+  let e := fun _ => true in
+  let c := at_least 2 [Var 0; Var 0] in
+  backprop e 0 true c = false /\ sensitivity e 0 c = true.
+Proof. split; reflexivity. Qed.

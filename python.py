@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from typing import Dict, List, Callable, Tuple
-import operator
+import random
 
 class Node:
     """Represents a node in our computation graph"""
@@ -45,7 +45,7 @@ class BooleanGraph:
         def bwd(inputs, sens):
             # ∂(a OR b)/∂a = not b
             # ∂(a OR b)/∂b = not a
-            return [sens & ~inputs[1], sens & ~inputs[0]]
+            return [sens & (inputs[1] ^ 1), sens & (inputs[0] ^ 1)]
         
         node = Node("OR", [a, b], fwd, bwd)
         self.nodes.append(node)
@@ -86,32 +86,44 @@ class BooleanGraph:
         return self.nodes[-1].value
 
     def backward(self, output_node: Node) -> Dict[Node, bool]:
-        """Backward pass using defined derivatives"""
-        # Reset sensitivities
+        """
+        For every node, would flipping it flip output_node? Run forward() first.
+
+        A node used once follows the chain rule: AND its consumer's sensitivity
+        with the local derivative. A node used several times cannot: XORing its
+        paths drops the interaction between them (chain_rule_two_paths in
+        bool_diff.v), so a AND a would look insensitive to a. For those nodes we
+        flip the value and re-evaluate what is downstream.
+        """
+        uses: Dict[Node, List[Tuple[Node, int]]] = {node: [] for node in self.nodes}
         for node in self.nodes:
             node.sensitivity = 0
-            
-        # Set output sensitivity to 1
+            for position, inp in enumerate(node.inputs):
+                uses[inp].append((node, position))
+
         output_node.sensitivity = 1
-        sensitivities = {}
-        
-        # Traverse nodes in reverse order
         for node in reversed(self.nodes):
-            if node.sensitivity:
-                # Get input values
-                input_values = [inp.value for inp in node.inputs]
-                # Compute derivatives
-                derivatives = node.backward_fn(input_values, node.sensitivity)
-                # Propagate sensitivities to inputs
-                for input_node, deriv in zip(node.inputs, derivatives):
-                    input_node.sensitivity ^= deriv  # XOR for accumulation
-        
-        # Collect input sensitivities
+            if node is output_node:
+                continue
+            if len(uses[node]) == 1:
+                consumer, position = uses[node][0]
+                input_values = [inp.value for inp in consumer.inputs]
+                derivatives = consumer.backward_fn(input_values, consumer.sensitivity)
+                node.sensitivity = derivatives[position] & 1
+            elif uses[node]:
+                node.sensitivity = self._flip_changes(node, output_node)
+
+        return {node: node.sensitivity for node in self.nodes if not node.inputs}
+
+    def _flip_changes(self, flipped: Node, output_node: Node) -> int:
+        """Flip one node, re-evaluate only what changes, compare the output"""
+        changed = {flipped: flipped.value ^ 1}
         for node in self.nodes:
-            if not node.inputs:  # Input node
-                sensitivities[node] = node.sensitivity
-                
-        return sensitivities
+            if any(inp in changed for inp in node.inputs):
+                value = node.forward_fn([changed.get(inp, inp.value) for inp in node.inputs])
+                if value != node.value:
+                    changed[node] = value
+        return int(output_node in changed)
 
 class UInt4:
     """4-bit unsigned integer with automatic modulo"""
@@ -187,6 +199,26 @@ def test_uint2():
     d = uint2_deriv(add_b, a)
     print(f"Derivative of addition at {a} is {d}")
 
+def test_backward_matches_flips(trials=2000, seed=0):
+    """Compare backward() with actually flipping each input, on random circuits"""
+    rng = random.Random(seed)
+    for _ in range(trials):
+        graph = BooleanGraph()
+        inputs = [graph.input() for _ in range(4)]
+        pool = list(inputs)
+        for _ in range(8):
+            gate = rng.choice([graph.AND, graph.OR, graph.XOR, graph.NOT])
+            args = [rng.choice(pool) for _ in range(1 if gate == graph.NOT else 2)]
+            pool.append(gate(*args))
+        values = {node: rng.random() < 0.5 for node in inputs}
+        result = graph.forward(values)
+        sensitivities = graph.backward(graph.nodes[-1])
+        for node in inputs:
+            flipped = graph.forward({**values, node: not values[node]})
+            assert sensitivities[node] == (flipped != result)
+    print(f"backward() matches real flips on {trials} random circuits")
+
 if __name__ == "__main__":
     test_boolean_autodiff()
+    test_backward_matches_flips()
     test_uint2()
