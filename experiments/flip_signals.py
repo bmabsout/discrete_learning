@@ -22,6 +22,7 @@ How many weights flip per step is set by --rule and --ratio:
             accum    accumulate, flip past a threshold (BooleanOptimizer, uses --lr)
 
   python flip_signals.py predict
+  python flip_signals.py batch      signal quality against batch size
   python flip_signals.py train --window 8 --rule prob --ratio 0.001
 """
 import argparse
@@ -179,9 +180,33 @@ def predict(args, data, val):
                   + ' '.join(f'{r:6.2f}' for r in row[k:]), flush=True)
 
 
+def batch_size(args, data, val):
+    """How well does a signal from B images predict single flips on unseen images?"""
+    net = Net(args.hidden)
+    train(net, data, args, 1)
+    units = torch.randint(0, args.hidden, (args.probes * 5,)).tolist()
+    index = torch.randint(0, 784, (len(units),))
+    true = flip_effect(net, *val, units, [i[None] for i in index])
+    sizes = [64, 512, 4096, 40000]
+    print(f'validation accuracy {net.accuracy(*val):.3f}. Correlation of the signal from B training images')
+    print('with the true effect of single flips on 10k other images')
+    print(f"{'window':>8} " + ' '.join(f'B={b:<6}' for b in sizes))
+    for w in ('exact', '1', '2', '4', '8', '16'):
+        row = []
+        for b in sizes:
+            draws = []
+            for _ in range(20 if b <= 512 else 3):
+                P = 0
+                for part in torch.randperm(len(data[0]))[:b].split(1000):
+                    P = P + len(part) * predicted_change(net, data[0][part], data[1][part], w, 'diff')[0]
+                draws.append(corr(P[units, index], true))
+            row.append(sum(draws) / len(draws))
+        print(f'{w:>8} ' + ' '.join(f'{r:8.2f}' for r in row), flush=True)
+
+
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('mode', choices=['predict', 'train'])
+    p.add_argument('mode', choices=['predict', 'batch', 'train'])
     p.add_argument('--window', default='8')
     p.add_argument('--slope', default='grad', choices=['grad', 'diff'])
     p.add_argument('--rule', default='prob', choices=['prob', 'top', 'accum'])
@@ -201,6 +226,8 @@ def main():
     data, val, test = load(args.data)
     if args.mode == 'predict':
         return predict(args, data, val)
+    if args.mode == 'batch':
+        return batch_size(args, data, val)
     net, history, rate = Net(args.hidden), [], []
     train(net, data, args, args.epochs,
           log=lambda e, f: history.append(f'{100 * net.accuracy(*val):.1f}') or rate.append(f))
