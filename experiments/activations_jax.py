@@ -170,11 +170,12 @@ def train(args):
     for epoch in range(args.epochs):
         key, k = jax.random.split(key)
         index = jax.random.permutation(k, len(X))[:n * args.batch].reshape(n, -1)
-        state = epoch_step(state, (index, 1 - (epoch * n + jnp.arange(n)) / (args.epochs * n)))
+        left = 1 - (epoch * n + jnp.arange(n)) / (args.epochs * n)
+        state = epoch_step(state, (index, left ** args.power))
         history.append(float(accuracy(state, *val)))
     stuck = [float(((jnp.abs(a - jnp.median(a, 0)) > 1e-6).mean(0) < .01).mean())
              for a in run(state[0], state[3], val[0][:5000])[1][1]]
-    print(f'{args.act:7} {args.thresholds:9} w={args.window:g} skip={args.skip:d} {args.sizes[1:-1]} seed {args.seed} | '
+    print(f'{args.act:7} {args.thresholds:9} w={args.window:g} skip={args.skip:d} {args.sizes[1:-1]} seed {args.seed} epochs={args.epochs} power={args.power:g} | '
           f'val ' + ' '.join(f'{h:.1f}' for h in history) + f' | train {accuracy(state, X[:10000], Y[:10000]):.1f} | '
           'stuck ' + ' '.join(f'{100 * d:.0f}%' for d in stuck)
           + (f' | test {accuracy(state, *test):.2f}' if args.test else '') + f' | {time.perf_counter() - start:.0f} s', flush=True)
@@ -213,6 +214,7 @@ if __name__ == '__main__':
     p.add_argument('--momentum', type=float, default=.99)
     p.add_argument('--batch', type=int, default=64)
     p.add_argument('--epochs', type=int, default=6)
+    p.add_argument('--power', type=float, default=1., help='flip rate shrinks like (time left)^power')
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--test', action='store_true', help='also report test accuracy')
     p.add_argument('--data', default='../data')
