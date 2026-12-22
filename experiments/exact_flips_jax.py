@@ -105,8 +105,12 @@ def exact_signal(weights, X, Y, room):
     return result, needed
 
 
-def window_signal(weights, X, Y, sigma):
-    """Backprop with a Gaussian window of width sigma around each threshold"""
+def window_signal(weights, X, Y, sigma, spread=0.):
+    """
+    Backprop with a Gaussian window of width sigma around each threshold. A count of
+    n random bits varies by sqrt(n) / 2, so with `spread` the width is that many of
+    these units instead, which keeps the window in proportion for any layer width.
+    """
     inputs, sums = forward(weights, X)
     scale = logit_scale(weights)
     G = (jax.nn.softmax(sums[-1] * scale) - jax.nn.one_hot(Y, sums[-1].shape[1])) * scale
@@ -116,7 +120,8 @@ def window_signal(weights, X, Y, sigma):
         result.append((1 - 2 * W) * (G.T @ (1 - 2 * inputs[l])) / len(X))
         if l:
             u = sums[l - 1] - threshold(weights[l - 1]) + 0.5
-            G = (G @ (1 - 2 * W)) * jax.scipy.stats.norm.pdf(u, scale=sigma)
+            width = spread * weights[l - 1].shape[1] ** 0.5 / 2 if spread else sigma
+            G = (G @ (1 - 2 * W)) * jax.scipy.stats.norm.pdf(u, scale=width)
     return result[::-1], jnp.zeros(())
 
 
@@ -201,9 +206,9 @@ def train(args):
         key, a, b = jax.random.split(key, 3)
         Y = jnp.where(jax.random.bernoulli(a, args.noise, Y.shape), jax.random.randint(b, Y.shape, 0, 10), Y)
     signal = (partial(exact_signal, room=args.room) if args.signal == 'exact'
-              else partial(window_signal, sigma=args.window))
+              else partial(window_signal, sigma=args.window, spread=args.spread))
     steps = len(X) // args.batch
-    print(f'signal={args.signal} sizes={args.sizes} ratio={args.ratio:g} momentum={args.momentum:g} '
+    print(f'signal={args.signal} sizes={args.sizes} window={f"{args.spread:g} spreads" if args.spread else args.window} ratio={args.ratio:g} momentum={args.momentum:g} '
           f'sure={args.sure:g} constant={args.constant} noise={args.noise:g} seed={args.seed}')
     for epoch in range(args.epochs):
         start = time.perf_counter()
@@ -218,7 +223,7 @@ def train(args):
             raise SystemExit(f'{needed:.0%} of neurons were on their threshold, rerun with a larger --room')
         print(f'  epoch {epoch + 1}: validation {100 * accuracy(weights, *val):.1f}% '
               f'{flips:.0f} flips per step ({time.perf_counter() - start:.1f} s)', flush=True)
-    print(f'  test {100 * accuracy(weights, *test):.1f}%')
+    print(f'  train {100 * accuracy(weights, X[:10000], Y[:10000]):.1f}% test {100 * accuracy(weights, *test):.1f}%')
 
 
 # ---------------------------------------------------------------- checks
@@ -279,6 +284,7 @@ def main():
     p.add_argument('--signal', default='window', choices=['window', 'exact'])
     p.add_argument('--sizes', type=int, nargs='+', default=[784, 256, 10])
     p.add_argument('--window', type=float, default=8.)
+    p.add_argument('--spread', type=float, default=0., help='window width in units of sqrt(inputs) / 2, replaces --window')
     p.add_argument('--ratio', type=float, default=0.0003, help='fraction of weights to flip per step')
     p.add_argument('--sure', type=float, default=0., help='only flip when votes are this many standard deviations above noise')
     p.add_argument('--constant', action='store_true', help='keep the ratio constant instead of shrinking it to 0')
