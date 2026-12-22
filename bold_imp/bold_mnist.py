@@ -180,7 +180,8 @@ class ConvNet(nn.Module):
     def __init__(self):
         super(ConvNet, self).__init__()
         self.bool_bconv2d = XORConv2d(1, 10, 3)
-        self.bool_bconv2d_act = BoolActvWithThresh(28*28)
+        # the threshold is relative to the fan-in: in_channels * kernel_height * kernel_width
+        self.bool_bconv2d_act = BoolActvWithThresh(1*3*3)
         self.bool_fc1 = XORLinear(10*26*26, 10, bool_bprop=False)
 
     def forward(self, x):
@@ -304,8 +305,8 @@ def main():
                         help='input batch size for testing (default: 1000)')
     parser.add_argument('--epochs', type=int, default=30, metavar='N',
                         help='number of epochs to train (default: 14)')
-    parser.add_argument('--lr', type=float, default=0.001, metavar='LR',
-                        help='learning rate (default: 1.0)')
+    parser.add_argument('--lr', type=float, default=0.1, metavar='LR',
+                        help='learning rate (default: 0.1)')
     parser.add_argument('--gamma', type=float, default=0.7, metavar='M',
                         help='Learning rate step gamma (default: 0.7)')
     parser.add_argument('--no-cuda', action='store_true', default=False,

@@ -11,17 +11,8 @@ class Node:
         self.backward_fn = backward_fn
         self.value = 0  # Use 0/1 integers instead of booleans
         self.sensitivity = 0
-        # Cache the hash value since it must never change
-        self._hash = hash((self.op, self.inputs))
-
-    def __eq__(self, other):
-        if not isinstance(other, Node):
-            return False
-        return (self.op == other.op and 
-                self.inputs == other.inputs)
-
-    def __hash__(self):
-        return self._hash
+        # Nodes compare and hash by identity (Python's default). Comparing by
+        # (op, inputs) would make every input node equal to every other one.
 
 class BooleanGraph:
     def __init__(self):
