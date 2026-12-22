@@ -10,6 +10,7 @@ exact_flip_effects retries with more room, and training stops with an error.
   python exact_flips_jax.py check
   python exact_flips_jax.py time
   python exact_flips_jax.py train --signal window --ratio 0.0003
+  python exact_flips_jax.py train --constant --sure 2.5 --ratio 0.001 --sizes 784 256 256 10
   python exact_flips_jax.py train --signal exact --sizes 784 256 256 10
 """
 import argparse
@@ -133,27 +134,35 @@ def exact_flip_effects(weights, X, Y, room=0.125):
 
 # ---------------------------------------------------------------- training
 
-def flip_top(W, M, P, momentum, ratio, max_ratio):
-    """Flip the fraction `ratio` of weights whose flip should help most"""
+def flip_top(W, M, V, P, momentum, ratio, max_ratio, sure):
+    """
+    Flip the fraction `ratio` of weights whose flip should help most. A plain
+    percentage never stops flipping, even when only noise is left. With `sure`, the
+    votes for a flip must also agree over time: their total M has to stand that many
+    standard deviations above what uncorrelated votes of the same size would give.
+    """
     M = momentum * M + P
+    V = momentum ** 2 * V + P ** 2  # variance of M if the votes were independent noise
     k_max = max(1, round(max_ratio * W.size))
     gain, index = jax.lax.top_k(-M.ravel(), k_max)
     k = jnp.maximum(1, jnp.round(ratio * W.size))
-    chosen = (jnp.arange(k_max) < k) & (gain > 0)
+    chosen = (jnp.arange(k_max) < k) & (gain > 0) & (gain >= sure * jnp.sqrt(V.ravel()[index]))
     flip = jnp.zeros(W.size, bool).at[index].set(chosen).reshape(W.shape)
-    return jnp.where(flip, 1 - W, W), jnp.where(flip, 0, M)
+    return jnp.where(flip, 1 - W, W), jnp.where(flip, 0, M), V
 
 
 @partial(jax.jit, static_argnames=('signal', 'max_ratio', 'momentum'))
-def train_epoch(weights, momenta, X, Y, batches, ratios, signal, max_ratio, momentum):
+def train_epoch(weights, momenta, variances, X, Y, batches, ratios, sure, signal, max_ratio, momentum):
     def step(state, batch):
-        weights, momenta = state
+        weights, momenta, variances = state
         index, ratio = batch
         P, needed = signal(weights, X[index], Y[index])
-        new = [flip_top(W, M, p, momentum, ratio, max_ratio) for W, M, p in zip(weights, momenta, P)]
-        return ([W for W, _ in new], [M for _, M in new]), needed
-    state, needed = jax.lax.scan(step, (weights, momenta), (batches, ratios))
-    return *state, needed.max()
+        new = [flip_top(W, M, V, p, momentum, ratio, max_ratio, sure)
+               for W, M, V, p in zip(weights, momenta, variances, P)]
+        flips = sum(jnp.abs(a[0] - b).sum() for a, b in zip(new, weights))
+        return tuple(map(list, zip(*new))), (needed, flips)
+    state, (needed, flips) = jax.lax.scan(step, (weights, momenta, variances), (batches, ratios))
+    return *state, needed.max(), flips.mean()
 
 
 @jax.jit
@@ -187,22 +196,28 @@ def train(args):
     key, k = jax.random.split(jax.random.key(args.seed))
     weights = init(k, args.sizes)
     momenta = [jnp.zeros_like(W) for W in weights]
+    variances = [jnp.zeros_like(W) for W in weights]
+    if args.noise:  # replace this share of the training labels with random ones
+        key, a, b = jax.random.split(key, 3)
+        Y = jnp.where(jax.random.bernoulli(a, args.noise, Y.shape), jax.random.randint(b, Y.shape, 0, 10), Y)
     signal = (partial(exact_signal, room=args.room) if args.signal == 'exact'
               else partial(window_signal, sigma=args.window))
     steps = len(X) // args.batch
-    print(f'signal={args.signal} sizes={args.sizes} ratio={args.ratio:g} momentum={args.momentum:g} seed={args.seed}')
+    print(f'signal={args.signal} sizes={args.sizes} ratio={args.ratio:g} momentum={args.momentum:g} '
+          f'sure={args.sure:g} constant={args.constant} noise={args.noise:g} seed={args.seed}')
     for epoch in range(args.epochs):
         start = time.perf_counter()
         key, k = jax.random.split(key)
         batches = jax.random.permutation(k, len(X))[:steps * args.batch].reshape(steps, -1)
-        # The flipped fraction shrinks linearly to 0 over the whole run
-        ratios = args.ratio * (1 - (epoch * steps + jnp.arange(steps)) / (args.epochs * steps))
-        weights, momenta, needed = train_epoch(weights, momenta, X, Y, batches, ratios,
-                                               signal, args.ratio, args.momentum)
+        # By default the flipped fraction shrinks linearly to 0 over the whole run
+        done = (epoch * steps + jnp.arange(steps)) / (args.epochs * steps)
+        ratios = args.ratio * (jnp.ones(steps) if args.constant else 1 - done)
+        weights, momenta, variances, needed, flips = train_epoch(
+            weights, momenta, variances, X, Y, batches, ratios, args.sure, signal, args.ratio, args.momentum)
         if needed > args.room:
             raise SystemExit(f'{needed:.0%} of neurons were on their threshold, rerun with a larger --room')
         print(f'  epoch {epoch + 1}: validation {100 * accuracy(weights, *val):.1f}% '
-              f'({time.perf_counter() - start:.1f} s)', flush=True)
+              f'{flips:.0f} flips per step ({time.perf_counter() - start:.1f} s)', flush=True)
     print(f'  test {100 * accuracy(weights, *test):.1f}%')
 
 
@@ -265,6 +280,9 @@ def main():
     p.add_argument('--sizes', type=int, nargs='+', default=[784, 256, 10])
     p.add_argument('--window', type=float, default=8.)
     p.add_argument('--ratio', type=float, default=0.0003, help='fraction of weights to flip per step')
+    p.add_argument('--sure', type=float, default=0., help='only flip when votes are this many standard deviations above noise')
+    p.add_argument('--constant', action='store_true', help='keep the ratio constant instead of shrinking it to 0')
+    p.add_argument('--noise', type=float, default=0., help='share of training labels to randomize')
     p.add_argument('--momentum', type=float, default=0.99)
     p.add_argument('--room', type=float, default=0.25, help='share of (image, neuron) pairs to reserve')
     p.add_argument('--batch', type=int, default=64)
