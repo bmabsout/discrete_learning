@@ -99,11 +99,21 @@ $ forall x in BB, (delta""bold("xnor")(a, x))/(delta x) = a $
 $ forall x in BB, (delta""bold("xor")(a, x))/(delta x) = not a $
 The chain rule is calculated (another one of the most elegant contributions of the paper) as:
 $ forall x in BB, (g compose f)'(x) = g(f(x))' \ = bold("xnor")(g'(f(x)), f'(x)) $ <eq:cr>
+Here $f$ is boolean-valued. @eq:thresholdcr covers the case where it is a sum.
+
 Eq.@eq:cr answers the questions: how will the loss change if a boolean weight is flipped.
 
 Lastly, state without proof, the derivative on the cutoff activation function @eq:cutoff
 $ sigma'_tau (x) = (delta sigma_tau (x))/(delta x) = cases(T"    if " x=tau - 1\ 0"    else" ) $ <eq:dcutoff>
-Notice, the equation above answers how the function value will change if $x$ is increased by 1. This is because $sigma$ is a natural-number-input function, not a boolean-input function. It only increases as $x$ increases from $tau - 1$ to $tau$. Now we are ready to present a complete example. 
+Notice, the equation above answers how the function value will change if $x$ is increased by 1. This is because $sigma$ is a natural-number-input function, not a boolean-input function. It only increases as $x$ increases from $tau - 1$ to $tau$.
+
+The chain rule @eq:cr cannot be applied to this derivative directly, because the value in the middle, $s$, is a number and not a boolean. Flipping a boolean may also *decrease* $s$, and the output then changes when $s$ goes from $tau$ to $tau - 1$, which $sigma'_tau (s)$ does not see. The paper @nguyen2024boolean states the chain rule through an integer only under the condition $g'(f(x)) = g'(f(x)-1)$, and $sigma'_tau$ breaks it at the threshold.
+
+The remedy is to leave the flipped input out of the sum. Suppose $w$ enters $s$ through the term $L(w,x)$, counted as 1 if it is $T$ and as 0 if it is $F$. The other terms sum to $s - L(w,x)$, and flipping $w$ changes the output exactly when they sum to $tau - 1$. Therefore
+$ (delta sigma_tau (s))/(delta w) = bold("xnor")(sigma'_tau (s - L(w,x)), (delta s)/(delta w)) $ <eq:thresholdcr>
+and the same holds for flipping $x$ instead of $w$. The condition for the output to change is proven as `threshold_deriv` in `bool_diff.v`.
+
+Now we are ready to present a complete example. 
 
 = A Concrete Example
 
@@ -182,19 +192,19 @@ $
                                  & = xnor(pd("loss"_k (y_k, x_(k,1)^3),x_(k,1)^3), pd(x_(k,1)^3, w_(1,1)^2)) \
                                  & = xnor(not y_k, pd(x_(k,1)^3, w_(1,1)^2)) \
                                  & = xnor(not y_k, xnor(pd(x_(k,1)^3, s_(k,1)^2), pd(s_(k,1)^2, w_(1,1)^2))) \ 
-                                 & = xnor(not y_k,xnor(sigma_tau^2'(s_(k,1)^2),x_(k,1)^2)) 
+                                 & = xnor(not y_k,xnor(sigma_tau^2'(s_(k,1)^2 - L(w_(1,1)^2, x_(k,1)^2)),x_(k,1)^2)) 
 $ 
-The expression above can be evaluated already, because $s_(k,1)^2$ and $x_(k,1)^2$ have been calculated in FP. 
+The last step uses @eq:thresholdcr. The expression above can be evaluated already, because $s_(k,1)^2$ and $x_(k,1)^2$ have been calculated in FP. 
 
 Now let's calculate the variant on weights in the first layer.
 $
 pd("loss"_k, w_(3,2)^1) & = xnor(pd("loss"_k (y_k, x_(k,1)^3),x_(k,1)^3), pd(x_(k,1)^3,w_(3,2)^1)) \
                         & = xnor(not y_k, xnor(pd(x_(k,1)^3,s_(k,1)^2), pd(s_(k,1)^2, w_(3,2)^1))) \ 
-                        & = xnor(not y_k, xnor(sigma'_tau^2(s_(k,1)^2), xnor(pd(s_(k,1)^2,x_(k,2)^2),pd(x_(k,2)^2, w_(2,3)^1)))) \
+                        & = xnor(not y_k, xnor(sigma_tau^2'(s_(k,1)^2 - L(w_(2,1)^2, x_(k,2)^2)), xnor(pd(s_(k,1)^2,x_(k,2)^2),pd(x_(k,2)^2, w_(3,2)^1)))) \
 $
 The equation is awfully long. Now only computer the component
-$ xnor(pd(s_(k,1)^2,x_(k,2)^2),pd(x_(k,2)^2, w_(2,3)^1)) & = xnor(w_(2,1)^2, xnor(pd(x_(k,2)^2, s_(k,2)^1), pd(s_(k,2)^1, w_(2,3)^1))) \
-                                                         & = xnor(w_(2,1)^2, xnor(sigma^1'_tau (s_(k,2)^1), x_(k,3)^1))
+$ xnor(pd(s_(k,1)^2,x_(k,2)^2),pd(x_(k,2)^2, w_(3,2)^1)) & = xnor(w_(2,1)^2, xnor(pd(x_(k,2)^2, s_(k,2)^1), pd(s_(k,2)^1, w_(3,2)^1))) \
+                                                         & = xnor(w_(2,1)^2, xnor(sigma_tau^1'(s_(k,2)^1 - L(w_(3,2)^1, x_(k,3)^1)), x_(k,3)^1))
 $
 At this point, the value can be fully evaluated. 
 
@@ -204,6 +214,7 @@ This express has one key difference compared with the previous examples, because
 $ pd(s_1^3, w_(1,2)^1) = pd(xnor(w_(1,1)^3, x_1^3), w_(1,2)^1) +  pd(xnor(w_(2,1)^3, x_2^3), w_(1,2)^1) $
 in which both $x_1^3$ and $x_2^3$ depend on $w_(1,2)^1$. Appendix Proposition A.2 of the paper @nguyen2024boolean indicates the summation can be conducted by type casting the three-value logic into integer. The rule is:
 $ e(a) = cases(+1 "    if" a=T\ 0 "      if" a=0\ -1 "    if" a=F) $
+Two paths can move $s_1^3$ by 2, or cancel, so the next threshold must be applied to the total move. If flipping $w_(1,2)^1$ changes $s_1^3$ by $Delta$ in total, the output $x_1^4$ changes exactly when one of $s_1^3$ and $s_1^3 + Delta$ reaches $tau$ and the other does not. Applying @eq:thresholdcr to each path separately and adding the results can miss this.
 
 == Optimization
 #let myq = $q_(1,2,k)^1$
