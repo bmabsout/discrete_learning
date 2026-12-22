@@ -140,7 +140,7 @@ def train(args):
         index, rate = batch
         (GW, GT), counts = jax.grad(loss, (0, 1), has_aux=True)(weights, T, X[index], Y[index])
         P = [g * (1 - 2 * W) for g, W in zip(GW, weights)]
-        new = [base.flip_top(W, m, v, p, args.momentum, args.ratio * rate, args.ratio, 0.)
+        new = [base.flip_top(W, m, v, p, args.momentum, args.ratio * rate, args.ratio, args.sure)
                for W, m, v, p in zip(weights, M, V, P)]
         weights, M, V = map(list, zip(*new))
         if args.thresholds == 'follow':
@@ -165,19 +165,23 @@ def train(args):
     def accuracy(state, x, y):
         return 100 * (run(state[0], state[3], x)[0].argmax(1) == y).mean()
 
+    @jax.jit
+    def stuck_share(state, x):
+        """Per hidden layer: neurons giving their usual output for over 99% of images"""
+        return [((jnp.abs(a - jnp.median(a, 0)) > 1e-6).mean(0) < .01).mean() for a in run(state[0], state[3], x)[1][1]]
+
     n = len(X) // args.batch
-    history, start = [], time.perf_counter()
+    history, stuck, start = [], [], time.perf_counter()
     for epoch in range(args.epochs):
         key, k = jax.random.split(key)
         index = jax.random.permutation(k, len(X))[:n * args.batch].reshape(n, -1)
         left = 1 - (epoch * n + jnp.arange(n)) / (args.epochs * n)
         state = epoch_step(state, (index, left ** args.power))
         history.append(float(accuracy(state, *val)))
-    stuck = [float(((jnp.abs(a - jnp.median(a, 0)) > 1e-6).mean(0) < .01).mean())
-             for a in run(state[0], state[3], val[0][:5000])[1][1]]
-    print(f'{args.act:7} {args.thresholds:9} w={args.window:g} skip={args.skip:d} {args.sizes[1:-1]} seed {args.seed} epochs={args.epochs} power={args.power:g} | '
+        stuck.append([100 * float(v) for v in stuck_share(state, val[0][:5000])])
+    print(f'{args.act:7} {args.thresholds:9} w={args.window:g} skip={args.skip:d} {args.sizes[1:-1]} seed {args.seed} epochs={args.epochs} power={args.power:g} ratio={args.ratio:g} sure={args.sure:g} | '
           f'val ' + ' '.join(f'{h:.1f}' for h in history) + f' | train {accuracy(state, X[:10000], Y[:10000]):.1f} | '
-          'stuck ' + ' '.join(f'{100 * d:.0f}%' for d in stuck)
+          'stuck % ' + ' '.join('/'.join(f'{v:.0f}' for v in epoch) for epoch in stuck)
           + (f' | test {accuracy(state, *test):.2f}' if args.test else '') + f' | {time.perf_counter() - start:.0f} s', flush=True)
 
 
@@ -210,6 +214,7 @@ if __name__ == '__main__':
     p.add_argument('--sizes', type=int, nargs='+', default=[784, 512, 512, 10])
     p.add_argument('--window', type=float, default=1., help='window width in units of the spread')
     p.add_argument('--ratio', type=float, default=.0003)
+    p.add_argument('--sure', type=float, default=0., help='see exact_flips_jax.flip_top')
     p.add_argument('--move', type=float, default=.05, help='fraction of thresholds to move per step')
     p.add_argument('--momentum', type=float, default=.99)
     p.add_argument('--batch', type=int, default=64)
