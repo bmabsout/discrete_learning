@@ -231,8 +231,11 @@ def swap(t):
 
 
 @njit(cache=True, fastmath=True)
-def descend(seed, address, vote, X, Y, U, votes, sweeps, price, heat, sharp, tries, A, B, T, history):
-    """X (signals, cases): constant 0 and the inputs, Y (outputs, cases)"""
+def descend(seed, address, vote, X, Y, U, votes, sweeps, price, heat, sharp, tries, A, B, T, history, cool=True, blind=False):
+    """
+    X (signals, cases): constant 0 and the inputs, Y (outputs, cases). cool: lower the heat to 0
+    over the sweeps, else keep it. blind: propose at random, without the gradient (a control).
+    """
     np.random.seed(seed)
     M, K = A.shape
     d, C, J, codes = 1 + M * U, X.shape[1], len(Y), address.shape[1]
@@ -251,7 +254,7 @@ def descend(seed, address, vote, X, Y, U, votes, sweeps, price, heat, sharp, tri
     forward(address, d, A, B, T, V, vote, S, live)
     energy = loss(S, Y, L, votes) + description(d, A, B, T, live, wire, table)
     for sweep in range(sweeps):
-        h = heat * max(0., 1 - sweep / sweeps / .8)
+        h = heat * max(0., 1 - sweep / sweeps / .8) if cool else heat
         for k in range(K):  # slots that nothing uses become new trial structure, one pattern for all cells
             idle = True
             for i in range(M):
@@ -279,7 +282,7 @@ def descend(seed, address, vote, X, Y, U, votes, sweeps, price, heat, sharp, tri
             n = codes - K + k
             W, O = (A, B) if side == 0 else (B, A)
             for i in range(M):
-                if use[i]:
+                if use[i] and not blind:
                     flip_effect(address, d, A, B, T, V, live, i, k, vote, votes, S, Y, L, D, moved, shift, q)
                     scores(address, i, n, V, V[address[i, O[i, k]]], q, G[i])
             oldw, oldt = W[:, k].copy(), T[:, k].copy()
@@ -287,7 +290,7 @@ def descend(seed, address, vote, X, Y, U, votes, sweeps, price, heat, sharp, tri
             for trial in range(tries):
                 for s in range(n):
                     for t in range(16):
-                        noise[s, t] = 0 if trial == 0 else -np.log(-np.log(np.random.random())) * max(h, .1) * (1 + 4 * (trial % 3))
+                        noise[s, t] = 0 if trial == 0 and not blind else -np.log(-np.log(np.random.random())) * max(h, .1) * (1 + 4 * (trial % 3))
                 s1[:], t1[:] = oldw, oldt
                 if side == 1:
                     for i in range(M):

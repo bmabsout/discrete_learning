@@ -1,0 +1,1 @@
+Change(genesis='6bd675ff3480cda3896b9eb60b488bc667dc4bfae3e252155bb6a8d520b95378', deps=(), event=Aimed(name='automatic_descent', at=datetime(2026, 12, 23, 15, 42, 44, 314680), actor='assistant', term="Least(terms=(Ref(todo='selection_helps'), Ref(todo='gradient_needed'), Ref(todo='no_tuning')))"))
