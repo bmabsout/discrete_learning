@@ -14,6 +14,7 @@ connections and a truth table of 4 bits. A slot costs 1 if an output depends on 
 
   python minimal_circuits.py check
   python minimal_circuits.py compare      all methods, on functions with known small circuits
+  python minimal_circuits.py prices       majority of 5 with different prices per gate
   python minimal_circuits.py partial      learn from a part of the cases. Do small circuits generalize?
 """
 import sys
@@ -146,7 +147,11 @@ def evaluate(V, d, A, B, T, O, Y, mask, used):
 
 @njit(cache=True)
 def draw(seed, X, Y, mask, A, B, T, O, price, hot, cold, steps):
-    """Metropolis sampling while cooling from hot to cold. Returns the best circuit seen"""
+    """
+    Metropolis sampling while cooling from hot to cold. Returns the circuit with the fewest
+    errors, and among those the smallest (the first one if the price is 0, so that size
+    then plays no role at all)
+    """
     np.random.seed(seed)
     d, K, m = X.shape[0], len(A), len(O)
     V = np.zeros((d + K, X.shape[1]), np.uint64)
@@ -181,7 +186,7 @@ def draw(seed, X, Y, mask, A, B, T, O, price, hot, cold, steps):
         if change <= 0 or np.random.random() < np.exp(-change / heat):
             wrong, size = w2, s2
             live[:] = used
-            if wrong < best[0] or (wrong == best[0] and size < best[1]):
+            if wrong < best[0] or (price > 0 and wrong == best[0] and size < best[1]):
                 best = (wrong, size, s, A.copy(), B.copy(), T.copy(), O.copy())
         elif what == 0:
             A[k] = old
@@ -328,6 +333,46 @@ def compare(rng, n=32, steps=20_000_000, soft_steps=2000, names=None):
         print(f'{name:16}{hand:8} | ' + ' | '.join(f'{r:>33}' for r in row), flush=True)
 
 
+def partial_data(names=None, n=16, steps=3_000_000, reps=5):
+    """
+    Learn from some of the cases, test on the others. The price is the only thing that
+    differs between the two columns. Uses the run with the lowest errors + price * gates,
+    which needs no knowledge of the unseen cases.
+    """
+    print(f'Best of {n} runs. Wrong output bits on unseen cases (gates), average of {reps} random choices of cases')
+    for name in names or ('adder 3 bits', 'adder 4 bits', 'multiplexer 2+4'):
+        make, hand, K = PROBLEMS[name]
+        X, Y = make()
+        for share in (.2, .3, .5):
+            cells = []
+            for price in (0., .3):
+                rows = []
+                for rep in range(reps):
+                    order = np.random.default_rng(rep).permutation(len(X))
+                    seen, new = np.split(order, [int(share * len(X))])
+                    start = random_circuits(np.random.default_rng(rep + 50), n, X.shape[1], K, Y.shape[1])
+                    wrong, size, out = run_drawn(X[seen], Y[seen], start, rep, steps, price=price, cold=.05)
+                    i = np.argmin(wrong + price * size)
+                    circuit = [c[i] for c in out]
+                    rows.append((100 * (predict(circuit, X[new]) != Y[new]).mean(), size[i], wrong[i]))
+                m = np.mean(rows, 0)
+                cells.append(f'{m[0]:5.1f}% ({m[1]:4.1f} gates, {m[2]:.1f} seen wrong, all right {sum(r[0] == 0 for r in rows)}/{reps})')
+            guess = 100 * np.minimum(Y.mean(0), 1 - Y.mean(0)).mean()
+            print(f'  {name:16} {int(share * len(X)):4} of {len(X)} cases | no price {cells[0]} | price {cells[1]} | constant guess {guess:.0f}%', flush=True)
+
+
+def prices(rng, name='majority of 5', n=32, steps=20_000_000):
+    """A price that is too high makes a small wrong circuit cheaper than the smallest right one"""
+    make, hand, K = PROBLEMS[name]
+    X, Y = make()
+    print(f'{name}: {n} runs per price')
+    for price in (1., .5, .25, .1):
+        start = time.perf_counter()
+        wrong, size, out = run_drawn(X, Y, random_circuits(rng, n, X.shape[1], K, Y.shape[1]), 5, steps, price=price, cold=.15 * price)
+        i = np.argmin(wrong + price * size)
+        print(f'  price {price:4}: {summary(wrong, size, time.perf_counter() - start)} | cheapest: {wrong[i]} wrong, {size[i]} gates', flush=True)
+
+
 if __name__ == '__main__':
     rng = np.random.default_rng(0)
     mode = sys.argv[1]
@@ -335,3 +380,7 @@ if __name__ == '__main__':
         check(rng)
     if mode == 'compare':
         compare(rng, names=sys.argv[2:] or None)
+    if mode == 'prices':
+        prices(rng, *sys.argv[2:])
+    if mode == 'partial':
+        partial_data(sys.argv[2:])
