@@ -228,7 +228,7 @@ def train(args, report=True):
             print(f'  epoch {epoch + 1}: loss {total / n:.3f} validation {history[-1]:.1f}% ({time.perf_counter() - start:.0f} s)', flush=True)
     if report:
         print(f"{args.method:6} {' '.join(args.layers)} act={args.act} w={args.window:g} levels={args.levels} ratio={args.ratio:g} "
-              f"sure={args.sure:g} aug={args.augment:d} batch={args.batch} epochs={args.epochs} seed={args.seed} | val "
+              f"sure={args.sure:g} momentum={args.momentum:g} lr={args.lr:g} aug={args.augment:d} batch={args.batch} epochs={args.epochs} seed={args.seed} | val "
               + ' '.join(f'{h:.1f}' for h in history) + f' | train {accuracy(X[:5000], Y[:5000]):.1f}'
               + (f' | test {accuracy(*test):.2f}' if args.test else '') + f' | {time.perf_counter() - start:.0f} s', flush=True)
     return state, val
@@ -274,14 +274,14 @@ if __name__ == '__main__':
     p.add_argument('mode', choices=['check', 'train', 'predict'])
     p.add_argument('--method', default='flip', choices=['flip', 'latent', 'real'])
     p.add_argument('--layers', nargs='+', default=['32', '32p', '64', '64p', '128', '128p'])
-    p.add_argument('--act', default='step', choices=list(BANKS))
+    p.add_argument('--act', default='relu2', choices=list(BANKS))
     p.add_argument('--levels', type=int, default=8, help='bits per colour value')
     p.add_argument('--window', type=float, default=1., help='smoothing width in units of sqrt(inputs) / 2')
-    p.add_argument('--ratio', type=float, default=.0003, help='largest fraction of weights to flip per step')
-    p.add_argument('--sure', type=float, default=2., help='see exact_flips_jax.flip_top')
+    p.add_argument('--ratio', type=float, default=.003, help='largest fraction of weights to flip per step')
+    p.add_argument('--sure', type=float, default=1., help='see exact_flips_jax.flip_top')
     p.add_argument('--move', type=float, default=.05, help='fraction of thresholds to move per step')
     p.add_argument('--momentum', type=float, default=.99)
-    p.add_argument('--lr', type=float, default=1e-3, help='for the methods with real weights')
+    p.add_argument('--lr', type=float, default=.003, help='for the methods with real weights. latent does best near 0.01')
     p.add_argument('--batch', type=int, default=64)
     p.add_argument('--epochs', type=int, default=10)
     p.add_argument('--images', type=int, default=0, help='train on the first so many images only')
