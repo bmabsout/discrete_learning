@@ -20,6 +20,7 @@ one cell changes at a time, so some proposals are tried for real and the best is
   python reuse_descent.py learn --names 'a * b' --bits 4 --longer 12 --sweeps 2000 --sharp 0.3 --heat 5 --runs 16
 """
 import argparse
+import math
 import time
 
 import numpy as np
@@ -345,6 +346,8 @@ TASKS = {  # name: (numbers, function of length and numbers, extra cells, highes
     '5 * a': (1, lambda n, a: 5 * a, 3, False, False), 'a + b + c': (3, lambda n, a, b, c: a + b + c, 2, False, False),
     'max(a, b)': (2, lambda n, a, b: max(a, b), 0, True, False), 'a > b': (2, lambda n, a, b: int(a > b), 0, False, True)}
 GRID = 'a * b'  # on a grid of cells instead of a line: row i sees bit i of b, column j sees bit j of a
+ROOT = 'root(a)'  # rounded down, a has 2n bits. Every row of cells is passed twice, up and then down
+INPUTS = {name: task[0] for name, task in TASKS.items()} | {GRID: 2, ROOT: 2}
 
 
 def data(name, n, count, rng, order=None):
@@ -358,6 +361,15 @@ def data(name, n, count, rng, order=None):
             for j in range(n + 1):
                 X[1 + 2 * (i * (n + 1) + j)], X[2 + 2 * (i * (n + 1) + j)] = a >> j & 1, b >> i & 1
         return X, (a * b >> np.arange(2 * n)[:, None] & 1).astype(np.uint8)
+    if name == ROOT:  # the first cell of a pass sees a 1, row i sees two bits of a, the highest first
+        a = np.array([int(x) for x in rng.integers(0, 4 ** n, count)])
+        W = n + 2
+        X = np.zeros((1 + 2 * 2 * n * W, count), np.uint8)
+        for i in range(n):
+            X[2 + 2 * (2 * i * W)] = X[2 + 2 * ((2 * i + 1) * W)] = 1
+            for j in range(2):
+                X[1 + 2 * (2 * i * W + j)] = a >> (2 * (n - 1 - i) + j) & 1
+        return X, np.array([[math.isqrt(int(x)) >> j & 1 for x in a] for j in range(n)], np.uint8)
     U, f, extra, high, one = TASKS[name]
     M = n + extra
     bits = rng.integers(0, 2, (U, n, count))
@@ -381,6 +393,14 @@ def wiring(name, n, K, votes, reach=2):
         vote = np.full((len(i), K), -1)
         vote[:, K - votes:] = np.where(j == 0, i, np.where(i == n - 1, i + j, -1))[:, None]
         return layout(len(i), 2, K, np.stack([at(i, j - 1), at(i - 1, j), at(i - 1, j + 1)], 1)), vote
+    if name == ROOT:  # a cell reads the one before in its pass, and columns j, j - 1, j - 2 of the last pass
+        W = n + 2
+        q, s = np.divmod(np.arange(2 * n * W), W)
+        j = np.where(q % 2, W - 1 - s, s)
+        at = lambda q, j: np.where((q >= 0) & (j >= 0), q * W + np.where(q % 2, W - 1 - j, j), -1)
+        vote = np.full((len(q), K), -1)
+        vote[:, K - votes:] = np.where((q % 2 == 1) & (j == 0), n - 1 - q // 2, -1)[:, None]
+        return layout(len(q), 2, K, np.stack([np.where(s > 0, np.arange(len(q)) - 1, -1)] + [at(q - 1, j - o) for o in range(3)], 1)), vote
     U, _, extra, high, one = TASKS[name]
     M = n + extra
     before = np.stack([np.where(np.arange(M) >= o, np.arange(M) - o, -1) for o in range(1, reach + 1)], 1)
@@ -411,7 +431,7 @@ def wrong_numbers(S, Y):
 
 def learn(name, n=12, examples=200, K=24, votes=5, sweeps=60, price=1., heat=1., sharp=1., tries=9, runs=8, seed=1, longer=64, shuffled=False):
     rng = np.random.default_rng(seed)
-    U = 2 if name == GRID else TASKS[name][0]
+    U = INPUTS[name]
     order = [rng.permutation(n) for _ in range(U)] if shuffled else None
     X, Y = data(name, n, examples, rng, order)
     Xt, Yt = data(name, n, 2000, rng, order)
@@ -444,6 +464,12 @@ def extend(c, name, n, longer, K, votes, rng):
         address, vote = wiring(name, longer, K, votes)
         X, Y = data(name, longer, 300, rng)
         return wrong_numbers(predict([np.repeat(w[M:M + 1], len(address), 0) for w in c], address, vote, X, len(Y)), Y)
+    if name == ROOT:  # the patterns of a middle cell of the last way up and the last way down
+        W, w = n + 2, longer + 2
+        address, vote = wiring(name, longer, K, votes)
+        X, Y = data(name, longer, 300, rng)
+        cells = np.where(np.arange(len(address)) // w % 2, (2 * n - 1) * W + W // 2, (2 * n - 2) * W + W // 2)
+        return wrong_numbers(predict([x[cells] for x in c], address, vote, X, len(Y)), Y)
     M, more = len(c[0]), longer - n
     half = M // 2
     grow = [np.concatenate([w[:half], np.repeat(w[half:half + 1], more, 0), w[half:]]) for w in c]

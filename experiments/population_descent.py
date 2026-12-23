@@ -44,7 +44,7 @@ except ImportError:
     fpl = None
 
 TUNED = {'a + b': (200, 1., 1.), 'a - b': (200, 1., 1.), '5 * a': (200, 1., 1.), 'a > b': (1000, 5., 1.), 'max(a, b)': (1000, 5., .5),
-         'a + b + c': (500, 15., .5), 'a * b': (200, 5., .3)}  # examples, heat, sharpness
+         'a + b + c': (500, 15., .5), 'a * b': (200, 5., .3), 'root(a)': (400, 5., .3)}  # examples, heat, sharpness
 SHARPS = np.array([.1, .15, .2, .3, .5, .7, 1., 1.5, 2., 3.])
 
 
@@ -74,13 +74,15 @@ def fulfillment(description, losses, raw):
     return float(fpl.evaluate(spec, {**values, 'short': share(description, raw)}).value)
 
 
-def run(name, method, seed, seconds, size=8, elite=5, rounds=20, K=24, votes=5):
+def run(name, method, seed, seconds, size=8, elite=5, rounds=20, K=24, votes=5, save=None):
     examples, heat0, sharp0 = TUNED[name]
-    n, longer = (4, 12) if name == rd.GRID else (12, 64)
+    n, longer = (4, 12) if name in (rd.GRID, rd.ROOT) else (12, 64)
     rng = np.random.default_rng(seed)
-    U = 2 if name == rd.GRID else rd.TASKS[name][0]
+    U = rd.INPUTS[name]
     X, Y = rd.data(name, n, examples, rng)
     Xt, Yt = rd.data(name, n, 2000, rng)
+    seen = {x.tobytes() for x in X.T}  # with few possible inputs many of these were used for learning
+    new = np.array([x.tobytes() not in seen for x in Xt.T])
     address, vote = rd.wiring(name, n, K, votes)
     M, codes = address.shape
     fresh = lambda: [rng.integers(0, codes - K + np.arange(K)), rng.integers(0, codes - K + np.arange(K)), rng.integers(1, 15, K)]
@@ -120,9 +122,11 @@ def run(name, method, seed, seconds, size=8, elite=5, rounds=20, K=24, votes=5):
     totals = score()
     i = totals.argmin()
     c = A[i], B[i], T[i]
-    unseen = rd.wrong_numbers(rd.predict(c, address, vote, Xt, len(Y)), Yt)
+    unseen = rd.wrong_numbers(rd.predict(c, address, vote, Xt[:, new], len(Y)), Yt[:, new])
     far = rd.extend(c, name, n, longer, K, votes, np.random.default_rng(5))
     perfect = sum(rd.wrong_numbers(rd.predict((A[j], B[j], T[j]), address, vote, Xt, len(Y)), Yt) == 0 for j in range(size))
+    if save:
+        np.savez(save, A=c[0], B=c[1], T=c[2])
     return unseen, far, totals[i], perfect, heat[i], sharp[i]
 
 
@@ -134,16 +138,17 @@ if __name__ == '__main__':
     p.add_argument('--batches', type=int, default=8)
     p.add_argument('--seconds', type=float, default=10., help='per batch of 8 circuits')
     p.add_argument('--seed', type=int, default=100)
+    p.add_argument('--save', help='folder for the kept circuits')
     a = p.parse_args()
     for name in a.names:
         run(name, 'pop', 0, .5), run(name, 'pop-blind', 0, .5)  # compile
         rows = {m: [] for m in a.methods}
         for b in range(a.batches):  # one after the other, so that a slow machine hits all methods alike
             for m in a.methods:
-                rows[m].append(run(name, m, a.seed + b, a.seconds))
+                rows[m].append(run(name, m, a.seed + b, a.seconds, save=a.save and f'{a.save}/{m}_{a.seed + b}.npz'))
         for m, r in rows.items():
             r = np.array(r)
             better = [(r[:, 2] < np.array(rows[o])[:, 2]).sum() for o in a.methods]
             print(f'{name} | {m:9} | lower total than', ', '.join(f'{o} {b}' for o, b in zip(a.methods, better) if o != m), f'of {a.batches}')
-            print(f'{name} | {m:9} | kept circuit perfect in {((r[:, 0] == 0) & (r[:, 1] == 0)).sum()}/{a.batches}, unseen wrong: middle {np.median(r[:, 0]):.1f}%, mean {r[:, 0].mean():.1f}%'
+            print(f'{name} | {m:9} | kept circuit perfect (unseen and longer numbers) in {((r[:, 0] == 0) & (r[:, 1] == 0)).sum()}/{a.batches}, unseen wrong: middle {np.median(r[:, 0]):.1f}%, mean {r[:, 0].mean():.1f}%'
                   f' | total {np.median(r[:, 2]):.0f} nats | perfect circuits {int(r[:, 3].sum())}/{8 * a.batches} | heat {np.median(r[:, 4]):.1f} sharp {np.median(r[:, 5]):.2f} | {a.seconds:g} s', flush=True)
