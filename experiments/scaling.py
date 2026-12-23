@@ -80,10 +80,10 @@ def readers(d, A, B, T, live, n):
 
 
 @njit(cache=True, fastmath=True)
-def flip(d, at, A, B, T, V, start, who, g, votes, S, Y, L, D, moved, queue, shift, q):
-    """q[c]: loss with output 0 minus loss with output 1 for signal g, by flipping it. Returns the work"""
-    C, J, last = V.shape[1], len(Y), at[-2]
-    touched = np.zeros(J, np.bool_)
+def follow(d, at, A, B, T, V, start, who, g, votes, D, moved, queue, shift, touched):
+    """Flips signal g in all cases and follows it: shift is the change of the votes. Returns the work"""
+    C, last = V.shape[1], at[-2]
+    touched[:] = False
     shift[:] = 0
     D[g] = 1
     moved[g] = 1
@@ -123,6 +123,15 @@ def flip(d, at, A, B, T, V, start, who, g, votes, S, Y, L, D, moved, queue, shif
     for l in range(layer, len(at) - 1):
         for i in range(fill[l]):
             moved[queue[at[l] + i]] = 0
+    return work
+
+
+@njit(cache=True, fastmath=True)
+def flip(d, at, A, B, T, V, start, who, g, votes, S, Y, L, D, moved, queue, shift, q):
+    """q[c]: loss with output 0 minus loss with output 1 for signal g, by flipping it. Returns the work"""
+    C, J = V.shape[1], len(Y)
+    touched = np.zeros(J, np.bool_)
+    work = follow(d, at, A, B, T, V, start, who, g, votes, D, moved, queue, shift, touched)
     q[:] = 0
     for j in range(J):
         if touched[j]:
@@ -206,17 +215,36 @@ def propose(d, at, A, B, T, V, live, q, wires, cost, h, noise, gain, wire, table
             for i in range(wires):  # a small generator of random numbers
                 x ^= x << np.uint64(13); x ^= x >> np.uint64(7); x ^= x << np.uint64(17)
                 pick[i] = np.int64(x % np.uint64(at[l]))
-            F = np.empty((C, wires), np.float32)
-            for i in range(wires):
-                for c in range(C):
-                    F[c, i] = V[pick[i], c]
-            q0, q1 = np.empty((hi - lo, C), np.float32), np.empty((hi - lo, C), np.float32)
-            for g in range(lo, hi):
-                o = V[B[g - d] if side[g - d] == 0 else A[g - d]]
-                for c in range(C):
-                    q0[g - lo, c] = q[g - d, c]
-                    q1[g - lo, c] = q[g - d, c] * o[c]
-            P, R = np.dot(q0, F), np.dot(q1, F)
+            rows = lo + np.flatnonzero(live[lo:hi])
+            P, R, alls = np.zeros((hi - lo, wires), np.float32), np.zeros((hi - lo, wires), np.float32), np.zeros((hi - lo, 4), np.float32)
+            chunk = 2048  # cases at a time, so that everything stays in the cache
+            for c0 in range(0, C, chunk):
+                n = min(chunk, C - c0)
+                F, q0, q1 = np.empty((wires, n), np.float32), np.empty((len(rows), n), np.float32), np.empty((len(rows), n), np.float32)
+                for i in range(wires):
+                    v = V[pick[i], c0:c0 + n]
+                    for c in range(n):
+                        F[i, c] = v[c]
+                for i in range(len(rows)):
+                    k = rows[i] - d
+                    o, v, e = V[B[k] if side[k] == 0 else A[k], c0:c0 + n], V[A[k] if side[k] == 0 else B[k], c0:c0 + n], q[k, c0:c0 + n]
+                    s0 = s1 = n0 = n1 = np.float32(0)
+                    for c in range(n):
+                        a, b = e[c], e[c] * o[c]
+                        q0[i, c], q1[i, c] = a, b
+                        s0 += a
+                        s1 += b
+                        n0 += a * v[c]
+                        n1 += b * v[c]
+                    w = alls[rows[i] - lo]
+                    w[0] += s0
+                    w[1] += s1
+                    w[2] += n0
+                    w[3] += n1
+                P0, P1 = np.dot(q0, F.T), np.dot(q1, F.T)
+                for i in range(len(rows)):
+                    P[rows[i] - lo] += P0[i]
+                    R[rows[i] - lo] += P1[i]
             cand, r = np.empty(wires + 1, np.int64), np.empty((2, wires + 1), np.float32)
             for g in range(lo, hi):
                 k = g - d
@@ -225,15 +253,11 @@ def propose(d, at, A, B, T, V, live, q, wires, cost, h, noise, gain, wire, table
                     continue
                 now = A[k] if side[k] == 0 else B[k]
                 cand[0], cand[1:] = now, pick
-                v = V[now]
-                r[0, 0] = r[1, 0] = 0
-                for c in range(C):
-                    r[0, 0] += q0[g - lo, c] * v[c]
-                    r[1, 0] += q1[g - lo, c] * v[c]
+                w = alls[g - lo]
+                all0, all1, r[0, 0], r[1, 0] = w[0], w[1], w[2], w[3]
                 r[0, 1:], r[1, 1:] = P[g - lo], R[g - lo]
-                all1 = q1[g - lo].sum()
                 t = T[k] if side[k] == 0 else (T[k] & 9) | ((T[k] & 2) << 1) | ((T[k] & 4) >> 1)
-                gain[k], i, table[k] = pick_best(r[0], r[1], all1, q0[g - lo].sum() - all1, t, cost, h, x ^ np.uint64(k * 2654435761 + 1))
+                gain[k], i, table[k] = pick_best(r[0], r[1], all1, all0 - all1, t, cost, h, x ^ np.uint64(k * 2654435761 + 1))
                 wire[k] = cand[i]
 
 
@@ -433,6 +457,14 @@ def check():
             for g in np.flatnonzero(live[12:]):
                 assert np.abs(plain((g, 0)) - plain((g, 1)) - q[g]).max() < 1e-4, (signal, g)
                 tried += 1
+            if signal == 'exact':  # the gain of a proposed change of wire and type, and that no candidate was better
+                gain, wire, table, side = np.zeros(c.K, np.float32), np.zeros(c.K, np.int64), np.zeros(c.K, np.int64), rng.integers(0, 2, c.K)
+                propose(12, c.at, c.A, c.B, c.T, V, live, q, 500, 0., 0., rng.integers(1, 2 ** 62, c.K), gain, wire, table, side)
+                for g in np.flatnonzero(live[12:]):
+                    o, out = V[c.B[g] if side[g] == 0 else c.A[g]], lambda t, x, o: (int(t) >> (x + 2 * o.astype(int)) & 1).astype(np.uint8)
+                    assert abs((q[g] * (out(table[g], V[wire[g]], o).astype(int) - V[12 + g])).sum() - gain[g]) < 1e-3, g
+                    best = max(np.maximum(0, [q[g][(V[s] == i) & (o == j)].sum() for i in (0, 1) for j in (0, 1)]).sum() for s in range(c.below[g]))
+                    assert abs(best - (q[g] * V[12 + g]).sum() - gain[g]) < 1e-3, g  # 500 draws cover all of the few wires
         print(f'{signal}: the effect of a flip is right for all gates and cases ({tried} gates so far)')
 
 
