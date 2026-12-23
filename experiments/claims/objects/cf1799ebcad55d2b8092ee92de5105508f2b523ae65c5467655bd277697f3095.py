@@ -1,0 +1,1 @@
+Change(genesis='6bd675ff3480cda3896b9eb60b488bc667dc4bfae3e252155bb6a8d520b95378', deps=(), event=Predicted(name='beats_nets', at=datetime(2026, 12, 23, 21, 24, 45, 895000), actor='assistant', claim='mnist1d_nets', cell='mnist1d', group='mnist1d_42', seeds=3, rival='The gap came from tuning circuits but not networks', held_if_claim=850, held_if_rival=100, phase='registered'))

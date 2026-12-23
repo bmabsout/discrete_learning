@@ -9,10 +9,12 @@ of all, and the exact flips follow only the gates that read what changed.
 Signals of the derivative: 'exact' flips every gate for real, 'pass' is one backward pass with the
 chain rule, which counts twice where paths meet again.
 
-Tasks: 'teacher' is a random circuit of known size, so a perfect answer exists.
+Tasks: 'teacher' is a random circuit of known size, so a perfect answer exists. 'mnist1d' is
+MNIST-1D, a small data set on which model size and shared structure matter.
 
   python scaling.py check
-  python scaling.py learn --gates 512 2048 --signals pass exact
+  NUMBA_NUM_THREADS=1 OMP_NUM_THREADS=1 python scaling.py learn --signals exact pass net
+  NUMBA_NUM_THREADS=1 OMP_NUM_THREADS=1 python scaling.py learn --task mnist1d --examples 4000
 """
 import argparse
 import time
@@ -434,35 +436,80 @@ def check():
         print(f'{signal}: the effect of a flip is right for all gates and cases ({tried} gates so far)')
 
 
+def mnist1d(examples, bits, seed=42):
+    """MNIST-1D (Greydanus and Kobak, pip install mnist1d): noisy shifted curves of 40 numbers, each as `bits` thresholds"""
+    from mnist1d.data import get_dataset_args, make_dataset
+    args = get_dataset_args()
+    args.num_samples, args.train_split, args.seed = examples + 2000, examples / (examples + 2000), seed
+    data = make_dataset(args)
+    levels = np.quantile(data['x'], np.arange(1, bits + 1) / (bits + 1))
+    X, Xt = (np.concatenate([x > v for v in levels], 1).T.astype(np.uint8) for x in (data['x'], data['x_test']))
+    Y, Yt = ((y == np.arange(10)[:, None]).astype(np.uint8) for y in (data['y'], data['y_test']))
+    return X, Y, Xt, Yt
+
+
+def task(a, seed):
+    if a.task == 'mnist1d':
+        return mnist1d(a.examples, a.bits, a.data)
+    X, Y = teacher(a.inputs, a.outputs, a.teacher, a.examples + 4096, seed)
+    return X[:, :a.examples], Y[:, :a.examples], X[:, a.examples:], Y[:, a.examples:]
+
+
+def one(job):
+    """One run in its own process with one thread: (train error, test error, gates in use, seconds)"""
+    a, signal, size, seed = job
+    X, Y, Xt, Yt = task(a, seed)
+    digits = a.task == 'mnist1d'  # there the class with most votes counts, otherwise every output bit
+    if signal == 'net':  # an ordinary neural network with `size` weights
+        from sklearn.neural_network import MLPClassifier
+        width = max(1, round(size / (len(X) + len(Y))))
+        start = time.perf_counter()
+        import warnings
+        warnings.filterwarnings('ignore')
+        m = MLPClassifier((width,), max_iter=a.epochs, random_state=seed, learning_rate_init=3e-3).fit(X.T.astype(np.float32), Y.argmax(0) if digits else Y.T)
+        bad = lambda X, Y: 100 * float((m.predict(X.T.astype(np.float32)) != (Y.argmax(0) if digits else Y.T)).mean())
+        return bad(X, Y), bad(Xt, Yt), size, time.perf_counter() - start
+    rng = np.random.default_rng(seed)
+    c = Circuit(len(X), len(Y), size // a.depth, a.depth, rng)
+    info = learn(c, X, Y, rng, signal, a.steps, None, a.batch, a.wires, a.price, a.heat, a.sharp, a.ratio, a.sharp0)
+    bad = (lambda X, Y: 100 * float((c.votes_for(X).argmax(0) != Y.argmax(0)).mean())) if digits else lambda X, Y: wrong(c, X, Y)
+    return bad(X, Y), bad(Xt, Yt), info['size'], info['seconds']
+
+
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('mode', choices=['check', 'learn'])
+    p.add_argument('--task', choices=['teacher', 'mnist1d'], default='teacher')
     p.add_argument('--inputs', type=int, default=24)
     p.add_argument('--outputs', type=int, default=8)
-    p.add_argument('--teacher', type=int, default=100, help='gates of the random circuit to learn')
+    p.add_argument('--teacher', type=int, default=400, help='gates of the random circuit to learn')
+    p.add_argument('--bits', type=int, default=8, help='bits per number of MNIST-1D')
+    p.add_argument('--data', type=int, default=42, help='seed of the MNIST-1D data; settings were chosen on 7')
     p.add_argument('--examples', type=int, default=8192)
-    p.add_argument('--gates', type=int, nargs='*', default=[512])
+    p.add_argument('--gates', type=int, nargs='*', default=[512, 2048, 8192])
     p.add_argument('--depth', type=int, default=8)
-    p.add_argument('--signals', nargs='*', default=['pass'])
-    p.add_argument('--steps', type=int, default=300)
-    p.add_argument('--batch', type=int, default=512)
+    p.add_argument('--signals', nargs='*', default=['exact'], help='exact, pass, or net for a neural network with that many weights')
+    p.add_argument('--steps', type=int, default=150)
+    p.add_argument('--epochs', type=int, default=60, help='for the neural network')
+    p.add_argument('--batch', type=int, default=2048)
     p.add_argument('--wires', type=int, default=128)
     p.add_argument('--price', type=float, default=0.)
     p.add_argument('--heat', type=float, default=.3)
-    p.add_argument('--sharp', type=float, default=1.)
-    p.add_argument('--ratio', type=float, default=.2)
-    p.add_argument('--seeds', type=int, nargs='*', default=[1])
+    p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start')
+    p.add_argument('--sharp', type=float, default=1., help='and at the end')
+    p.add_argument('--ratio', type=float, default=.5)
+    p.add_argument('--seeds', type=int, nargs='*', default=[1, 2, 3])
+    p.add_argument('--jobs', type=int, default=4)
     a = p.parse_args()
     if a.mode == 'check':
         check()
     else:
-        for seed in a.seeds:
-            X, Y = teacher(a.inputs, a.outputs, a.teacher, a.examples + 4096, seed)
-            X, Y, Xt, Yt = X[:, :a.examples], Y[:, :a.examples], X[:, a.examples:], Y[:, a.examples:]
-            for K in a.gates:
-                for signal in a.signals:
-                    rng = np.random.default_rng(seed)
-                    c = Circuit(a.inputs, a.outputs, K // a.depth, a.depth, rng)
-                    info = learn(c, X, Y, rng, signal, a.steps, None, a.batch, a.wires, a.price, a.heat, a.sharp, a.ratio)
-                    corr, sign, cone = signal_quality(c, X, Y, rng, a.sharp)
-                    print(f'teacher {a.teacher} seed {seed} | {K:6} gates {signal:5} | wrong bits: train {wrong(c, X, Y):5.2f}% test {wrong(c, Xt, Yt):5.2f}% | in use {info["size"]} | {info["seconds"]:.1f} s, {1000 * info["seconds"] / info["steps"]:.0f} ms a step | one pass against real flips: correlation {corr:.2f}, wrong sign {100 * sign:.0f}%, a flip reaches {cone:.0f} gates', flush=True)
+        from multiprocessing import Pool
+        jobs = [(a, signal, size, seed) for size in sorted(a.gates, reverse=True) for signal in a.signals for seed in a.seeds]
+        with Pool(a.jobs) as pool:
+            done = pool.map(one, jobs, chunksize=1)
+        name = f'{a.examples} examples of ' + (f'MNIST-1D as {40 * a.bits} bits' if a.task == 'mnist1d' else f'a hidden circuit of {a.teacher} gates')
+        for signal in a.signals:
+            for size in a.gates:
+                v = np.array([o for j, o in zip(jobs, done) if j[1:3] == (signal, size)])
+                print(f'{name} | {signal:5} {size:6} | wrong: train {v[:, 0].mean():5.1f}% test {v[:, 1].mean():5.1f}% (each {" ".join(f"{x:.1f}" for x in sorted(v[:, 1]))}) | in use {v[:, 2].mean():.0f} | {v[:, 3].mean():.0f} s', flush=True)
