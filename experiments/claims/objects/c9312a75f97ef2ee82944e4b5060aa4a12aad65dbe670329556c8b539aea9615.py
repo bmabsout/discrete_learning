@@ -1,0 +1,1 @@
+Change(genesis='6bd675ff3480cda3896b9eb60b488bc667dc4bfae3e252155bb6a8d520b95378', deps=(), event=Predicted(name='pass_8192', at=datetime(2026, 12, 23, 21, 15, 23, 880319), actor='assistant', claim='one_pass_scales', cell='scaling', group='teacher_11_13', seeds=3, rival='Exact flips stay clearly better at every size', held_if_claim=800, held_if_rival=100, phase='registered'))
