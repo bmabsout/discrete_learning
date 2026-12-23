@@ -27,6 +27,9 @@ There is no schedule: the heat only changes by selection. Methods, all with the 
   grow         PopDescent on short numbers first. The circuits then get more cells, as copies of
                the ones in the middle, and learn on longer numbers (--sizes)
 
+The budget is time on the clock, equal for all methods, or --steps: a number of sweeps over all gates.
+Only the second gives the same circuits when it is repeated.
+
 In every method the circuit with the lowest loss + description is the one that is kept.
 pop-fpl needs https://github.com/fulfilium/fulfillment-priority-logic. The predictions made before
 the runs, and their outcomes, are in the Dialectic store `claims` beside this file.
@@ -77,22 +80,29 @@ def fulfillment(description, losses, raw):
     return float(fpl.evaluate(spec, {**values, 'short': share(description, raw)}).value)
 
 
-def search(method, rng, seconds, rounds, elite, address, vote, X, Y, U, votes, A, B, T, heat, sharp, raw, measure, score, fresh):
+def search(method, rng, seconds, steps, rounds, elite, address, vote, X, Y, U, votes, A, B, T, heat, sharp, raw, measure, score, fresh):
     """Local updates and, for a population, selection and mutation, until the time is up. Changes A, B, T, heat, sharp"""
     pop, blind = method.startswith('pop') or method == 'grow', method == 'pop-blind'
-    start, part, r = time.perf_counter(), 2, 0
-    while True:  # pieces of about seconds / rounds each, the first ones are shorter to find the speed
+    start, part, r, done = time.perf_counter(), steps // rounds if steps else 2, 0, 0
+    while True:  # a fixed number of steps, or pieces of about seconds / rounds each, the first ones are shorter to find the speed
         begin = time.perf_counter()
-        f = (begin - start) / seconds
+        f = done / steps if steps else (begin - start) / seconds
         now = heat if pop else heat * max(0., 1 - f / .8)
         step(rng.integers(1 << 30, size=len(A)), address, vote, X, Y, U, votes, part, now, sharp, False, blind, A, B, T, np.zeros((len(A), part, 2)))
         end = time.perf_counter()
-        left = seconds - (end - start)
-        if left <= 0:
-            break
-        part = max(1, min(4 * part, int(part * min(seconds / rounds, left) / (end - begin))))
-        r += end - start > (r + 1) * seconds / rounds
-        if pop and end - start > r * seconds / rounds and end - begin > .5 * min(seconds / rounds, left):
+        done += part
+        if steps:
+            if done + part > steps:
+                break
+            select = True
+        else:
+            left = seconds - (end - start)
+            if left <= 0:
+                break
+            part = max(1, min(4 * part, int(part * min(seconds / rounds, left) / (end - begin))))
+            r += end - start > (r + 1) * seconds / rounds
+            select = end - start > r * seconds / rounds and end - begin > .5 * min(seconds / rounds, left)
+        if pop and select:
             fitness = np.array([fulfillment(*m, raw) for m in measure()]) if method == 'pop-fpl' else np.clip(1 - score() / raw, 0, 1)
             order = np.argsort(fitness)
             weights = (fitness + 1e-6) / (fitness + 1e-6).sum()
@@ -121,7 +131,7 @@ def stretch(name, n, new):
     return middle(np.arange(cells(new)), cells(n), new - n)
 
 
-def run(name, method, seed, seconds, sizes=None, size=8, elite=5, rounds=20, K=24, votes=5, save=None):
+def run(name, method, seed, seconds, sizes=None, steps=None, size=8, elite=5, rounds=20, K=24, votes=5, save=None):
     examples, heat0, sharp0 = TUNED[name]
     two = name in (rd.GRID, rd.ROOT)
     sizes = sizes or ([4] if two else [12])
@@ -146,7 +156,7 @@ def run(name, method, seed, seconds, sizes=None, size=8, elite=5, rounds=20, K=2
         raw = Y.size * np.log(2)
         measure = lambda: [nats((A[i], B[i], T[i]), address, vote, X, Y, U, votes) for i in range(size)]
         score = lambda: np.array([d + losses.sum() for d, losses in measure()])
-        search(method, rng, seconds / len(stages), rounds, elite, address, vote, X, Y, U, votes, A, B, T, heat, sharp, raw, measure, score, fresh)
+        search(method, rng, seconds / len(stages), steps and steps // len(stages), rounds, elite, address, vote, X, Y, U, votes, A, B, T, heat, sharp, raw, measure, score, fresh)
         population = A, B, T
     totals = score()
     i = totals.argmin()
@@ -169,6 +179,7 @@ if __name__ == '__main__':
     p.add_argument('--methods', nargs='*', default=['tuned', 'random', 'pop', 'pop-fixed', 'pop-blind', 'pop-fpl'])
     p.add_argument('--batches', type=int, default=8)
     p.add_argument('--seconds', type=float, default=10., help='per batch of 8 circuits')
+    p.add_argument('--steps', type=int, help='sweeps per batch instead of seconds')
     p.add_argument('--seed', type=int, default=100)
     p.add_argument('--sizes', type=int, nargs='*', help='lengths of the numbers, the last one counts')
     p.add_argument('--save', help='folder for the kept circuits')
@@ -178,10 +189,10 @@ if __name__ == '__main__':
         rows = {m: [] for m in a.methods}
         for b in range(a.batches):  # one after the other, so that a slow machine hits all methods alike
             for m in a.methods:
-                rows[m].append(run(name, m, a.seed + b, a.seconds, a.sizes, save=a.save and f'{a.save}/{m}_{a.seed + b}.npz'))
+                rows[m].append(run(name, m, a.seed + b, a.seconds, a.sizes, a.steps, save=a.save and f'{a.save}/{m}_{a.seed + b}.npz'))
         for m, r in rows.items():
             r = np.array(r)
             better = [(r[:, 2] < np.array(rows[o])[:, 2]).sum() for o in a.methods]
             print(f'{name} | {m:9} | lower total than', ', '.join(f'{o} {b}' for o, b in zip(a.methods, better) if o != m), f'of {a.batches}')
             print(f'{name} | {m:9} | kept circuit perfect (unseen and longer numbers) in {((r[:, 0] == 0) & (r[:, 1] == 0)).sum()}/{a.batches}, unseen wrong: middle {np.median(r[:, 0]):.1f}%, mean {r[:, 0].mean():.1f}%'
-                  f' | total {np.median(r[:, 2]):.0f} nats | perfect circuits {int(r[:, 3].sum())}/{8 * a.batches} | heat {np.median(r[:, 4]):.1f} sharp {np.median(r[:, 5]):.2f} | {a.seconds:g} s', flush=True)
+                  f' | total {np.median(r[:, 2]):.0f} nats | perfect circuits {int(r[:, 3].sum())}/{8 * a.batches} | heat {np.median(r[:, 4]):.1f} sharp {np.median(r[:, 5]):.2f} | {a.steps or a.seconds:g} {"steps" if a.steps else "s"}', flush=True)
