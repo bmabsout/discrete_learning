@@ -82,7 +82,7 @@ def run(name, method, seed, seconds, size=8, elite=5, rounds=20, K=24, votes=5, 
     X, Y = rd.data(name, n, examples, rng)
     Xt, Yt = rd.data(name, n, 2000, rng)
     seen = {x.tobytes() for x in X.T}  # with few possible inputs many of these were used for learning
-    new = np.array([x.tobytes() not in seen for x in Xt.T])
+    unused = np.array([x.tobytes() not in seen for x in Xt.T])
     address, vote = rd.wiring(name, n, K, votes)
     M, codes = address.shape
     fresh = lambda: [rng.integers(0, codes - K + np.arange(K)), rng.integers(0, codes - K + np.arange(K)), rng.integers(1, 15, K)]
@@ -122,7 +122,7 @@ def run(name, method, seed, seconds, size=8, elite=5, rounds=20, K=24, votes=5, 
     totals = score()
     i = totals.argmin()
     c = A[i], B[i], T[i]
-    unseen = rd.wrong_numbers(rd.predict(c, address, vote, Xt[:, new], len(Y)), Yt[:, new])
+    unseen = rd.wrong_numbers(rd.predict(c, address, vote, Xt[:, unused], len(Y)), Yt[:, unused])
     far = rd.extend(c, name, n, longer, K, votes, np.random.default_rng(5))
     perfect = sum(rd.wrong_numbers(rd.predict((A[j], B[j], T[j]), address, vote, Xt, len(Y)), Yt) == 0 for j in range(size))
     if save:
