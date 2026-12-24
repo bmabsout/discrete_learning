@@ -1,0 +1,39 @@
+# images_depth_data, report of the batch session
+
+Report: does depth help with more images? (batches/images_depth_data.txt, 4 runs, at 757b4c7)
+
+RESULT
+No sign of it. With 30000 Fashion images and 1800 s each, one layer with an 8x8 window (one8) is at 11.55 and three stacked layers at 12.13, mean of 2 seeds. The gap of .58 is almost all from seed 2, so I would not claim that one8 is better, only that three layers are not ahead. More images helped both layouts far more than depth did in any comparison so far.
+
+Errors in % on the 2000 tuning images, sharpness .8, one thread per run, 4 at a time:
+              tuning   training  steps   steps without a change, by fifth of the run   gates at work
+one8  seed 1  11.65    6.29      9113    11 46 67 72 76%                               1751
+one8  seed 2  11.45    6.34      8928     9 43 67 77 81%                               1753
+three seed 1  11.60    6.93      2940     0  5 20 32 44%                               1738
+three seed 2  12.65    6.96      2940     0  6 19 36 44%                               1727
+
+AGAINST 10000 IMAGES (1200 s, 2 seeds, last report)
+              10000 images: tuning / training    30000 images: tuning / training
+one8          13.38 / 1.8                        11.55 / 6.3
+three         13.18 / 2.3                        12.13 / 6.9
+The gap between tuning and training error falls from about 11 points to about 5 for both. This fits my guess that the runs on 10000 images were limited by overfitting.
+
+PREDICTIONS (written before the batch, but after 60 s memory tests of both layouts on seed 1: one8 15.3 to 15.5, three 21.3 to 21.4)
+8. Both improve by about 1 point, to 12.0 to 12.8: right for three (1.05, 12.13), wrong for one8, which improved more (1.83, 11.55).
+9. They differ by under .5, three not ahead, with under half the steps: three is not ahead and has a third of the steps, but the difference is .58, so the size was wrong.
+10. Training error about 6 and 8, gap 4 to 6 points: right on the gap (5.2 for both) and one8; three was lower than predicted (6.9).
+
+WHAT LIMITS IT
+- Two seeds, and a standard error of about .7 points per result from 2000 tuning images. The two seeds of three layers differ by 1.05.
+- Three layers are less finished: a third of the steps, and 44% idle steps in the last fifth against 76 to 81% for one8. The answer is about equal time; with much more time three layers could still catch up or pass. At equal time that is part of their cost.
+- The comparison with 10000 images also has more time (1800 against 1200 s). At 10000 images, going from 300 to 1200 s changed neither layout, so I put the gain down to the images, but I did not run 10000 images for 1800 s.
+- Sharpness .8 was chosen on 10000 images; with more images another value may be best. Not tried.
+- 11.55 is below the 12.2 of separate circuits per place, but that number, as you gave it, may come from fewer images. It is only comparable if it was also trained on 30000.
+
+MEMORY
+Peak 1.6 GB for one8 and 2.9 GB for three per run, so 4 at a time took about 9 of 15 GB.
+
+RULES
+Tuning images only; the official test images are not on this machine. No commits, pushes or posts; branch and tree unchanged; no failed runs, nothing running. No code changed: images_stacked.py was used as committed (sha256 1a0cca85...).
+
+If you continue: I would drop depth in this form and spend the time on one8 with all available training images (58000 after the 2000 for tuning; about 3 GB per run by scaling), with a few sharpness values and more gates, since 6.3% training error leaves room for a larger circuit.

@@ -1,0 +1,7 @@
+# one8 on all 58000 Fashion training images (2000 kept for tuning), 2400 s: sharpness and width. Tuning images only
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 58000 --seconds 2400 --sharp0 .5 --sharp .5 --layers 256:8:2 256:1:1 256:1:1 --seed 1
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 58000 --seconds 2400 --sharp0 .8 --sharp .8 --layers 256:8:2 256:1:1 256:1:1 --seed 1
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 58000 --seconds 2400 --sharp0 1.2 --sharp 1.2 --layers 256:8:2 256:1:1 256:1:1 --seed 1
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 58000 --seconds 2400 --sharp0 .8 --sharp .8 --layers 256:8:2 256:1:1 256:1:1 --seed 2
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 58000 --seconds 2400 --sharp0 .8 --sharp .8 --layers 512:8:2 512:1:1 512:1:1 --seed 1
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 58000 --seconds 2400 --sharp0 .8 --sharp .8 --layers 512:8:2 512:1:1 512:1:1 --seed 2
