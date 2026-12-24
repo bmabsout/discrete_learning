@@ -1,0 +1,13 @@
+# How far do plain thresholds go in one large window? Tuning data (seed 7).
+stacked.py learn --data 7 --encoding levels:32 --layers 1024:16:2 1024:1:1 1024:1:1 --votes 102 --pick 16 --seeds 1
+stacked.py learn --data 7 --encoding levels:64 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --pick 8 --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --pick 8 --steps 10000 --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 512:12:1 512:1:1 512:1:1 --votes 51 --pick 8 --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 512:16:2 512:1:1 512:1:1 512:1:1 512:1:1 --votes 51 --pick 8 --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --pick 8 --inputs 0.6 --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 1024:16:2 1024:1:1 1024:1:1 --votes 102 --pick 16 --seeds 2
+stacked.py learn --data 7 --encoding levels:64 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --pick 8 --seeds 2
+stacked.py learn --data 7 --encoding levels:32 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --pick 8 --steps 10000 --seeds 2
+stacked.py learn --data 7 --encoding levels:32 --layers 512:12:1 512:1:1 512:1:1 --votes 51 --pick 8 --seeds 2
+stacked.py learn --data 7 --encoding levels:32 --layers 512:16:2 512:1:1 512:1:1 512:1:1 512:1:1 --votes 51 --pick 8 --seeds 2
+stacked.py learn --data 7 --encoding levels:32 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --pick 8 --inputs 0.6 --seeds 2
