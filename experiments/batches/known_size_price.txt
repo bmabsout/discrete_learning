@@ -1,0 +1,17 @@
+# Is reading the position just too small? 2048 gates and twice the changes per step. And how low may the price of a version go for zones: .1 where it could hurt (one, detail), .03 where versions were still missing. Compare with logs/known_place.md, tuning data
+known_structure.py learn --steps 5000 --task three --method place --gates 2048 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task aba --method place --gates 2048 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task border --method place --gates 2048 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task one --method zones --price .1 --seed 1
+known_structure.py learn --steps 5000 --task detail --method zones --price .1 --seed 1
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --seed 1
+known_structure.py learn --steps 5000 --task three --method zones --price .03 --seed 1
+known_structure.py learn --steps 5000 --task aba --method zones --price .03 --seed 1
+known_structure.py learn --steps 5000 --task three --method place --gates 2048 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task aba --method place --gates 2048 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task border --method place --gates 2048 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task one --method zones --price .1 --seed 2
+known_structure.py learn --steps 5000 --task detail --method zones --price .1 --seed 2
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --seed 2
+known_structure.py learn --steps 5000 --task three --method zones --price .03 --seed 2
+known_structure.py learn --steps 5000 --task aba --method zones --price .03 --seed 2
