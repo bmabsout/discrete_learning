@@ -1,0 +1,9 @@
+# Counting gates, tuning data, bank of input bits, 1000 of 4000 examples per step. count3: changes that fail together are halved; count4: tried one after the other (--single)
+counting.py learn --votes 32 --steps 4000 --wires 4 --layers 512:8:1 || positions [33, 33] | seed 1 | wrong: train   4.7% test   6.6% | 832 shared gates with 4 wires | 581 s
+counting.py learn --votes 32 --steps 4000 --wires 4 --layers 512:8:1 --sharp0 .7 --sharp .7 || positions [33, 33] | seed 1 | wrong: train   7.7% test   8.9% | 832 shared gates with 4 wires | 680 s
+counting.py learn --votes 32 --steps 4000 --wires 8 --layers 512:8:1 --sharp0 .7 --sharp .7 || positions [33, 33] | seed 1 | wrong: train   6.5% test   8.3% | 832 shared gates with 8 wires | 796 s
+counting.py learn --votes 32 --steps 4000 --wires 4 --layers 256:8:1 256:5:1 --sharp0 .7 --sharp .7 || positions [33, 29, 29] | seed 1 | wrong: train   8.6% test  10.0% | 832 shared gates with 4 wires | 667 s
+counting.py learn --single --steps 4000 --wires 4 --votes 32 --layers 512:8:1 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   2.5% test   4.8% | 832 shared gates with 4 wires | 580 s
+counting.py learn --single --steps 4000 --wires 4 --votes 32 --layers 512:8:1 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   3.2% test   4.9% | 832 shared gates with 4 wires | 572 s
+counting.py learn --single --steps 4000 --wires 4 --votes 32 --layers 512:8:1 --seeds 1 --sharp0 .7 --sharp .7 || positions [33, 33] | seed 1 | wrong: train   3.2% test   5.5% | 832 shared gates with 4 wires | 751 s
+counting.py learn --single --steps 4000 --wires 4 --votes 64 --layers 1024:8:1 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   2.3% test   4.9% | 1664 shared gates with 4 wires | 839 s

@@ -1,0 +1,20 @@
+# Counting gates (on if at least t of k wires are on), changes one after the other when they fail together. Tuning data
+# First runs with 4000 steps: 512:8:1 with 4 wires 4.8 and 4.9 percent wrong. Now: size, steps, wires, layers, and plain thresholds as inputs
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 10000 --seeds 1
+counting.py learn --data 7 --single --wires 8 --layers 512:8:1 --votes 32 --steps 4000 --seeds 1
+counting.py learn --data 7 --single --wires 3 --layers 512:8:1 --votes 32 --steps 4000 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --pick 24 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 1024:8:1 --votes 64 --steps 10000 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 512:1:1 --votes 32 --steps 8000 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --encoding levels:32 --seeds 1
+counting.py learn --data 7 --single --wires 8 --layers 512:8:1 --votes 32 --steps 4000 --encoding levels:32 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 512:1:1 --votes 32 --steps 8000 --encoding levels:32 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 10000 --seeds 2
+counting.py learn --data 7 --single --wires 8 --layers 512:8:1 --votes 32 --steps 4000 --seeds 2
+counting.py learn --data 7 --single --wires 3 --layers 512:8:1 --votes 32 --steps 4000 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --pick 24 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 1024:8:1 --votes 64 --steps 10000 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 512:1:1 --votes 32 --steps 8000 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --encoding levels:32 --seeds 2
+counting.py learn --data 7 --single --wires 8 --layers 512:8:1 --votes 32 --steps 4000 --encoding levels:32 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 512:1:1 --votes 32 --steps 8000 --encoding levels:32 --seeds 2
