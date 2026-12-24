@@ -1,0 +1,46 @@
+# images_free_all, report of the batch session
+
+images_free_all (ec83d62) is complete: all 6 runs, no failures. On all 58000 images, separate circuits of 2048 gates reach 9.00% on Fashion and 1.50% on digits, the lowest tuning errors of the separate circuits I have seen in these lists. With 1024 gates, Fashion did not improve over 30000 images (9.85% against 9.63%).
+
+Means over seeds 1 and 2 (tuning error on 2000 images; each seed in brackets):
+
+| images | gates per circuit | tuning, 58000 images | training | different gates | gates at work per position | tuning, 30000 images | tuning, 10000 images |
+|---|---|---|---|---|---|---|---|
+| Fashion | 1024 | 9.85% (10.35, 9.35) | 3.24% | 14664 | 587 | 9.63% (9.90, 9.35) | 12.15% |
+| Fashion | 2048 | 9.00% (9.10, 8.90) | 1.39% | 32046 | 1282 | not run | 12.10% * |
+| digits | 2048 | 1.50% (1.45, 1.55) | 0.00% | 32592 | 1304 | not run (1024: 1.90%) | 2.43% * |
+
+\* These used --pick 16; this list uses --pick 8 for 2048 gates.
+
+What I read from it:
+- Fashion, size: 2048 is ahead of 1024 by 0.85 points, in both seeds (1.25 and 0.45). With 10000 images the two sizes were level (12.10 and 12.15). So more gates seem to start paying off once there are more images, but this rests on two seeds that disagree on how much.
+- Fashion, 1024 gates: nearly twice the images gave no gain, while training error rose from 1.38% to 3.24%. That fits the circuits running out of room, or 3000 steps being too few for that many images; this list cannot separate the two.
+- Digits: 1.50% against 1.90% for 1024 gates at 30000 images (8 of 2000 images). Size and number of images both changed, so I can't say which one helped.
+
+Predictions, written before any run:
+1. Fashion 1024: 8.8% (range 8.3 to 9.4), training 3.0% (2 to 4.5). Tuning WRONG (9.85, no gain at all); training right (3.24).
+2. Fashion 2048: 8.6% (8.1 to 9.2), training 1.2% (0.5 to 2.5), under 0.5 points ahead of 1024. Both errors in range (9.00, 1.39); the lead WRONG (0.85).
+3. Digits 2048: 1.6% (1.35 to 1.85), training under 0.1%. Right (1.50, 0.00).
+4. Both Fashion sizes clearly better than 9.63% in both seeds. WRONG for 1024; right for 2048 (0.5 and 0.7 lower), though 9.63% is from 1024 gates.
+
+Time and memory, one thread each:
+- 100 steps: 1024 gates 28 s and 5.30 GB; 2048 gates 33 s and 8.42 GB. I ran the two 1024 runs side by side, then the 2048 runs one at a time, because 1024 beside 2048 (13.7 GB) was too close to the limit.
+- Full runs: 13 to 17 minutes each. KEEP_STATE was on, but no run was interrupted, so continuing was not tested here.
+
+Limits:
+- Two seeds, 2000 tuning images (one image is 0.05 points). The two seeds of Fashion 1024 differ by a full point.
+- Steps stayed at 3000 and the sharpness was not tuned again for 58000 images. The runs were still accepting changes at every step at the end (idle 0%), so they may not be finished.
+
+To separate room from time on Fashion, I would run 1024 gates with 6000 steps on 58000 images (about 27 minutes each), and 2048 gates on 30000 images to separate size from number of images.
+
+`images.py check` passed at ec83d62; no code changed, no test images, no commits, pushes or posts.
+
+Lines. All start with `images.py learn --folder ../../images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --examples 58000 --steps 3000 --regions 2 --depth 4 --version free --pick 8`; all have 25 positions, 524 bits per window, idle 0 0 0 0 0%; "split per position" dropped:
+```
+--gates 1024 --images fashion --sharp0 .4 --sharp .4 --seed 1 || tuning 10.35% train 3.22% | split 99.39% | work 587, diff 14681 | layer 99.1 99.3 99.4 99.6 | 822 s
+--gates 1024 --images fashion --sharp0 .4 --sharp .4 --seed 2 || tuning 9.35% train 3.26% | split 99.45% | work 586, diff 14647 | layer 99.1 99.4 99.8 99.5 | 792 s
+--gates 2048 --images fashion --sharp0 .4 --sharp .4 --seed 1 || tuning 9.10% train 1.42% | split 98.39% | work 1283, diff 32074 | layer 98.0 98.6 98.8 98.4 | 923 s
+--gates 2048 --images fashion --sharp0 .4 --sharp .4 --seed 2 || tuning 8.90% train 1.36% | split 98.51% | work 1281, diff 32017 | layer 98.3 98.7 98.6 98.5 | 897 s
+--gates 2048 --images mnist --sharp0 .8 --sharp .8 --seed 1 || tuning 1.45% train 0.00% | split 98.48% | work 1306, diff 32633 | layer 98.4 98.6 98.9 98.3 | 951 s
+--gates 2048 --images mnist --sharp0 .8 --sharp .8 --seed 2 || tuning 1.55% train 0.00% | split 98.55% | work 1302, diff 32551 | layer 98.5 98.7 98.4 98.5 | 997 s
+```
