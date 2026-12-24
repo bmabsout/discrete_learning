@@ -1,0 +1,1 @@
+Change(genesis='6bd675ff3480cda3896b9eb60b488bc667dc4bfae3e252155bb6a8d520b95378', deps=(), event=Observed(name='steady_52', at=datetime(2026, 12, 24, 9, 14, 46, 186726), actor='assistant', claim='steady_votes', cell='old_bits', group='popdescent_study_52', seeds=3, ratio='5', concerns=()))
