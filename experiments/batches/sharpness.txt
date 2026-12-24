@@ -1,0 +1,15 @@
+# How sharply votes should count, with the repaired loop, tuning data. The usual schedule (0.03 to 1) gave 4.8 and 4.9
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --sharp0 1.4 --sharp 1.4 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --sharp0 2 --sharp 2 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --sharp0 3 --sharp 3 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --sharp0 0.03 --sharp 2 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --sharp0 0.03 --sharp 4 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --sharp0 0.3 --sharp 2 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --sharp0 1 --sharp 4 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --sharp0 1.4 --sharp 1.4 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --sharp0 2 --sharp 2 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --sharp0 3 --sharp 3 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --sharp0 0.03 --sharp 2 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --sharp0 0.03 --sharp 4 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --sharp0 0.3 --sharp 2 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --sharp0 1 --sharp 4 --seeds 2
