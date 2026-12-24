@@ -23,16 +23,23 @@ The 2000 tuning images are taken from the training images. The official test ima
   python images.py learn --folder DIR --images fashion --version learned --gates 1024
   python images.py baseline --folder DIR --images fashion --model forest --setting 0.1
 
+With the environment variable KEEP_STATE=FOLDER an unfinished run of `learn` is saved every few minutes, and the same
+command continues it, with exactly the result of an uninterrupted run (see Kept).
+
 DIR/mnist and DIR/fashion hold the four original files each (train-images-idx3-ubyte.gz and so on).
 """
 import argparse
 import gzip
+import hashlib
 import os
+import pickle
+import sys
 import time
 
 import numpy as np
 
 from discover_sharing import Shared, learn, softmax
+from input_bits import State
 from shared_scaling import effects
 from scaling import forward
 
@@ -135,6 +142,26 @@ def regions(at, n):
     rows = sorted({i for i, _ in at})
     place = {v: k * n // len(rows) for k, v in enumerate(rows)}
     return np.array([place[i] * n + place[j] for i, j in at])
+
+
+class Kept(State):
+    """State of input_bits.py for a Shared circuit: all gates, who follows the pattern, and the random numbers"""
+
+    def save(self, step, m, rng):
+        if time.perf_counter() - self.last < self.every:
+            return
+        with open(self.path + '.new', 'wb') as f:
+            pickle.dump((step, m.A, m.B, m.T, m.who, m.may, m.kept, rng.bit_generator.state, self.seconds()), f)
+        os.replace(self.path + '.new', self.path)
+        self.last = time.perf_counter()
+
+    def load(self, m, rng):
+        if not os.path.exists(self.path):
+            return 0
+        with open(self.path, 'rb') as f:
+            step, m.A[:], m.B[:], m.T[:], m.who[:], m.may[:], m.kept, rng.bit_generator.state, self.before = pickle.load(f)
+        print('continues at step', step, file=sys.stderr, flush=True)
+        return step
 
 
 def predict(m, X):
@@ -316,9 +343,12 @@ if __name__ == '__main__':
     price, together = {'fixed': (1000., True), 'learned': (a.price, True), 'free': (0., False)}[a.version]
     rng, P = np.random.default_rng(a.seed), len(at)
     m = Shared(len(W), 10, a.gates // a.depth, a.depth, P, rng, region=regions(at, a.regions))
-    m.free = True
-    live = learn(m, W, y, rng, a.steps, a.pick, price=price, sharp0=a.sharp0, sharp=a.sharp, together=together, single=a.single)
-    took = time.perf_counter() - start
+    m.free, state = True, None
+    if os.environ.get('KEEP_STATE'):
+        os.makedirs(os.environ['KEEP_STATE'], exist_ok=True)
+        state = Kept(os.path.join(os.environ['KEEP_STATE'], hashlib.sha256(repr(sorted(vars(a).items())).encode()).hexdigest()[:16]))
+    live = learn(m, W, y, rng, a.steps, a.pick, price=price, sharp0=a.sharp0, sharp=a.sharp, together=together, single=a.single, state=state)
+    took = state.seconds() if state else time.perf_counter() - start
     train, test = (100 * (predict(m, x) != z).mean() for x, z in ((W, y), (Wt, yt)))
     idle = ' '.join(f'{100 * np.mean([k == 0 for k in part]):.0f}' for part in np.array_split(m.kept, 5))
     use, (off, layers) = live[:, m.c.d:], split(m, live)
@@ -329,3 +359,5 @@ if __name__ == '__main__':
         np.savez_compressed(os.path.join(a.save, name), A=m.A, B=m.B, T=m.T, who=m.who, live=live, at=np.array(at), layers=m.c.at)
     print(f'{where} {test:.2f}% train {train:.2f}% | split off {100 * alone.sum() / use.sum():.2f}% | at work per position {use.sum(1).mean():.0f}, different gates {(use & (m.who == 0)).any(0).sum() + alone.sum()}'
           f' | split per position {grid(off)} | per layer {" ".join(f"{x:.1f}" for x in layers.mean(1))} | {P} positions | {f"{len(W)} bits per window | " if moves else ""}steps without a change {idle}% | {took:.0f} s')
+    if state:
+        state.done()

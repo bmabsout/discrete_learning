@@ -192,13 +192,14 @@ def judged(m, q, half, g, side, W, O, cand, at_work, held=False):
     return g, side, P, wire, table, at_work, np.where((common >= mine) | ~m.may[at_work, g], 0, -1), own
 
 
-def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1., ramp=False, together=False, release=None, pull=None, judge=False, held=0., inputs=None, watch=None, span=(0., 1.), resume=False, single=False):
+def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1., ramp=False, together=False, release=None, pull=None, judge=False, held=0., inputs=None, watch=None, span=(0., 1.), resume=False, single=False, state=None):
     """
     ramp: the price grows in step with how sharply votes count, so that loss and price keep the same unit.
     span: the part of the whole schedule that these steps cover, so that a run can be made of several calls.
     resume: with `together`, keep the gates that split off in an earlier call.
     single: if the changes of a step fail together, try them one after the other instead of half of them.
     m.kept: how many changes each step made.
+    state: keeps an unfinished run in a file, to continue after an interruption, see Kept in images.py
     sharp0, sharp: the votes count more and more sharply, from sharp0 to sharp at 80% of the steps. Equal: no schedule.
     release: a control, after this share of the steps every position is on its own, at no price. Before that
     gates split off at the price, or not at all if it is 0.
@@ -211,9 +212,11 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
     m.may[p, g]: whether gate g may split off at position p; another control chooses these places at random.
     """
     full, m.kept = price, []
+    assert state is None or release is None  # `release` changes the run for good, which the file does not hold
     if together and not resume:  # start with one circuit for all positions instead of one for each, and let gates split off
         m.who[:] = 0
         m.A[:], m.B[:], m.T[:] = m.A[m.P], m.B[m.P], m.T[m.P]
+    first = state.load(m, rng) if state else 0
     c, P, E, n = m.c, m.P, X.shape[1], get_num_threads()
     d, at, K, J = c.d, c.at, c.K, c.J
     live, prob = np.zeros((P, at[-1]), bool), np.zeros((m.J, E), np.float32)
@@ -228,7 +231,9 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
             return rng.integers(0, below, size)
         from_gates = (rng.random(size) >= inputs) & (np.asarray(below) > d)
         return np.where(from_gates, rng.integers(d, np.maximum(below, d + 1), size), rng.integers(0, d, size))
-    for step in range(steps):
+    for step in range(first, steps):
+        if state and step % 10 == 0:
+            state.save(step, m, rng)
         f = span[0] + (span[1] - span[0]) * step / steps
         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / (c.votes * P) ** .5)
         if release is not None:
