@@ -1,0 +1,9 @@
+# Does the batch also set the floor with 4000 examples? All examples in every step, or only at the end, against 1000 per step (10000 steps: 3.25 with windows of 5, 3.70 with 8; about 2500 s)
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 4000:2500 --seeds 1
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 1
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:8:1 --votes 64 --stages 4000:2500 --seeds 1
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:8:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 1
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 4000:2500 --seeds 2
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 2
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:8:1 --votes 64 --stages 4000:2500 --seeds 2
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:8:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 2
