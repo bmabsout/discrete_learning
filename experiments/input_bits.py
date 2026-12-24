@@ -144,6 +144,8 @@ def window_bits(groups, window, stride):
     P, rows = len(range(0, LENGTH + 1 - window, stride)), []
     for g in groups:
         width = LENGTH + 1 - g.shape[2]
+        if width > window:  # wider than the window: fits nowhere
+            continue
         at = np.arange(window - width + 1)[:, None] + stride * np.arange(P)  # (offset, position)
         rows.append(g[:, :, at].transpose(0, 2, 1, 3).reshape(len(g) * len(at), -1))
     return np.ascontiguousarray(np.concatenate(rows)), P
