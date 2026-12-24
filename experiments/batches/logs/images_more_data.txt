@@ -1,0 +1,39 @@
+# images_more_data, report of the batch session
+
+images_more_data is complete: all 8 runs, no failures. With 30000 images, one shared circuit of 4096 gates falls behind 25 separate ones of 1024 on Fashion (by 1.4 points, in both seeds) and ties on digits. It leads on neither.
+
+Means over seeds 1 and 2 (tuning error on 2000 images; each seed in brackets). The 10000-image column is from the header of your list:
+
+| images | circuit | tuning, 30000 images | training | tuning, 10000 images | different gates | gates at work per position |
+|---|---|---|---|---|---|---|
+| Fashion | shared, 4096 | 11.03% (11.10, 10.95) | 4.74% | 13.20% | 7072 | 2720 |
+| Fashion | 25 separate, 1024 | 9.63% (9.90, 9.35) | 1.38% | 12.15% | 14602 | 584 |
+| digits | shared, 4096 | 1.90% (1.95, 1.85) | 0.00% | 2.48% | 7076 | 2894 |
+| digits | 25 separate, 1024 | 1.90% (1.90, 1.90) | 0.00% | 2.63% | 15098 | 604 |
+
+Your point 3:
+- Fashion: shared falls behind. The gap was 1.05 points with 10000 images and is 1.4 with 30000 (1.2 and 1.6 by seed). More images did not close it. I would not say it grew: the 0.35 difference is within the noise.
+- Digits: a tie, with both kinds better than at 10000 images. Shared's lead of 0.15 there was too small to count, so I see no change of order.
+- My guess that fixed was short of room is neither confirmed nor ruled out. On Fashion it makes over 3 times as many errors on its training images as the separate circuits (4.74% against 1.38%), which fits the guess. On digits both reach 0%, so room for the training images is not what limits either there. A shared circuit of 8192 gates on Fashion would test it.
+- Cost goes both ways: shared stores about half as many different gates, but computes almost 5 times as many at each position.
+
+Time and memory, one thread each:
+- Memory at 100 steps: shared 7.76 GB, separate 2.86 GB. I ran at most one of each side by side.
+- Full runs: shared 3082 to 3770 s, separate 436 to 488 s.
+- From the 100-step memory, I would expect a shared circuit of 8192 gates to need about 15 GB at 30000 images, over my 14 GB. That is a guess from doubling, not a measurement. 20000 images might fit.
+
+Limits:
+- Two seeds and 2000 tuning images (one image is 0.05 points), so a few tenths are noise.
+- The sharpness was not tuned again for 30000 images.
+- One size of each kind, so this compares these two sizes, not sharing against not sharing at equal cost.
+- No learned sharing in this list.
+
+I did not touch the test images, changed no code (07190c6), and made no commits, pushes or posts.
+
+Lines for seed 2 (seed 1 is in my last message). Same start as before: `images.py learn --folder ../../images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --examples 30000 --steps 3000 --regions 2 --depth 4`; all have 25 positions, 524 bits per window, idle 0 0 0 0 0%:
+```
+--version fixed --gates 4096 --pick 32 --images fashion --sharp0 .4 --sharp .4 --seed 2 || tuning 10.95% train 4.71% | split 0.00% | work 2721, diff 7077 | 3195 s
+--version free --gates 1024 --pick 8 --images fashion --sharp0 .4 --sharp .4 --seed 2 || tuning 9.35% train 1.40% | split 99.39% | work 581, diff 14531 | 436 s
+--version fixed --gates 4096 --pick 32 --images mnist --sharp0 .8 --sharp .8 --seed 2 || tuning 1.85% train 0.00% | split 0.00% | work 2897, diff 7075 | 3615 s
+--version free --gates 1024 --pick 8 --images mnist --sharp0 .8 --sharp .8 --seed 2 || tuning 1.90% train 0.00% | split 99.36% | work 601, diff 15021 | 450 s
+```
