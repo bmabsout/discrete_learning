@@ -1,0 +1,39 @@
+# images_one8_votes, report of the batch session
+
+Report: 25 against 50 votes (batches/images_one8_votes.txt at 506a98a, 6 runs, one8 at width 512, 58000 Fashion images, 3600 s, sharpness .8)
+
+RESULT
+50 votes is at 10.18 and 25 votes at 11.00, mean of 3 seeds. That points to more votes being better, but the seeds do not settle it: 50 votes is lower by 2.05 and .70 at seeds 1 and 2 and higher by .30 at seed 3 (mean .82, standard error about .7 over the three pairs). Clear in all three seeds is the training error: 5.7 against 7.2. 50 votes also means a circuit with about 1.45 times as many gates at work, so this does not show that votes as such are what helps.
+
+Errors in % on the 2000 tuning images; one thread per run, 3 at a time:
+votes  seed   tuning   training  steps   steps without a change, by fifth   gates at work (slots)
+25     1      11.65    7.26      6862    3 26 48 61 65%                     2408 (2536)
+25     2      11.05    7.13      6910    4 26 47 58 67%                     2377
+25     3      10.30    7.16      7325    5 30 49 59 69%                     2396
+50     1       9.60    5.69      8481    2 16 38 52 60%                     3481 (3536)
+50     2      10.35    5.69      7903    1 15 38 50 58%                     3494
+50     3      10.60    5.60      8726    2 17 40 54 62%                     3492
+mean 25       11.00    7.18      7032
+mean 50       10.18    5.66      8370
+
+More time did not visibly help 25 votes: seeds 1 and 2 were at 10.95 and 10.95 after 2400 s and are at 11.65 and 11.05 after 3600 s; training error fell from 7.6 to 7.2.
+
+PREDICTIONS (written before the batch, but after a 60 s memory test of each, seed 1: 24.05 with 25 votes, 23.70 with 50)
+14. 25 votes at 10.6 to 10.9, training error about 7: tuning just missed (11.00), training right (7.2).
+15. 50 votes lower by 0 to .3 on average, not in all seeds; training error lower by .3 to .8: right that not all seeds agree; both sizes wrong, the differences are larger (.82 and 1.5).
+16. 50 votes makes 80 to 100% of the steps, with fewer idle steps at the end: steps wrong (119%), idle steps right (60 against 67%).
+
+WHAT LIMITS IT
+- Three seeds. Seeds of the same setting spread over 1.0 to 1.35 points, more than the difference between the settings. The 9.60 is the lowest result so far and should not be quoted alone; its setting's mean is 10.18.
+- Votes and size are mixed: 1000 more voting gates. A control with 25 votes and about as many gates at work would need a width of about 850 instead of 512.
+- Votes and sharpness are mixed too: scale = sharp / sqrt(votes x places), so with 50 votes the largest possible score is 1.41 times as large at the same --sharp. Given how little sharpness mattered at 256 I doubt that it explains the gain, but I did not test it here.
+- Why 50 votes makes more steps in the same time I did not measure. A likely reason: more of the 8 gates picked per step are voting gates, which nothing reads, so their effects are cheap to compute.
+- All results so far were chosen and compared on the same 2000 tuning images, so the lowest ones are optimistic for new images.
+
+MEMORY
+Peak in the 60 s tests: 3.3 GB with 25 votes, 3.9 GB with 50. 4 at once could have needed about 14.4 of 15 GB, so I ran 3 at a time, in two waves of about 61 minutes (25, 50, 25 votes, then 50, 25, 50), so that both settings saw the same load.
+
+RULES
+Tuning images only. No commits, pushes or posts; my branch and tree are unchanged. No failed runs, nothing running, no code changed (images_stacked.py sha256 1a0cca85...).
+
+If you continue, I would first settle this one, with seeds 4 to 6 of three settings: 25 votes at 512, 50 votes at 512, and 25 votes at about 850. That separates votes from size. That is 9 runs, about 3 hours at 3 at a time, and the last setting needs a memory test first. A run with 100 votes is only worth it if 50 holds.
