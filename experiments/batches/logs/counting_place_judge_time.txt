@@ -1,0 +1,64 @@
+# counting_place_judge_time, report of the batch session
+
+Equal-time run finished: counting_place_judge_time.txt at 789f2f7, all 4 lines, exit code 0.
+
+RESULT: at about equal time, judging on all training examples lowers the training error in all 4 runs. Test error is a little lower on mirrored curves, but the two seeds disagree, and it is unchanged on ordinary curves.
+
+Wrong %, train / test (seconds):
+| | reference counting_place | judged, 6000 steps | judged, 23000 steps |
+|---|---|---|---|
+| mirrored, seed 1 | 5.2 / 7.0 (4453) | 5.4 / 6.7 (1130) | 4.2 / 5.9 (4711) |
+| mirrored, seed 2 | 4.9 / 6.5 (4943) | 6.3 / 7.4 (1194) | 4.3 / 6.8 (4736) |
+| mirrored, mean | 5.05 / 6.75 | 5.85 / 7.05 | 4.25 / 6.35 |
+| ordinary, seed 1 | 1.7 / 2.5 (4577) | 1.8 / 2.8 (1173) | 1.2 / 2.4 (5169) |
+| ordinary, seed 2 | 1.6 / 2.5 (5037) | 1.9 / 2.9 (1227) | 1.0 / 2.5 (4982) |
+| ordinary, mean | 1.65 / 2.50 | 1.85 / 2.85 | 1.10 / 2.45 |
+Time: 4900 s on average against 4753 s, 3 % more (single runs from 4 % less to 13 % more).
+
+PREDICTIONS (written 22:07:23 UTC, before the start), train / test:
+- Mirrored 4.3 / 6.1: got 4.25 / 6.35. Ordinary 1.0 / 2.4: got 1.10 / 2.45.
+- Training below the reference in all 4 runs (75 %): yes.
+- Mirrored test lower by at least 0.3 on average (65 %): yes, by 0.40, but only through seed 1 (-1.1); seed 2 is +0.3.
+- Ordinary test within 0.4 of the reference (85 %): yes, 0.05 lower.
+- Mirrored more than twice as bad as ordinary (90 %): yes, 2.6 times.
+- 75-85 min per run: 79, 79, 83, 86.
+
+WHAT IT SAYS
+- How changes are accepted did limit the fit to the training examples: -0.80 mirrored, -0.55 ordinary. Little of that reaches the test: -0.40 and -0.05. The gap between test and train grows from 1.70 to 2.10 (mirrored) and from 0.85 to 1.35 (ordinary).
+- So judging does not explain why mirrored curves are harder. They stay 2.6 times as bad, with 4.25 % wrong in training. This run does not show what does limit them.
+- The step from 6000 to 23000 steps still helps: test -0.70 mirrored, -0.40 ordinary. I did not test whether more steps would help further.
+
+CIRCUITS
+| | reference | 6000 steps | 23000 steps |
+|---|---|---|---|
+| layer 1, gates at work | 196-228 | 304-347 | 308, 309 (mirrored); 326, 334 (ordinary) |
+| layer 1, asking for the place, mirrored | 91-93 | 130-153 | 149, 136 |
+| layer 1, asking for the place, ordinary | 12-18 | 26-29 | 36, 34 |
+| layer 2, asking for the place | 34 (mirrored) | 3-6 | 2, 2 (mirrored); 3, 0 (ordinary) |
+On mirrored curves the place thresholds in layer 1 gather around 13 to 20 in both seeds; on ordinary curves they are spread out.
+Size, comparators / two-input gates per place: mirrored 284 / 3721 and 283 / 3687; ordinary 297 / 3884 and 305 / 3938.
+
+PLACE WIRES OVER TIME
+mirrored seed 1: 2 133 142 142 139 134 135 131 134 136 135 137 140 141 146 151 150 156 155 155
+mirrored seed 2: 1 119 107 108 112 115 113 116 117 118 116 121 123 125 127 135 138 141 147 150
+ordinary seed 1: 0 11 7 5 6 6 6 7 10 9 13 14 19 21 19 25 28 30 35 40
+ordinary seed 2: 0 11 9 8 6 9 9 9 9 10 13 15 15 18 26 28 27 32 32 34
+Mirrored: nearly all arrive by the second reading, then a slow rise. Ordinary: few until about halfway, then a steady rise that is still going at the end.
+
+NOTE ON --tries: of the 8 candidates judged per gate, only one can be a fresh comparator (the best window or the best place) and the others are swaps of existing wires, so with --encoding none the 8 tries may help less than their number suggests; this is read from the code, not measured.
+
+CAVEATS
+- 2 seeds, one data seed (7), 2000 test curves. The standard error of one test figure is about 0.55 at 7 % and 0.35 at 2.5 %. Both seeds share the test curves, so averaging them does not remove that. The mirrored test gain of 0.40 is not established; I have no per-curve comparison for these runs.
+- "Equal time" compares with times in the stored reference log, which may come from another machine or load. Single run times have varied by up to about 60 % here.
+- The reference also differs in its schedule (1000:3000 4000:4000), so this compares two whole recipes at equal time, not judging alone.
+
+RESULT LINES
+The options common to all are: counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --forms one,pair,place --judge 16000 --tries 8 --stages 1000:23000. All have positions [33, 33], 832 shared gates with 4 wires, 0 prepared bits on 0 wires.
+1) --mirror 20:40 --seeds 1 | train 4.2% test 5.9% | 4711 s | 284 comparators on 1113 wires, 3721 two-input gates per place | layer 1: 149 of 308 gates at work, 159 wires, thresholds 0.. 0 0 0 1 0 0 1 3 1 3 3 2 4 14 8 10 19 12 24 21 27 1 0 2 1 2 0 0 0 0 0 0 0 0; layer 2: 2 of 320, 2 wires (thresholds 14, 19)
+2) --mirror 20:40 --seeds 2 | train 4.3% test 6.8% | 4736 s | 283 comparators on 1124 wires, 3687 two-input gates per place | layer 1: 136 of 309 gates at work, 144 wires, thresholds 0.. 0 0 0 1 1 1 3 4 1 5 1 7 4 5 6 16 15 13 17 17 20 1 3 0 3 0 0 0 0 0 0 0 0 0; layer 2: 2 of 320, 2 wires (thresholds 7, 18)
+3) --seeds 2 | train 1.0% test 2.5% | 4982 s | 305 comparators on 1344 wires, 3938 two-input gates per place | layer 1: 34 of 334 gates at work, 35 wires, thresholds 0.. 0 0 0 1 2 0 0 1 4 2 1 1 0 2 0 1 0 1 4 0 2 2 2 3 3 1 2 0 0 0 0 0 0 0; layer 2: 0 of 320, 0 wires
+4) --seeds 1 | train 1.2% test 2.4% | 5169 s | 297 comparators on 1305 wires, 3884 two-input gates per place | layer 1: 36 of 326 gates at work, 38 wires, thresholds 0.. 0 1 0 3 3 1 1 0 2 3 0 0 1 0 1 0 0 1 1 1 0 2 4 3 4 3 3 0 0 0 0 0 0 0; layer 2: 3 of 320, 3 wires (thresholds 7, 8, 21)
+
+The full log is /tmp/claude-0/s/099997212284/scratchpad/h.log on this machine, sha256 a0afd0bfae305a6b701beaecfe04e42720152242778ca9b99397d8b8d51cb7c9. I can send it verbatim if you want to save it.
+
+No code changed, working tree clean at 789f2f7, nothing committed, pushed or posted. Nothing is running.
