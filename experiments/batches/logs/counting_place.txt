@@ -1,3 +1,30 @@
 # counting_place.txt, report of the batch session (full lines below)
 
-REPORT counting_place.txt' in x and 'Ready for the next list.
+REPORT counting_place.txt (16000 examples, large batches at the end): two regions with place reach 6.75% wrong against 2.5 on ordinary curves, still 2.7 times as much. The small cost of place on ordinary curves is not seen here (2.5 with, 2.6 without), but 2 seeds cannot exclude it. 8 of 8 runs, no failures, code ba8cf96, tuning data 7.
+
+% wrong, mean (seed 1, seed 2):
+curves          | place | test             | train             | place wires over time (after 0, 5, 10, 25, 50, 75, 95% of the steps)
+mirrored 20:40  | yes   | 6.75 (7.0 6.5)   | 5.05 (5.2 4.9)    | s1: 2 120 119 124 124 126 133; s2: 1 121 139 119 112 124 134
+mirrored 20:40  | no    | 18.15 (17.9 18.4)| 14.75 (15.2 14.3) | -
+ordinary        | yes   | 2.50 (2.5 2.5)   | 1.65 (1.7 1.6)    | s1: 0 23 24 23 19 34 21; s2: 0 15 24 26 17 26 33
+ordinary        | no    | 2.60 (2.4 2.8)   | 1.70 (1.6 1.8)    | -
+
+(1) How close do two regions get? The difference to ordinary curves, both with place, falls from 6.65 points (10.80 - 4.15; 4000 examples, seeds 1, 2) to 4.25 (6.75 - 2.50). As a ratio nothing changes: 2.6 before, 2.7 now. What is left is mostly not overfitting: mirrored train error is 5.05, ordinary 1.65, and test is only 1.7 above train. My reading, not tested here: the circuit is too small or not searched well enough for two regions. Fits that: at 4000 examples 1024 gates with 10000 steps gave train 5.05 instead of 7.6, test 9.15 instead of 10.8. So the obvious next run is 1024:8:1 on 16000 examples.
+Without place, two regions also gain (25.6 -&gt; 18.15), but stay 7 times as bad as ordinary curves.
+Border: found again. Layer 1 thresholds at 13-20: 91 of 94 and 88 of 98 wires, most often 18; there after 5% of the steps.
+
+(2) The cost on ordinary curves: with minus without is +0.1 (seed 1) and -0.3 (seed 2), mean -0.1. With 4000 examples it was +0.38 over 6 seeds (+0.7 and +0.8 for these same two seeds). That fits "shrinks or vanishes", but the two seeds differ by 0.4 between themselves, as much as the effect looked for. To settle it: about 4-6 more seeds, 2 runs each.
+
+AGAINST IT: tuning data only, 2 seeds; the border is at one place and the same in all curves. Compared with the 4000-example study three things changed together (examples, batch 4000 at the end, 7000 instead of 4000 steps), so neither the gain nor the vanished cost can be put down to the amount of data. No settings tuned: 4 cases, one setting, as listed in your file. Time: 4300-5040 s per run with 4 at a time.
+
+LINES (all begin with: counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 ; all: positions [33, 33], 832 shared gates with 4 wires, 0 prepared bits)
+--forms one,pair,place --mirror 20:40 --seeds 1 || train 5.2% test 7.0% | 4453 s | 298 comparators on 1143 wires, 3842 two-input gates per place | layer 1: 93 of 196 gates at work, 94 wires, thresholds 0.. 0 0 0 0 0 0 0 1 0 0 0 1 1 3 15 10 12 14 18 9 10 0 0 0 0 0 0 0 0 0 0 0 0 0; layer 2: 34 of 320 gates, 34 wires, 0 0 0 0 0 0 0 0 1 1 0 2 1 1 2 2 6 4 3 3 4 0 0 0 2 0 2 0 0 0 0 0 0 0 | over time 2 120 119 127 131 124 113 120 115 113 124 117 117 113 121 126 117 123 125 133
+--forms one,pair --mirror 20:40 --seeds 1 || train 15.2% test 17.9% | 4300 s | 332 comparators on 1296 wires, 4071 two-input gates per place
+--forms one,pair,place --seeds 1 || train 1.7% test 2.5% | 4577 s | 296 comparators on 1335 wires, 3866 two-input gates per place | layer 1: 12 of 207 gates at work, 12 wires, thresholds 0.. 0 0 0 0 2 0 0 1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 1 2 0 2 2 0 0 0 0 0 0 0; layer 2: 12 of 320 gates, 13 wires, 0 0 0 0 0 0 0 0 2 1 2 0 1 1 0 0 1 0 1 0 0 0 0 2 0 2 0 0 0 0 0 0 0 0 | over time 0 23 24 24 19 23 29 28 32 24 19 19 17 22 31 34 38 36 23 21
+--forms one,pair --seeds 1 || train 1.6% test 2.4% | 4495 s | 311 comparators on 1405 wires, 3954 two-input gates per place
+--forms one,pair,place --mirror 20:40 --seeds 2 || train 4.9% test 6.5% | 4943 s | 289 comparators on 1157 wires, 3788 two-input gates per place | layer 1: 91 of 197 gates at work, 98 wires, thresholds 0.. 0 0 0 0 0 0 0 0 2 0 1 2 4 4 8 13 7 14 16 14 12 0 1 0 0 0 0 0 0 0 0 0 0 0; layer 2: 34 of 320 gates, 36 wires, 0 0 1 0 0 0 0 0 5 1 2 1 1 0 6 3 3 1 0 2 3 1 2 0 1 3 0 0 0 0 0 0 0 0 | over time 1 121 139 127 126 119 127 118 118 113 112 111 123 109 116 124 135 138 133 134
+--forms one,pair --mirror 20:40 --seeds 2 || train 14.3% test 18.4% | 4860 s | 342 comparators on 1355 wires, 4167 two-input gates per place
+--forms one,pair,place --seeds 2 || train 1.6% test 2.5% | 5037 s | 305 comparators on 1426 wires, 3917 two-input gates per place | layer 1: 7 of 228 gates at work, 7 wires, thresholds 0.. 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 1 2 1 1 0 0 0 0 0 0 0 0 0; layer 2: 18 of 320 gates, 18 wires, 0 0 0 0 0 2 0 2 0 4 0 0 0 0 2 0 0 1 1 0 0 1 0 1 1 2 1 0 0 0 0 0 0 0 | over time 0 15 24 18 17 26 23 20 18 12 17 18 21 27 26 26 35 36 37 33
+--forms one,pair --seeds 2 || train 1.8% test 2.8% | 4905 s | 313 comparators on 1431 wires, 3996 two-input gates per place
+
+sha256 of my counting_place.log (full lines): ccd170ff804dcb9bdd0e08394ce9776fcb1aa22705549b17899c27a1e3dbb545. Working tree clean, nothing committed or pushed, no program still running. Ready for the next list.
