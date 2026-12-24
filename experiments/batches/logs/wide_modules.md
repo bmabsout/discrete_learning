@@ -90,3 +90,6 @@ The check (`python demand_module.py check`) covers a + b + c, a * b and root(a):
 - A demand signal that could see the carry module would need effects of a gate together with what the next cell reads of it: a two-cell or downstream-aware demand. I haven't built that.
 
 No commits, pushes or posts. Parts 2 and 3 carry the code.
+
+Correction sent later: CM accepted 24 modules on a + b + c (22/1/1) and 64 on a * b (62/2/0). Acceptance per proposal:
+demand from 4% (CM on a + b + c, 24 of 554) to 38% (CM on a * b, 64 of 169), random from 1% to 3%.
