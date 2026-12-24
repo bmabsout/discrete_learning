@@ -1,0 +1,47 @@
+# judging_less_data, report of the batch session
+
+REPORT: DOES JUDGING ON ALL EXAMPLES OVERFIT WITH LESS DATA?
+
+RESULT: no sign of it, on data 7 with 2 seeds. With 4000 examples the held error is lower at about equal time (3.6 and 3.4 against 4.5 and 4.7), with 1000 examples it is about the same. The training error is 0 or nearly 0 in all judged runs, and the held error does not climb again during any of them.
+
+Runs from counting.py as in db14a4c (same sha256). Common: --data 7 --single --wires 4 --layers 1024:8:1 --votes 64 --held 2000 --pool 16000. "judge" = --judge 16000 --tries 8, which here means all 1000 or 4000 training examples. Train / held in % wrong, seconds on this machine, 4 runs at a time.
+
+| examples | rule | batch | steps | seed 1 | s | seed 2 | s | mean held |
+|---|---|---|---|---|---|---|---|---|
+| 1000 | present | 1000 | 4000 | 0.0 / 7.8 | 789 | 0.0 / 7.6 | 846 | 7.7 |
+| 1000 | judge | 1000 | 4000 | 0.0 / 7.4 | 198 | 0.0 / 7.0 | 208 | 7.2 |
+| 1000 | judge | 1000 | 12000 | 0.0 / 6.7 | 657 | 0.0 / 7.4 | 739 | 7.05 |
+| 1000 | judge | 300 | 12000 | 0.0 / 8.4 | 592 | 0.0 / 7.1 | 645 | 7.75 |
+| 4000 | present | 1000 | 4000 | 2.1 / 4.5 | 834 | 2.0 / 4.7 | 867 | 4.6 |
+| 4000 | present | 4000 | 1200 | 0.6 / 4.4 | 1409 | 0.5 / 4.0 | 1426 | 4.2 |
+| 4000 | judge | 1000 | 4000 | 0.1 / 4.1 | 373 | 0.2 / 4.1 | 377 | 4.1 |
+| 4000 | judge | 1000 | 9000 | 0.0 / 3.6 | 931 | 0.0 / 3.4 | 1177 | 3.5 |
+
+READING
+- 1000 examples: the present rule with batch 1000 already proposes and accepts on all examples, so there is no luck of the batch to remove. What --judge changes here is 8 tries per gate and the cheaper evaluation: the same steps in a quarter of the time. The held differences (0.5 to 0.65 on average) are too small to claim.
+- 4000 examples: the same steps in under half the time, with a held error of 4.1 against 4.6; at about equal time 3.5 against 4.6.
+- Equal time is only rough: seed 2 of the last line took 36 % more than its reference, seed 1 12 % more.
+
+PREDICTION, written before the runs
+| | predicted train / held | found, mean |
+|---|---|---|
+| 1000, present | 0.0 / 8.0 | 0.0 / 7.7 |
+| 1000, judge, same steps | 0.0 / 8.3 | 0.0 / 7.2 |
+| 1000, judge, same time | 0.0 / 8.5 | 0.0 / 7.05 |
+| 1000, judge, batch 300 | 0.0 / 8.2 | 0.0 / 7.75 |
+| 4000, present, batch 1000 | 2.0 / 5.5 | 2.05 / 4.6 |
+| 4000, present, batch 4000 | 0.8 / 5.2 | 0.55 / 4.2 |
+| 4000, judge, same steps | 0.4 / 5.3 | 0.15 / 4.1 |
+| 4000, judge, same time | 0.1 / 5.3 | 0.0 / 3.5 |
+I expected the held error to be equal within 0.5 or slightly worse. Right on the training errors, wrong on the held error: it is never worse on average by more than 0.05, and with 4000 examples better by 1.1.
+
+WHAT SPEAKS AGAINST IT
+- One data seed, two learning seeds, and both seeds are measured on the SAME 2000 held curves, so their agreement does not remove the chance in those curves. One standard error of a single figure is about 0.45 at 4 % and 0.6 at 7.5 %. The 1.1 points are 22 curves; I did not save the votes, so there is no paired test.
+- On data 73 with 16000 examples the training error fell just as clearly and the test error did not. So this gain with 4000 examples needs a confirmation on fresh data before it counts.
+- The table mixes the judge, the 8 tries and more steps for the same time; I did not separate them here. The better result of 9000 over 4000 steps suggests that the longer schedule does a part.
+- Before the predictions I had seen three runs of 300 steps on data 7 (seed 1), only to check that the commands work.
+
+RECOMMENDATION: use --judge (all) --tries 8 for new runs up to 16000 examples, the reason being time and training error, not a promised test gain. I would leave the option off by default, so that the old commands in batches/ still reproduce their logs.
+If you want it settled: 4000 examples, present rule against judge at 9000 steps, 3 fresh data seeds, one learning seed each, with --save for a paired test. That is about 30 minutes here with 4 at a time.
+
+All 16 runs finished, none was left out or repeated. Nothing committed, pushed or posted; no runs are going.
