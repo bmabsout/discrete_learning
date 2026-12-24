@@ -145,13 +145,20 @@ def regions(at, n):
 
 
 class Kept(State):
-    """State of input_bits.py for a Shared circuit: all gates, who follows the pattern, and the random numbers"""
+    """
+    State of input_bits.py for a Shared circuit: all gates, who follows the pattern, and the random numbers.
+    also: a list that the run fills on the way, kept as well
+    """
+
+    def __init__(self, path, every=240., also=None):
+        super().__init__(path, every)
+        self.also = [] if also is None else also
 
     def save(self, step, m, rng):
         if time.perf_counter() - self.last < self.every:
             return
         with open(self.path + '.new', 'wb') as f:
-            pickle.dump((step, m.A, m.B, m.T, m.who, m.may, m.kept, rng.bit_generator.state, self.seconds()), f)
+            pickle.dump((step, m.A, m.B, m.T, m.who, m.may, m.kept, rng.bit_generator.state, self.seconds(), self.also), f)
         os.replace(self.path + '.new', self.path)
         self.last = time.perf_counter()
 
@@ -159,7 +166,8 @@ class Kept(State):
         if not os.path.exists(self.path):
             return 0
         with open(self.path, 'rb') as f:
-            step, m.A[:], m.B[:], m.T[:], m.who[:], m.may[:], m.kept, rng.bit_generator.state, self.before = pickle.load(f)
+            step, m.A[:], m.B[:], m.T[:], m.who[:], m.may[:], m.kept, rng.bit_generator.state, self.before, *also = pickle.load(f)
+        self.also[:] = also[0] if also else []  # files from before `also` have none
         print('continues at step', step, file=sys.stderr, flush=True)
         return step
 

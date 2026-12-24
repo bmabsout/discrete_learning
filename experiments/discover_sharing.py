@@ -13,8 +13,14 @@ the largest  sum over p of max(F_p[w], O_p - price),  and every position takes t
 
   python discover_sharing.py check
   python discover_sharing.py learn --price 1 [--shuffled]
+
+With the environment variable KEEP_STATE=FOLDER an unfinished run of `learn` is saved every few minutes, and the same
+command continues it, with exactly the result of an uninterrupted run (see Kept in images.py). Not with --release.
 """
 import argparse
+import hashlib
+import os
+import tempfile
 import time
 
 import numpy as np
@@ -117,6 +123,7 @@ class Shared:
     def run(self, X):
         """X (inputs, examples, positions). Returns the counts"""
         c, E = self.c, X.shape[1]
+        self.V = self.S = None  # frees the old signals before the new ones take as much memory
         V, S = np.zeros((self.P, c.at[-1], E), np.uint8), np.zeros((self.P, c.J, E), np.int16)
         for p in range(self.P):
             V[p, :c.d] = X[:, :, p]
@@ -392,6 +399,33 @@ def check_run(rng, extra, types):
     assert sum(bad) == 0
 
 
+def check_kept():
+    """A run that is interrupted and continued ends as one that is not"""
+    from images import Kept
+    class Stop(Exception):
+        pass
+    r = np.random.default_rng(3)
+    X, y = r.integers(0, 2, (10, 60, 5)).astype(np.uint8), r.integers(0, 4, 60)
+    with tempfile.TemporaryDirectory() as folder:
+        for i, (extra, how) in enumerate(((0, dict(price=.3, together=True, single=True, inputs=.5)), (2, dict(price=1., ramp=True)), (0, dict(price=0., judge=True, together=True)))):
+            ends = []
+            for cuts in ((), (34, 67)):
+                for cut in (*cuts, None):
+                    rng, track = np.random.default_rng(5), []
+                    m = Shared(10, 4, 20, 4, 5, rng, extra)
+                    def watch(step, live):
+                        if step == cut:
+                            raise Stop
+                        track.append(shared_part(m, live))
+                    try:
+                        live = learn(m, X, y, rng, 100, 3, 20, watch=watch, state=Kept(f'{folder}/{i}', 0., track) if cuts else None, **how)
+                    except Stop:
+                        continue
+                    ends.append((m.A, m.B, m.T, m.who, live, m.kept, track, rng.random()))
+            assert len(ends[0][6]) == 100 and all(np.array_equal(u, v) for u, v in zip(*ends))
+    print('a run that is interrupted and continued ends exactly like one that is not')
+
+
 def check():
     rng = np.random.default_rng(0)
     for extra, types in ((0, False), (2, False), (2, True)):
@@ -404,6 +438,7 @@ def check():
             out, back = t >> (V[s] + 2 * o.astype(int)) & 1, swap(t) >> (o + 2 * V[s].astype(int)) & 1
             assert (out == back).all()
     print('200 steps: followers always equal the pattern, signals equal a separate evaluation, gains are right')
+    check_kept()
 
 
 def prepare(a):
@@ -480,15 +515,24 @@ if __name__ == '__main__':
         k = len(y) - int(a.keep * len(y))  # the examples after k take no part in learning
         W, y, Wv, yv = np.ascontiguousarray(W[:, :k]), y[:k], np.ascontiguousarray(W[:, k:]), y[k:]
         for seed in a.seeds:
-            rng, start, track = np.random.default_rng(seed), time.perf_counter(), []
+            rng, start, track, state = np.random.default_rng(seed), time.perf_counter(), [], None
+            if os.environ.get('KEEP_STATE') and a.release is None:
+                from images import Kept
+                name = hashlib.sha256(repr((sorted((k, v) for k, v in vars(a).items() if k != 'seeds'), seed)).encode()).hexdigest()[:16]
+                os.makedirs(os.environ['KEEP_STATE'], exist_ok=True)
+                state = Kept(os.path.join(os.environ['KEEP_STATE'], name), also=track)
             m = Shared(len(W), 10, a.gates // a.depth, a.depth, P, rng, a.groups)
             m.free, m.types = a.free_pattern, a.types
             if a.chance is not None:
                 m.may[:] = np.random.default_rng(1000 + seed).random(m.may.shape) < a.chance
-            live = learn(m, W, y, rng, a.steps, a.pick, price=a.price, sharp0=a.sharp0, sharp=a.sharp, ramp=a.ramp, together=a.together, release=a.release, pull=a.pull, judge=a.judge or a.held > 0, held=a.held, inputs=a.inputs, single=a.single, watch=lambda s, live: track.append(shared_part(m, live)) if s % max(1, a.steps // 8) == 0 else None)
+            live = learn(m, W, y, rng, a.steps, a.pick, price=a.price, sharp0=a.sharp0, sharp=a.sharp, ramp=a.ramp, together=a.together, release=a.release, pull=a.pull, judge=a.judge or a.held > 0, held=a.held, inputs=a.inputs, single=a.single, watch=lambda s, live: track.append(shared_part(m, live)) if s % max(1, a.steps // 8) == 0 else None, state=state)
+            if state:  # count the seconds before an interruption as well
+                start = time.perf_counter() - state.seconds()
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((W, y), (Wt, yt)))
             kept = 100 * float((m.run(Wv).argmax(0) != yv).mean()) if a.keep else 0
             loss = softmax(m.run(W), y, np.float32(1 / (m.c.votes * P) ** .5), np.zeros((10, len(y)), np.float32))
             each = [100 * float((live[p, m.c.d:] & (m.who[p] == 0)).sum() / live[p, m.c.d:].sum()) for p in range(P)]
             group = [100 * float((live[p, m.c.d:] & (m.who[p] > 0)).sum() / live[p, m.c.d:].sum()) for p in range(P)]
             print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "half shuffled" if a.half_shuffled else "in order"}{f", {100 * a.flip:g}% of bits flipped" if a.flip else ""}{f", {a.encoding}" if a.encoding else ""}{", place as input" if a.place else ""} | price {a.price:g}{' ramp' if a.ramp else ''}{f', sharpness {a.sharp0:g} to {a.sharp:g}' if (a.sharp0, a.sharp) != (.03, 1.) else ''}{', one by one' if a.single else ''}{', pattern free' if a.free_pattern else ''}{', starts together' if a.together else ''}{', types' if a.types else ''}{f', all released at {a.release:g}' if a.release is not None else ''}{f', price from {a.pull:g}' if a.pull is not None else ''}{f', judged on {a.held:g} held out' if a.held else ', judged on other examples' if a.judge else ''}{f', splits at a random {a.chance:g}' if a.chance is not None else ''} | seed {seed} | wrong: train {train:5.1f}%{f' kept out {kept:5.1f}%' if a.keep else ''} test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}; per position {" ".join(f"{t:.0f}" for t in each)}{"; in an extra pattern " + " ".join(f"{t:.0f}" for t in group) if a.groups else ""}; same version within ends {agreement(m, live)[0]:.0f}, across {agreement(m, live)[1]:.0f}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f}, objective {a.price * m.description(live) + loss:.0f} | steps without a change {' '.join(f'{100 * np.mean(np.array(k) == 0):.0f}' for k in np.array_split(m.kept, 5))}% | {sizes(m, live)} | {time.perf_counter() - start:.0f} s', flush=True)
+            if state:
+                state.done()
