@@ -1,0 +1,13 @@
+# Plain thresholds with windows of 8 at every position, and votes of constant sharpness, tuning data
+stacked.py learn --data 7 --encoding levels:32 --layers 512:8:1 512:1:1 512:1:1 --votes 51 --pick 8 --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 512:8:1 512:1:1 512:1:1 --votes 51 --pick 8 --sharp0 0.7 --sharp 0.7 --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --pick 8 --sharp0 0.7 --sharp 0.7 --seeds 1
+stacked.py learn --data 7 --encoding levels:64 --layers 512:8:1 512:1:1 512:1:1 --votes 51 --pick 8 --sharp0 0.7 --sharp 0.7 --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 1024:8:1 1024:1:1 1024:1:1 --votes 102 --pick 16 --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 1024:8:1 1024:1:1 1024:1:1 --votes 102 --pick 16 --sharp0 0.7 --sharp 0.7 --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 512:8:1 512:1:1 512:1:1 --votes 51 --pick 8 --seeds 2
+stacked.py learn --data 7 --encoding levels:32 --layers 512:8:1 512:1:1 512:1:1 --votes 51 --pick 8 --sharp0 0.7 --sharp 0.7 --seeds 2
+stacked.py learn --data 7 --encoding levels:32 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --pick 8 --sharp0 0.7 --sharp 0.7 --seeds 2
+stacked.py learn --data 7 --encoding levels:64 --layers 512:8:1 512:1:1 512:1:1 --votes 51 --pick 8 --sharp0 0.7 --sharp 0.7 --seeds 2
+stacked.py learn --data 7 --encoding levels:32 --layers 1024:8:1 1024:1:1 1024:1:1 --votes 102 --pick 16 --seeds 2
+stacked.py learn --data 7 --encoding levels:32 --layers 1024:8:1 1024:1:1 1024:1:1 --votes 102 --pick 16 --sharp0 0.7 --sharp 0.7 --seeds 2

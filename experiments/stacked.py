@@ -266,6 +266,8 @@ if __name__ == '__main__':
     p.add_argument('--pick', type=int, default=8)
     p.add_argument('--wires', type=int, default=128)
     p.add_argument('--inputs', type=float, default=.3, help='share of the candidate wires that come from the inputs')
+    p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start')
+    p.add_argument('--sharp', type=float, default=1., help='and from 80%% of the steps on. Equal to --sharp0: no schedule')
     p.add_argument('--heat', type=float, default=0.)
     p.add_argument('--seeds', type=int, nargs='*', default=[1])
     a = p.parse_args()
@@ -276,7 +278,7 @@ if __name__ == '__main__':
         for seed in a.seeds:
             start = time.perf_counter()
             m = Stack(len(X), LENGTH, [tuple(int(v) for v in l.split(':')) for l in a.layers], a.votes, 10, np.random.default_rng(seed))
-            used = learn(m, X, y, a.steps, a.pick, a.wires, a.inputs, heat=a.heat)
+            used = learn(m, X, y, a.steps, a.pick, a.wires, a.inputs, a.sharp0, a.sharp, a.heat)
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((X, y), (Xt, yt)))
             each = [int(used[m.layer == l].sum()) for l in range(1, m.L + 1)]
             print(f'positions {m.P[1:]} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared gates {sum(each)} of {len(used)}, per layer {each} | {time.perf_counter() - start:.0f} s', flush=True)
