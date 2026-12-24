@@ -1,0 +1,17 @@
+# Free circuits on plain images, and more seeds of fixed and learned with one vote count for the whole image. Repaired loop, tuning images
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images fashion --regions 1 --version free --depth 4 --sharp .4 --seed 1
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images fashion --regions 2 --version free --depth 4 --sharp .4 --seed 1
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images mnist --regions 1 --version free --depth 4 --sharp .4 --seed 1
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images mnist --regions 2 --version free --depth 4 --sharp .4 --seed 1
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images fashion --regions 1 --version free --depth 4 --sharp .4 --seed 2
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images fashion --regions 2 --version free --depth 4 --sharp .4 --seed 2
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images mnist --regions 1 --version free --depth 4 --sharp .4 --seed 2
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images mnist --regions 2 --version free --depth 4 --sharp .4 --seed 2
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images fashion --regions 1 --version fixed --depth 3 --seed 3
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images fashion --regions 1 --version learned --depth 3 --sharp .4 --price .1 --seed 3
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images mnist --regions 1 --version fixed --depth 3 --seed 3
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images mnist --regions 1 --version learned --depth 3 --sharp .4 --price .1 --seed 3
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images fashion --regions 1 --version fixed --depth 3 --seed 4
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images fashion --regions 1 --version learned --depth 3 --sharp .4 --price .1 --seed 4
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images mnist --regions 1 --version fixed --depth 3 --seed 4
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 10000 --images mnist --regions 1 --version learned --depth 3 --sharp .4 --price .1 --seed 4

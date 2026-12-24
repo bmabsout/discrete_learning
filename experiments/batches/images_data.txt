@@ -1,0 +1,13 @@
+# Three times the training images and twice the steps: does sharing or freedom gain more? About 4 GB per run, so --jobs 3. Tuning images
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 30000 --steps 6000 --images fashion --regions 2 --version fixed --depth 4 --seed 1
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 30000 --steps 6000 --images fashion --regions 2 --version learned --depth 4 --price .3 --seed 1
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 30000 --steps 6000 --images fashion --regions 2 --version free --depth 4 --sharp .4 --seed 1
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 30000 --steps 6000 --images mnist --regions 2 --version fixed --depth 4 --seed 1
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 30000 --steps 6000 --images mnist --regions 2 --version learned --depth 4 --price .3 --seed 1
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 30000 --steps 6000 --images mnist --regions 2 --version free --depth 4 --sharp .4 --seed 1
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 30000 --steps 6000 --images fashion --regions 2 --version fixed --depth 4 --seed 2
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 30000 --steps 6000 --images fashion --regions 2 --version learned --depth 4 --price .3 --seed 2
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 30000 --steps 6000 --images fashion --regions 2 --version free --depth 4 --sharp .4 --seed 2
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 30000 --steps 6000 --images mnist --regions 2 --version fixed --depth 4 --seed 2
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 30000 --steps 6000 --images mnist --regions 2 --version learned --depth 4 --price .3 --seed 2
+images.py learn --folder ../../images_data --bits 4 --gates 1024 --pick 8 --single --examples 30000 --steps 6000 --images mnist --regions 2 --version free --depth 4 --sharp .4 --seed 2
