@@ -1,0 +1,81 @@
+# wide_reheat, report of the batch session
+
+# Round 9 report: the gate fails, so I stopped. No square root.
+
+Predictions came before each step (scratch r11/PREDICTION.txt). I saved circuits as runs finished. No commits, pushes or posts.
+
+## Setting
+wide_grow.py gains `reheat=s heat2=.2`:
+- In [0, sT] the usual anneal runs, compressed: threshold heat → 0 over 80% of sT.
+- After sT, a second anneal runs: 0.2 → 0 over 80% of the remaining time.
+- With 6 → 3 → 2 → 1 halving and equal-time rounds, s = .5 covers the last two rounds and s = .75 the last round.
+
+The change is three lines replacing `h = ...` in the step loop. Code text is in the next message, if you want it.
+
+## Tuning, seeds 900–903, both tasks, 360 s, same batch
+Solved of 4:
+
+| setting | a + b + c | a * b |
+|---|---|---|
+| C | 1 | 4 |
+| R50 | 3 | 4 |
+| R75 | 3 | 3 |
+
+- I chose R50.
+- My prediction was 3/3 for all three, with a 25% chance of a gain of ≥ 2.
+- C on these same seeds gave 3/4 a + b + c in round 7 and 1/4 now. Runs are timed by the wall clock, so a seed does not replay a run. A one-run difference per setting is noise.
+
+## Gate, fresh seeds 908–911, R50 and C in the same batch
+
+| setting | a + b + c | a * b |
+|---|---|---|
+| R50 | 3/4 | 2/4 |
+| C | 2/4 | 4/4 |
+
+Neither passes. I predicted R50 at 3/4 and 3/4, passing with p = 0.5.
+
+## Over all 8 seeds (900–903 and 908–911)
+
+| setting | a + b + c | a * b | total |
+|---|---|---|---|
+| C | 3/8 | 8/8 | 11/16 |
+| R50 | 6/8 | 6/8 | 12/16 |
+
+The re-heat seems to trade one task for the other:
+- **a + b + c:** it helps, rescuing the near-misses.
+- **a * b:** it hurts, both failures on the fresh seeds. A likely cause is that a * b needs the main anneal, and R50 halves it.
+
+8 runs per cell are too few to call it.
+
+## Common-set wrong share of every failure
+
+| run | wrong share | slots used |
+|---|---|---|
+| C abc 900 | 1.6% | |
+| C abc 901 | 9.4% | |
+| C abc 902 | 59% | |
+| C abc 908 | 14% | 34 |
+| C abc 910 | 1.4% | |
+| R50 abc 901 | 18% | |
+| R50 abc 909 | 3.7% | 27 |
+| R50 ab 910 | 25% | 19 |
+| R50 ab 911 | 41% | 20 |
+
+## Tallies of the failing gate runs
+carry_tally gives 16-bit sums; product_tally gives 8-bit products.
+
+| run | wrong of total | lowest wrong bit, by carry-in |
+|---|---|---|
+| R50 abc 909 | 223 / 3000 | 2: 223 (all) |
+| C abc 908 | 552 / 3000 | 2: 552 (all) |
+| C abc 910 | 280 / 3000 | 1: 156, 2: 107, 0: 17 |
+| R50 ab 910 | 404 / 2000 | 1: 283, 2: 96, 3: 18, 4: 6, 5: 1 |
+| R50 ab 911 | 810 / 2000 | 0: 9, 1: 321, 2: 328, 3: 114, 4: 33, 5: 5 |
+
+- R50 ab 910: every wrong product goes wrong first in the high half, at (column count = carry-in), mostly (1, 1) and (2, 2). The column count equals the carry-in, so the even case of the upper-column carry is missing.
+- R50 ab 911: also high half: (1, 1) 167, (2, 2) 130, (1, 2) 89.
+- C abc 910 is the exception: it misses carry 1 more than carry 2. That is a different defect from the carry-2 gap of rounds 6–8.
+
+As before, every failure is a missing multi-bit carry: carry 2 for a + b + c, carry ≥ 1 through the upper product columns for a * b.
+
+Total time used: about 1 h 10 min of the 4–5 h.
