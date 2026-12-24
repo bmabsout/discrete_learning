@@ -1,0 +1,13 @@
+# stacked_all_places again, changes one after the other when they fail together (--single)
+stacked.py learn --data 7 --pick 8 --votes 51 --single --layers 256:3:1 256:3:1 256:3:1 256:3:1 --seeds 1
+stacked.py learn --data 7 --pick 8 --votes 51 --single --layers 256:5:1 256:1:1 256:4:1 256:1:1 256:1:1 --seeds 1
+stacked.py learn --data 7 --pick 8 --votes 51 --single --layers 512:8:1 512:1:1 512:1:1 --seeds 1
+stacked.py learn --data 7 --pick 8 --votes 51 --single --layers 512:8:1 512:1:1 512:1:1 --encoding levels:32 --seeds 1
+stacked.py learn --data 7 --pick 8 --votes 51 --single --layers 256:3:1 256:3:1 256:3:1 256:3:1 --encoding levels:32 --seeds 1
+stacked.py learn --data 7 --pick 8 --votes 51 --single --layers 512:3:1 512:3:1 512:3:1 512:3:1 --encoding levels:32 --seeds 1
+stacked.py learn --data 7 --pick 8 --votes 51 --single --layers 256:3:1 256:3:1 256:3:1 256:3:1 --seeds 2
+stacked.py learn --data 7 --pick 8 --votes 51 --single --layers 256:5:1 256:1:1 256:4:1 256:1:1 256:1:1 --seeds 2
+stacked.py learn --data 7 --pick 8 --votes 51 --single --layers 512:8:1 512:1:1 512:1:1 --seeds 2
+stacked.py learn --data 7 --pick 8 --votes 51 --single --layers 512:8:1 512:1:1 512:1:1 --encoding levels:32 --seeds 2
+stacked.py learn --data 7 --pick 8 --votes 51 --single --layers 256:3:1 256:3:1 256:3:1 256:3:1 --encoding levels:32 --seeds 2
+stacked.py learn --data 7 --pick 8 --votes 51 --single --layers 512:3:1 512:3:1 512:3:1 512:3:1 --encoding levels:32 --seeds 2
