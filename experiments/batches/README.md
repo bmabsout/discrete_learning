@@ -4,4 +4,4 @@
     ENV/bin/python batches/run.py batches/NAME.txt LOG --minutes 110    # repeat until "left: 0"
 
 Run from `experiments/`. Data seeds: 7 for tuning, 42 for the main test, 50 for the scaling batches,
-51 encodings, 52 choice of the price, 53 baselines, 54 to 64 and 68 used, 65 to 67, 69 and 70 promised to studies. A test seed is used once, after all choices are made.
+51 encodings, 52 choice of the price, 53 baselines, 54 to 64, 67, 68 and 70 used, 65 and 69 promised to studies, 66 kept for the test of the best circuit, next free 71. A test seed is used once, after all choices are made.

@@ -18,9 +18,14 @@ All its numbers lie in the window of the gate, or with --beyond only the first o
   one   x_i >= t          pair  x_j - x_i >= t (i < j)      bend  x_i + x_j - 2 x_k >= t
   sum   x_i + x_j + x_k >= t                                slope sum of 2 or 3 numbers minus that of the 2 or 3 before
 
+With --round 6 and a bank of whole and pairs (input_bits.py) everything is integer arithmetic, and the size is also
+given in two-input gates for one position of the votes: every counting gate is built from the cheapest of a few
+constructions (adders, or one wire after the other), inversions are free and equal parts are built once.
+
   python counting.py check
   python counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --round 6 --encoding none --free 32:7
   python counting.py learn --layers 128:8:1 128:5:2 128:5:2 --votes 16 --wires 16 --data 7
+  python counting.py learn --single --wires 4 --layers 512:8:1 --votes 32 --round 6 --encoding whole:4+pairs:2:1,2,3,4 --held 2000
 """
 import argparse
 import pickle
@@ -29,9 +34,10 @@ import time
 import numpy as np
 from numba import get_num_threads, get_thread_id, njit, prange
 
-from input_bits import LENGTH, Net, curves
+from input_bits import LENGTH, Net, bank_units, encode
+from input_bits import load as load_curves
 from shared_scaling import softmax
-from stacked import Stack, load
+from stacked import Stack
 
 
 @njit(parallel=True, cache=True)
@@ -511,6 +517,111 @@ def constant(X):
     return np.concatenate([X, np.zeros((1,) + X.shape[1:], X.dtype)])
 
 
+def load(a):
+    """Bits (channels, examples, places) and classes as in stacked.py, but with --round, --held and --pool. Also the curves themselves"""
+    x, y, xt, yt = load_curves(a)
+    if a.encoding == 'none':
+        return np.zeros((0, *x.shape), np.uint8), y, np.zeros((0, *xt.shape), np.uint8), yt, x, xt
+    X, Xt = (np.ascontiguousarray(np.concatenate([np.pad(g, ((0, 0), (0, 0), (0, LENGTH - g.shape[2]))) for g in gs])) for gs in encode(a.encoding, x, (x, xt)))
+    return X, y, Xt, yt, x, xt
+
+
+def one_by_one(n, wires, t):
+    """At least t of the weighted wires, one wire after the other"""
+    left = [sum(w for _, w in wires[i:]) for i in range(len(wires) + 1)]
+
+    def rest(i, t):
+        if t <= 0 or t > left[i]:
+            return int(t <= 0)
+        s, w = wires[i]
+        return n.no(n.both(n.no(rest(i + 1, t)), n.no(n.both(s, rest(i + 1, t - w)))))
+    return rest(0, t)
+
+
+def with_adders(n, wires, t):
+    """The weights of the wires that are on are added up as a binary number and compared with t"""
+    columns, bits = [[] for _ in range(12)], []
+    for s, w in wires:
+        for k in range(8):
+            if w >> k & 1:
+                columns[k].append(s)
+    for k in range(11):
+        c = columns[k]
+        while len(c) > 1:
+            some = [c.pop(0) for _ in range(min(3, len(c)))] + [0]
+            a, b, z = some[:3]
+            c.append(n.differ(n.differ(a, b), z))
+            columns[k + 1].append(n.carry(a, b, z))
+        bits.append(c[0] if c else 0)
+    if t <= 0 or t >= 2 ** 11:
+        return int(t <= 0)
+    c = 1
+    for k, b in enumerate(bits):
+        c = n.carry(b, n.no(t >> k & 1), c)
+    return c
+
+
+WAYS = {}  # the cheapest construction for weights and threshold
+
+
+def at_least(n, signals, t):
+    """A counting gate in the Net n: at least t of these signals are on. A signal that comes twice counts twice"""
+    weight = {}
+    for s in signals:
+        if s == 1:
+            t -= 1
+        elif s != 0 and weight.get(-s, 0):  # one of a signal and its inverse is always on
+            weight[-s] -= 1
+            t -= 1
+        elif s != 0:
+            weight[s] = weight.get(s, 0) + 1
+    wires = sorted(((s, w) for s, w in weight.items() if w), key=lambda v: -v[1])
+    total, key = sum(w for _, w in wires), (tuple(w for _, w in wires), t)
+    turned = [(n.no(s), w) for s, w in wires]  # not (at least total - t + 1 are off)
+    ways = [lambda n, a, b: one_by_one(n, a, t), lambda n, a, b: with_adders(n, a, t),
+            lambda n, a, b: n.no(one_by_one(n, b, total - t + 1)), lambda n, a, b: n.no(with_adders(n, b, total - t + 1))]
+    if key not in WAYS:
+        cost = []
+        for way in ways:
+            z = Net()
+            own = [(z.wire(('x', i, 0)), w) for i, (_, w) in enumerate(wires)]
+            cost.append(z.size([way(z, own, [(z.no(s), w) for s, w in own])]))
+        WAYS[key] = int(np.argmin(cost))
+    return ways[WAYS[key]](n, wires, turned)
+
+
+def build(m, encoding, x, bits):
+    """The Net for one position of the votes, its outputs (one per vote gate), and the comparisons that are used"""
+    channels, n, made, used = [u for u in bank_units(encoding, x, 16) if u[0][-1] == 0], Net(), {}, {}
+    assert len(channels) + 1 == m.width[0]
+
+    def signal(l, c, p):
+        if (l, c, p) not in made:
+            if l == 0 and c == len(channels):
+                return 0
+            if l == 0:
+                places, _, t = channels[c]
+                made[l, c, p] = used[c, p] = n.unit([p + i for i in places], None, t, bits)
+            else:
+                g = m.first[l] + c
+                made[l, c, p] = at_least(n, [n.no(v) if turned else v for v, turned in ((signal(s, k, p * m.R[l, s] + o), t) for (s, k, o), t in zip(m.src[g], m.N[g]))], int(m.t[g]))
+        return made[l, c, p]
+    return n, [signal(m.L, c, 0) for c in range(m.width[-1])], used
+
+
+def size(m, encoding, x, bits):
+    """Counting gates in use, two-input gates for them, comparisons in use, two-input gates for those"""
+    n, out, used = build(m, encoding, x, bits)
+    live, todo = set(), [(m.L, c, 0) for c in range(m.width[-1])]
+    while todo:
+        l, c, p = todo.pop()
+        if l and (l, c) not in live:
+            live.add((l, c))
+            todo += [(int(s), int(k), 0) for s, k, _ in m.src[m.first[l] + c]]
+    below = n.size(used.values())
+    return len(live), n.size(out + list(used.values())) - below, len(used), below
+
+
 def check():
     rng = np.random.default_rng(0)
     m = Counting(4, 11, [(6, 3, 2), (5, 1, 1), (6, 2, 1)], 2, 3, rng, 5)
@@ -567,6 +678,32 @@ def check():
     learn(m, X, y, 200, 3, 20)
     assert (m.run(X)[:, 7] == direct(7)[0]).all()
     print(f'learning: {100 * (m.run(X).argmax(0) != y).mean():.0f}% wrong on 40 random examples')
+    # counting gates from two-input gates, for all values of 5 wires that may be equal, inverted or constant
+    z, tried = np.stack([np.arange(32) >> i & 1 for i in range(5)], 1), 0
+    for _ in range(3000):
+        n, k = Net(), rng.integers(1, 9)
+        s = [n.wire(('x', i, 0)) for i in range(5)] + [0, 1]
+        pick, sign, t = rng.integers(0, 7, k), rng.integers(0, 2, k), int(rng.integers(-1, k + 2))
+        o = at_least(n, [n.no(s[i]) if j else s[i] for i, j in zip(pick, sign)], t)
+        v = np.full(32, o) if o in (0, 1) else n.values(z)[o] if o > 0 else 1 - n.values(z)[-o]
+        assert (v == (sum(np.concatenate([z, z[:, :1] * 0, z[:, :1] * 0 + 1], 1)[:, i] ^ j for i, j in zip(pick, sign)) >= t)).all(), (pick, sign, t)
+        tried += 1
+    # a whole learned circuit from two-input gates that read the bits of the numbers
+    a = argparse.Namespace(examples=300, pool=0, held=0, data=7, round=6, encoding='whole:8+pairs:8:1,3')
+    X, y, _, _, x, _ = load(a)
+    X = constant(X)
+    m = Counting(len(X), LENGTH, [(40, 8, 1)], 4, 10, rng, 4)
+    learn(m, X, y, 150, 8, 20, single=True)
+    W, N, t = m.unroll()
+    V, U, S = np.zeros((m.at[-1], 300), np.uint8), np.zeros((m.at[-1] - m.d, 300), np.int8), np.zeros((10, 300), np.int16)
+    V[:m.d] = X.transpose(0, 2, 1).reshape(m.d, -1)
+    forward(m.d, m.at, W, N, t, V, U, m.votes, S)
+    n, out, used = build(m, a.encoding, x, 6)
+    for p in range(LENGTH - 10):  # all comparisons fit up to here
+        v = n.values(x[:, p:p + 11].astype(int))
+        for c, o in enumerate(out):
+            assert (V[m.at[-2] + c * m.P[-1] + p] == (o if o in (0, 1) else v[o] if o > 0 else 1 - v[-o])).all()
+    print(f'{tried} counting gates and a learned circuit are right when built from two-input gates; its size: %d counting gates = %d gates, %d comparisons = %d gates' % size(m, a.encoding, x, 6))
     check_free()
 
 
@@ -675,21 +812,16 @@ if __name__ == '__main__':
     p.add_argument('--beyond', action='store_true', help='only their first number has to be in the window of the gate')
     p.add_argument('--slots', type=int, default=4096, help='places for them')
     p.add_argument('--keep', default='', help='file for the circuit and its comparators')
+    p.add_argument('--held', type=int, default=0, help='measure on so many examples kept out of the training part, not on the test curves')
+    p.add_argument('--pool', type=int, default=0, help='draw so many training examples and use the first --examples: the same held ones for all sizes')
+    p.add_argument('--save', default='', help='file for the counts on the measured curves, as --votes of input_bits.py')
     p.add_argument('--verbose', action='store_true')
     p.add_argument('--seeds', type=int, nargs='*', default=[1])
     a = p.parse_args()
     if a.mode == 'check':
         check()
     else:
-        if a.round:
-            x, y, xt, yt = curves(a.examples, a.data)
-            lo, hi = np.quantile(x, [.001, .999])
-            whole = lambda z: np.clip(np.floor((z - lo) / (hi - lo) * 2 ** a.round), 0, 2 ** a.round - 1).astype(np.float32)
-            x, xt = whole(x), whole(xt)
-        if a.encoding == 'none':
-            X, Xt = (np.zeros((0, *z.shape), np.uint8) for z in (x, xt))
-        else:
-            X, y, Xt, yt = load(a.encoding, a.examples, a.data, whole if a.round else lambda z: z)
+        X, y, Xt, yt, x, xt = load(a)
         X, Xt = constant(X), constant(Xt)
         for seed in a.seeds:
             start = time.perf_counter()
@@ -701,7 +833,12 @@ if __name__ == '__main__':
             seen = []
             say = lambda s, loss, kept: seen.append(kept) or print(f'  step {s}: loss {loss:.3f}, kept {np.mean(seen[-a.steps // 10:]):.1f} per step, none in {100 * np.mean(np.array(seen[-a.steps // 10:]) == 0):.0f}%, test {wrong(Xt, yt):.1f}%, {time.perf_counter() - start:.0f} s', flush=True) if a.verbose and s % (a.steps // 10) == 0 else seen.append(kept)
             learn(m, X, y, a.steps, a.pick, a.candidates, a.batch, a.inputs, a.sharp0, a.sharp, a.single, watch=say, free=free)
-            print(f'positions {m.P[1:]} | seed {seed} | wrong: train {wrong(X, y):5.1f}% test {wrong(Xt, yt):5.1f}% | {len(m.t)} shared gates with {a.wires} wires | {time.perf_counter() - start:.0f} s{report(m, free, len(X)) if free else ''}', flush=True)
+            seconds = time.perf_counter() - start
+            if a.save:
+                np.save(f'{a.save}.{seed}', np.concatenate([votes(Xt), yt[None]]))
+            discrete = a.round and not free and all(z.split(':')[0] in ('whole', 'pairs') for z in a.encoding.split('+'))
+            gates = ' | %d in use = %d two-input gates, %d comparisons = %d gates' % size(m, a.encoding, x, a.round) if discrete else ''
+            print(f'positions {m.P[1:]} | seed {seed} | wrong: train {wrong(X, y):5.1f}% {"held" if a.held else "test"} {wrong(Xt, yt):5.1f}% | {len(m.t)} shared gates with {a.wires} wires{gates} | {seconds:.0f} s{report(m, free, len(X)) if free else ""}', flush=True)
             if a.keep:
                 with open(f'{a.keep}.{seed}', 'wb') as f:
                     pickle.dump({'arguments': vars(a), 'src': m.src, 'N': m.N, 't': m.t, 'layer': m.layer, 'first': m.first, 'units': free.name if free else None, 'prepared': len(X)}, f)

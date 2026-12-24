@@ -556,6 +556,8 @@ def other(a, seed):
             o.step()
     with torch.no_grad():
         bad = [100 * float((m(f).argmax(1) != z).float().mean()) for f, z in ((F, y), (Ft, yt))]
+        if a.votes:  # to add up networks as well: the logarithms of their probabilities
+            np.save(f'{a.votes}.{seed}', np.concatenate([torch.log_softmax(m(Ft), 1).numpy().T, yt[None].numpy()]))
     return [*bad, sum(p.numel() for p in m.parameters()), F.shape[1], F.shape[1], time.perf_counter() - start, np.nan]
 
 
