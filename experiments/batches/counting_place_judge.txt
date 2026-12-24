@@ -1,0 +1,5 @@
+# Judging on all 16000 examples with place as input: against counting_place (1000:3000 4000:4000; mirrored 6.75, ordinary 2.50). Tuning data
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --forms one,pair,place --judge 16000 --tries 8 --stages 1000:6000 --mirror 20:40 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --forms one,pair,place --judge 16000 --tries 8 --stages 1000:6000 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --forms one,pair,place --judge 16000 --tries 8 --stages 1000:6000 --mirror 20:40 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --forms one,pair,place --judge 16000 --tries 8 --stages 1000:6000 --seeds 2
