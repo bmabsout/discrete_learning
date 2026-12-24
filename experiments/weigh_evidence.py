@@ -15,14 +15,22 @@ At --begin the way that was worth most is taken, or one circuit if that was wort
 take part. All this is a by-product of the steps of the shared circuit: nothing is branched and no run is chosen
 afterwards.
 
+With --groups the ways are: one circuit for all, a few groups of positions with one circuit each, and a circuit for
+each position. The groups come from how well the gains at one position, on the examples that learn, agree with the
+gains at another on the examples kept out. If the evidence of all positions together is worth more than that of each
+position alone, there is one circuit to the end. Otherwise the fewest groups are taken that bring --enough of what
+separate circuits bring beyond a common one, and if none does, separate circuits.
+
   python weigh_evidence.py check
   python weigh_evidence.py learn --half-mirrored
+  python weigh_evidence.py learn --half-mirrored --groups --window 8 --stride 1 --sharp0 1.4 --sharp 1.4 --begin 0.3
 """
 import argparse
 import time
 
 import numpy as np
 from numba import get_num_threads, njit
+from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.optimize import nnls
 
 from discover_sharing import TABLES, prepare, swap
@@ -31,6 +39,7 @@ from shared_scaling import effects, softmax
 from structure_descent import gate
 
 SELF = 0., .05, .1, .2, .4, 1.  # extra weight of a position on itself
+GROUPS = 2, 3, 4  # numbers of groups to consider
 SWAP = np.array([swap(t) for t in range(16)])
 
 
@@ -121,13 +130,40 @@ def regress(M, b, ridge):
     return W
 
 
-def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.5, held=.1, begin=.7, memory=500, ridge=.1, loyal=.33, own=None, blind=False, watch=None):
+def agree(b):
+    """Correlation of the gains at any two positions, free of the noise of the examples: both sides saw different ones"""
+    size = np.sqrt(np.maximum(np.diag(b), 1e-9 + 1e-3 * np.abs(b).max()))
+    return np.clip((b + b.T) / 2 / np.outer(size, size), -1, 1)
+
+
+def group(b, counts):
+    """Weights for each number of groups: equal within the group, none outside"""
+    C, P = agree(b), len(b)
+    tree = linkage((1 - C)[np.triu_indices(P, 1)], 'average')
+    out = []
+    for k in counts:
+        name = fcluster(tree, k, 'maxclust')
+        same = name[:, None] == name
+        out.append(same / same.sum(1, keepdims=True))
+    return out
+
+
+def decide(worth, enough):
+    """Which way to take, given what they are worth: one circuit, 2, 3, ... groups, separate circuits"""
+    if worth[0] >= worth[-1]:
+        return 0
+    return int((worth >= worth[0] + enough * (worth[-1] - worth[0])).argmax())
+
+
+def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.5, held=.1, begin=.7, memory=500, ridge=.1, loyal=.33, own=None, blind=False, groups=False, enough=.6, stay=False, watch=None):
     """
     begin: before this share of the steps the evidence counts equally, so there is one circuit. Then the decision is
     made, and the examples kept out take part too.
     memory: steps after which old evidence counts 1/e. ridge: pull of the regression towards equal weights.
     loyal: stay with one circuit if that is worth at least this share of the best way.
-    Controls: own is a fixed weight of a position on itself, with no examples kept out. blind always takes the regression
+    groups: the ways are one circuit, groups of positions, and a circuit for each, see `decide` (which uses `enough`
+    in place of `loyal`).
+    Controls: stay always keeps one circuit, all else as in the rule. own is a fixed weight of a position on itself, with no examples kept out. blind always takes the regression
     """
     c, P, E = m.c, m.P, X.shape[1]
     d, at, K, J = c.d, c.at, c.K, c.J
@@ -139,8 +175,10 @@ def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.
     q = np.zeros((P, K, E), np.float32)
     M, b, W = np.zeros((P, P, P)), np.zeros((P, P)), np.full((P, P), 1. / P)
     R = W.copy()  # the regression so far
-    ways = [(1 - z) / P + z * np.eye(P) for z in SELF]  # from fully shared to separate
-    worth, picked = np.zeros(len(SELF) + 1), None  # gain on the examples kept out if a way made the choices; last: the regression
+    counts = [k for k in GROUPS if k < P]
+    first = [np.full((P, P), 1. / P)] * (1 + len(counts)) + [np.eye(P)]
+    ways = first if groups else [(1 - z) / P + z * np.eye(P) for z in SELF]  # from fully shared to separate
+    worth, picked = np.zeros(len(ways) + 1), None  # gain on the examples kept out if a way made the choices; last: the regression
 
     def draw(below, size):
         gate = (rng.random(size) >= inputs) & (np.asarray(below) > d)
@@ -154,11 +192,13 @@ def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.
         used = keep if asking else everyone
         if asking and step % 10 == 0:
             R = regress(M, b, ridge)
+            if groups and step:
+                ways = ways[:1] + group(b, counts) + ways[-1:]
         if f >= begin and picked is None:
             if own is not None:
                 picked, W = -1, np.where(np.eye(P) > 0, own, (1 - own) / (P - 1))
             else:
-                picked = len(ways) if blind else 0 if worth[0] >= loyal * worth.max() else int(worth.argmax())
+                picked = len(ways) if blind else 0 if stay else decide(worth[:-1], enough) if groups else 0 if worth[0] >= loyal * worth.max() else int(worth.argmax())
                 W = (ways + [R])[picked]
         for p in range(P):
             liveness(d, at, m.A[p], m.B[p], m.T[p], live[p])
@@ -228,7 +268,7 @@ def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.
             if len(rows) > 1:
                 tries = [[g] for g in rows]
         if watch:
-            watch(step, W, live, R, worth)
+            watch(step, W, live, R, worth, ways)
     return live, W, picked
 
 
@@ -254,11 +294,14 @@ def check():
                 for t in range(16):
                     assert abs(F[i, o, s, t] - (e[part] * (t >> (V[s, part] + 2 * V[w, part].astype(int)) & 1)).sum()) < 1e-4
     X, y = rng.integers(0, 2, (10, 80, 5)).astype(np.uint8), rng.integers(0, 4, 80)
-    for own in (.2, None, 1.):  # equal weights must keep one circuit for all
+    for own, groups in ((.2, False), (None, False), (None, True), (1., False)):  # equal weights must keep one circuit for all
         m = Positions(10, 4, 20, 4, 5, rng)
-        live, W, picked = learn(m, X, y, rng, 150, 3, 30, own=own, begin=.1)
+        live, W, picked = learn(m, X, y, rng, 150, 3, 30, own=own, begin=.1 if own else .5, groups=groups)
         if own == .2:
             assert (m.A == m.A[0]).all() and (m.B == m.B[0]).all() and (m.T == m.T[0]).all()
+        if groups:  # and positions in one group keep one circuit
+            for p, r in zip(*np.nonzero((W[:, None] == W).all(2))):
+                assert (m.A[p] == m.A[r]).all() and (m.T[p] == m.T[r]).all()
         for p in range(5):
             Z = list(X[:, :, p].astype(int))
             for a, b, t in zip(m.A[p], m.B[p], m.T[p]):
@@ -269,6 +312,9 @@ def check():
         assert (S == m.S).all()
         assert (W >= 0).all() and np.allclose(W.sum(1), 1)
     G = rng.normal(size=(5, 4000))  # the regression finds hidden weights
+    assert [decide(np.array(w), .6) for w in ([5, 9, 9, 4], [1, 3, 8, 10], [1, 2, 3, 10])] == [0, 2, 3]
+    b = np.array([1, 1, 0, 0, 1])[:, None] == np.array([1, 1, 0, 0, 1])  # and the groups
+    assert ((group(b * 3. + rng.normal(size=(5, 5)) * .3, [2])[0] > 0) == b).all()
     hidden = np.array([.5, .3, 0, .2, 0])
     W = regress((G @ G.T)[None].repeat(5, 0), (G @ (hidden @ G + rng.normal(size=4000)))[None].repeat(5, 0), 0.)
     assert np.abs(W - hidden).max() < .05
@@ -288,6 +334,11 @@ if __name__ == '__main__':
     p.add_argument('--pick', type=int, default=8)
     p.add_argument('--encoding', default='levels:16+slope:16:1,2,3+compare:16:2,3,4')
     p.add_argument('--inputs', type=float, default=.5)
+    p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start')
+    p.add_argument('--sharp', type=float, default=1., help='and from 80%% of the steps on. Equal to --sharp0: no schedule')
+    p.add_argument('--groups', action='store_true', help='choose between one circuit, groups of positions and a circuit for each')
+    p.add_argument('--enough', type=float, default=.6, help='with --groups: share of the gain of separate circuits that groups must bring')
+    p.add_argument('--stay', action='store_true', help='control: the same, but always stay with one circuit')
     p.add_argument('--held', type=float, default=.1, help='share of the examples kept out to learn the weights')
     p.add_argument('--begin', type=float, default=.7, help='share of the steps with one circuit, then the decision')
     p.add_argument('--memory', type=float, default=500.)
@@ -296,6 +347,7 @@ if __name__ == '__main__':
     p.add_argument('--loyal', type=float, default=.33, help='stay with one circuit if that is worth this share of the best way')
     p.add_argument('--own', type=float, help='control: fixed weight of a position on itself')
     p.add_argument('--half-mirrored', action='store_true')
+    p.add_argument('--verbose', action='store_true', help='also print the groups that were considered over time')
     p.add_argument('--shuffled', action='store_true')
     p.add_argument('--seeds', type=int, nargs='*', default=[1])
     a = p.parse_args()
@@ -308,15 +360,18 @@ if __name__ == '__main__':
         for seed in a.seeds:
             rng, start, track = np.random.default_rng(seed), time.perf_counter(), []
 
-            def watch(step, W, live, R, worth):
+            def watch(step, W, live, R, worth, ways):
                 if step % max(1, a.steps // 10) == a.steps // 10 - 1:
-                    near = np.abs(np.subtract.outer(np.arange(P), np.arange(P)))
                     ends = R[:4, :4].sum(1).mean() + R[-4:, -4:].sum(1).mean()
                     track.append(f'{100 * np.diag(R).mean():.0f}/{50 * ends:.0f}/{alike(m, live):.0f}[' + ' '.join(f'{x:.0f}' for x in 100 * worth / max(1e-9, np.abs(worth).max())) + ']')
+                    if a.verbose and a.groups and step < a.begin * a.steps:
+                        print(step + 1, *(''.join(chr(97 + i) for i in np.unique(w, axis=0, return_inverse=True)[1].ravel()) for w in ways[1:-1]))
             m = Positions(len(X), 10, a.gates // a.depth, a.depth, P, rng)
-            live, W, picked = learn(m, X, y, rng, a.steps, a.pick, inputs=a.inputs, held=a.held, begin=a.begin, memory=a.memory, ridge=a.ridge, loyal=a.loyal, own=a.own, blind=a.blind, watch=watch)
-            chosen = '' if a.own is not None else f', decided {[*SELF, "regression"][picked]}'
+            live, W, picked = learn(m, X, y, rng, a.steps, a.pick, sharp0=a.sharp0, sharp=a.sharp, inputs=a.inputs, held=a.held, begin=a.begin, memory=a.memory, ridge=a.ridge, loyal=a.loyal, own=a.own, blind=a.blind, groups=a.groups, enough=a.enough, stay=a.stay, watch=watch)
+            chosen = '' if a.own is not None else f', decided {([1, *(k for k in GROUPS if k < P), P, "regression"] if a.groups else [*SELF, "regression"])[picked]}{" circuits" if a.groups else ""}'
+            if a.own is None:  # which position belongs where
+                chosen += ' ' + ' '.join(map(str, np.unique(W, axis=0, return_inverse=True)[1].ravel()))
             took = time.perf_counter() - start
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((X, y), (Xt, yt)))
             loss = softmax(m.run(X), y, np.float32(1 / (m.c.votes * P) ** .5), np.zeros((10, len(y)), np.float32))
-            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "in order"} | {f"own weight {a.own:g}" if a.own is not None else f"held {a.held:g}, memory {a.memory:g}, ridge {a.ridge:g}, {"blind" if a.blind else f"loyal {a.loyal:g}"}"}, begin {a.begin:g}{chosen} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | loss {loss:.0f} | regression: weight on itself / on the first or last four from there / gates alike [worth of each way, last the regression], over time: {" ".join(track)} | {took:.0f} s', flush=True)
+            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "in order"} | {f"own weight {a.own:g}" if a.own is not None else f"held {a.held:g}, memory {a.memory:g}, ridge {a.ridge:g}, {"stay" if a.stay else "blind" if a.blind else f"enough {a.enough:g}" if a.groups else f"loyal {a.loyal:g}"}"}, begin {a.begin:g}, sharpness {a.sharp0:g} to {a.sharp:g}{chosen} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | loss {loss:.0f} | regression: weight on itself / on the first or last four from there / gates alike [worth of each way, last the regression], over time: {" ".join(track)} | {took:.0f} s', flush=True)
