@@ -1,0 +1,7 @@
+# Does the discrete circuit gain from size once it tries more changes a step? (2048 pick 8: 2.90, 4096 pick 8: 3.05.) Data 7, held curves, KEEP_STATE for the long runs
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --steps 6000 --encoding whole:4+pairs:2:1,2,3,4 --gates 2048 --pick 32 --seeds 1
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --steps 6000 --encoding whole:4+pairs:2:1,2,3,4 --gates 4096 --pick 32 --seeds 1
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --steps 6000 --encoding whole:4+pairs:2:1,2,3,4 --gates 8192 --pick 32 --seeds 1
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --steps 6000 --encoding whole:4+pairs:2:1,2,3,4 --gates 2048 --pick 32 --seeds 2
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --steps 6000 --encoding whole:4+pairs:2:1,2,3,4 --gates 4096 --pick 32 --seeds 2
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --steps 6000 --encoding whole:4+pairs:2:1,2,3,4 --gates 8192 --pick 32 --seeds 2
