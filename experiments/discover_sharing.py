@@ -111,7 +111,8 @@ class Shared:
 def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1., ramp=False, together=False, release=None, watch=None):
     """
     ramp: the price grows in step with how sharply votes count, so that loss and price keep the same unit.
-    release: a control, no gate splits off before this share of the steps, then every position is on its own.
+    release: a control, after this share of the steps every position is on its own, at no price. Before that
+    gates split off at the price, or not at all if it is 0.
     m.may[p, g]: whether gate g may split off at position p; another control chooses these places at random.
     """
     full = price
@@ -128,9 +129,9 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
         f = step / steps
         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / (c.votes * P) ** .5)
         if release is not None:
-            m.may[:] = f >= release
+            m.may[:] = f >= release or full > 0
             if f >= release and together:
-                together, m.who[:] = False, -1
+                together, m.who[:], price = False, -1, 0.
         if ramp:
             price = full * (sharp0 / sharp) ** (1 - min(1., f / .8))
         for p in range(P):
