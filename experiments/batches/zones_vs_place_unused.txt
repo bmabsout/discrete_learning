@@ -1,4 +1,5 @@
 # Final comparison on unused data 78-85 (registered as zones_vs_place_unused): A zones .1 2048/16, B place 2048/16, C zones .1 1024/8; three, aba, border; --seed = data seed. Main measure: mean over the three tasks per data seed, paired
+# Criterion for held: the upper end of the 95% interval (paired t over the 8 data seeds) of the mean over three tasks of A minus B is below +1 point. Also reported, not registered: A-C and C-B with intervals.
 known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 2048 --pick 16 --data 78 --seed 78
 known_structure.py learn --steps 5000 --task three --method place --gates 2048 --pick 16 --data 78 --seed 78
 known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 1024 --pick 8 --data 78 --seed 78
