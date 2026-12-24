@@ -1,0 +1,5 @@
+# Does depth help with more images? one8 against three stacked layers on 30000 Fashion images, equal time (1800 s), 2 seeds. Tuning images only
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 30000 --seconds 1800 --sharp0 .8 --sharp .8 --layers 256:8:2 256:1:1 256:1:1 --seed 1
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 30000 --seconds 1800 --sharp0 .8 --sharp .8 --layers 128:3:1 128:1:1 128:2:2 128:1:1 128:3:1 128:1:1 --seed 1
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 30000 --seconds 1800 --sharp0 .8 --sharp .8 --layers 256:8:2 256:1:1 256:1:1 --seed 2
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 30000 --seconds 1800 --sharp0 .8 --sharp .8 --layers 128:3:1 128:1:1 128:2:2 128:1:1 128:3:1 128:1:1 --seed 2

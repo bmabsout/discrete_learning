@@ -1,0 +1,85 @@
+# images_stacked, report of the batch session
+
+Report: stacked shared layers on images (part 1 of 2; part 2 is the file images_stacked.py as text)
+
+RESULT
+No. At equal time and about equal numbers of different gates, 2 to 4 shared layers do not measurably beat one layer, on Fashion or on digits, once the one layer sees an equally wide 8x8 window. Stacked layers do beat the 6x6 one layer on average on digits (by about .4) and three layers do on Fashion (by about .4), but one 8x8 layer gets most or all of that. So the wider view explains most of the gain; a further gain from depth of .1 to .2 can be neither shown nor excluded.
+
+All numbers are errors in % on the 2000 tuning images; 10000 training images; the 8 comparisons right/down/diag/anti 1 and 2; regions 2; constant sharpness .8; 1768 gate slots, about 1700 to 1760 at work; one thread per run, 4 runs at a time. The official test images were never used and are not on this machine.
+
+LAYOUTS (width:window:stride)
+one    256:6:2 256:1:1 256:1:1 (the circuit of images.py --version fixed)
+one8   256:8:2 256:1:1 256:1:1 (control: one layer that sees 8x8, like all stacks below)
+two    192:4:2 192:1:1 192:3:1 192:1:1
+three  128:3:1 128:1:1 128:2:2 128:1:1 128:3:1 128:1:1
+four   96:3:1 96:1:1 96:3:1 96:1:1 96:2:2 96:1:1 96:2:1 96:1:1
+"Layers" counts layers that read a window; the 1:1 layers add gates at the same place.
+
+FASHION, mean (seeds 1, 2, 3 / 1, 2)
+        300 s                          1200 s                  train error at 1200 s
+one     13.60 (13.30 13.45 14.05)      13.63 (13.70 13.55)     2.7
+one8    13.32 (13.20 13.60 13.15)      13.38 (13.50 13.25)     1.8
+two     13.50 (seed 1 only)            13.63 (13.60 13.65)     1.9
+three   13.18 (12.65 13.30 13.60)      13.18 (13.40 12.95)     2.3
+four    14.05 (seed 1 only)            13.55 (13.65 13.45)     2.6
+images.py, 3000 steps, 430 to 440 s: 13.43 (13.35 13.50) at .8; 14.00 at .4 (seed 1)
+
+DIGITS, mean (seeds 1 to 4 / 1 to 3)
+        300 s                          1200 s                  train error at 1200 s
+one     3.23 (3.35 3.10 3.30 3.15)     3.13 (3.00 3.15 3.25)   .14
+one8    2.93 (2.75 2.85 2.90 3.20)     2.75 (2.55 2.90 2.80)   .01
+two     2.81 (2.80 2.75 2.85 2.85)     2.70 (2.70 2.25 3.15)   .01
+three   2.88 (2.70 3.00 3.10 2.70)     2.72 (2.55 2.70 2.90)   .03
+four    2.85 (2.80 2.90 2.85 2.85)     not run
+images.py, 3000 steps, 380 to 410 s: 3.15 (3.00 3.25 3.20)
+
+SHARPNESS, 300 s, seed 1 only
+Fashion   .2     .4     .8     schedule .03 to 1
+one       15.90  13.55  13.30  14.55
+two       15.40  14.45  13.50  14.10
+two'      15.45  14.25  13.80  13.60   (192:6:2 192:1:1 192:2:1 192:1:1)
+three     15.65  14.10  12.65  14.85
+four      16.40  13.95  14.05  13.95
+one8      -      13.65  13.20  -
+Digits    .8     1.6    schedule
+one       3.35   3.25   3.45
+three     2.70   2.90   3.05
+So stacks do not in general prefer the schedule here: .8 is lowest for one, two and three; two' is lowest with the schedule; four is the same at .4 and with the schedule.
+Batches of 2500 images (4 layouts, .4, seed 1) were worse everywhere, by 1.5 to 2.5 points.
+A first two-layer layout (192:3:1 192:1:1 192:3:2 192:1:1, sees only 5x5) gave 14.95 at .4 and was dropped.
+
+PREDICTIONS (1 to 4 written before any training run, 5 to 7 before the last batch)
+1. one within 1 point of images.py: right.
+2. At 5 minutes stacks do not beat one on Fashion: not clean. three is ahead of one in all 3 seeds (by .65 .15 .45), but not measurably ahead of one8.
+3. At 20 minutes 2 or 3 layers gain at most 1 point on Fashion, four no better than three, digits under .5: right.
+4. Schedule and best constant value differ by under .5: wrong for 3 of 5 layouts (up to 2.2).
+5. Digits 300 s: one8 between one and three, three ahead of one8 by under .3: right (.05).
+6. Digits 1200 s: three and one8 within .3: right (.03).
+7. images.py on Fashion is better at .8 than at .4, not below 13.0: right, one seed at .4.
+
+WHAT SPEAKS AGAINST THE RESULT, OR LIMITS IT
+- Noise: 2000 tuning images give a standard error of about .8 points on Fashion and .4 on digits for one result, and all seeds share the same images. Differences of .1 to .4 are not resolved.
+- Selection: layouts and sharpness were chosen on these same images with seed 1. The 12.65 of three layers was the lowest of the pilot and did not repeat. On Fashion, 300 s, seeds 2 and 3 alone: one8 13.38, three 13.45, one 13.75.
+- one8 was tried at fewer sharpness values than the others, so it had less tuning than the stacks.
+- Equal time is not equal progress: at 300 s three and four layers make about 1000 to 1500 steps, one8 about 3500 to 5900. But 1200 s did not change the picture.
+- Training error at 20 minutes is 1.7 to 2.7 on Fashion and close to 0 on digits. I read this as a limit from overfitting on 10000 images more than from search. I did not test that; more images would be the test. A benefit of depth could still show with more images or more gates.
+- Nothing here reaches the 12.2 of separate circuits per place.
+- 85 runs in total (79 of the new file, 6 of images.py), no failures. Your 14.00-type numbers for images.py come from the stated settings; seconds are per run with 4 at a time, and images.py had somewhat more time than 300 s.
+
+A FAULT I FOUND AND FIXED AT THE END
+images_stacked.py allocated work space for one thread only, so with more threads it wrote beyond its arrays and the check crashed ("double free"). I noticed only when I ran the check with 4 threads after the last batch. It now sizes the space by get_num_threads(), like stacked.py. The 85 runs are not affected: run.py sets one thread, and the file before and after the fix gives the same output on one thread (150 steps, three layers: 16.45 / 13.97, 1641 gates; also the same with 4 threads). After the fix the check passes with 1 thread and three times with 4.
+
+THE CHECK
+Input bits of a 6x6 window equal those of images.py at 25 places. For two layouts (2x2 and 3x3 regions): the unrolled circuit equals the definition, no copy reads beyond the edge, effects equal direct flips (197 and 289 that matter), 675 and 1035 scores of new wires and 40 and 68 changes of all copies are right. After every learning step, signals and votes equal a fresh evaluation, with and without batches.
+
+NOTES ON THE FILE
+Grid is a subclass of Stack and uses effects, joint, changes, quadrants and options from stacked.py, and load, windows and regions from images.py. one_by_one is not reused: it expects the same rows for a whole layer, which does not fit voting gates that exist only in their region; learn does the same as way='first'. No padding, so grids shrink. load is always called without the official test images; there is no --final.
+Example: python images_stacked.py learn --folder DIR --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --layers 256:8:2 256:1:1 256:1:1 --seconds 300 --sharp0 .8 --sharp .8 --seed 1
+
+Data: no download was refused. Training files only, from ossci-datasets.s3.amazonaws.com/mnist and fashion-mnist.s3-website.eu-central-1.amazonaws.com; MD5 sums equal those in torchvision.
+
+No commits, pushes or posts; the branch is untouched and its tree is clean. Nothing is running.
+
+If you continue: one8 at .8 is the simplest improvement (images.py with an 8x8 window), and more training images is the more promising test than more depth.
+
+Part 2: images_stacked.py, 19916 bytes, sha256 1a0cca85b1ac1e51d9bcfd80be46c0ac471b47543cba8798d1fb6c62d624ed59
