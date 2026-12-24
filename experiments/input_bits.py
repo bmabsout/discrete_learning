@@ -201,7 +201,7 @@ class Free:
         return top
 
 
-def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.3, sharp0=.03, sharp=1., watch=None):
+def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.3, sharp0=.03, sharp=1., single=False, watch=None):
     """
     The descent of shared_scaling.learn with `pick` gates per step, but with a choice of how candidate wires are
     drawn: inputs < 0 uniformly from all signals of earlier layers, otherwise this share from the inputs and the
@@ -260,17 +260,29 @@ def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.
             if top > was:
                 plans.append((top - was, g, side, wire, table))
         plans.sort(key=lambda p: -p[0])
-        old = c.A.copy(), c.B.copy(), c.T.copy()
-        while plans:
-            for _, g, side, wire, table in plans:
+        def change(some):
+            old = c.A.copy(), c.B.copy(), c.T.copy()
+            for _, g, side, wire, table in some:
                 (c.A if side == 0 else c.B)[g] = wire
                 c.T[g] = table if side == 0 else swap(table)
             forward(d, at, c.A, c.B, c.T, V, votes, S)
             pool(S, P, Z)
-            if softmax(Z, y, scale, prob) <= before + h:
+            return softmax(Z, y, scale, prob), old
+        done, few, limit = False, plans, before + h
+        while few:  # all together, then the better half, ...
+            now, old = change(few)
+            if now <= limit:
+                done = True
                 break
             c.A[:], c.B[:], c.T[:] = old
-            plans = plans[:len(plans) // 2]
+            few = few[:len(few) // 2] if not single else []
+        if single and not done:  # together they overshoot: one after the other, each only if it helps
+            for plan in plans:
+                now, old = change([plan])
+                if now <= limit:
+                    limit = now + h
+                else:
+                    c.A[:], c.B[:], c.T[:] = old
         if watch:
             watch(step, V)
     return liveness(d, at, c.A, c.B, c.T, live)
@@ -292,7 +304,7 @@ def circuit(a, seed):
         from shared_scaling import learn as learn_old
         size = learn_old(c, W, y, P, rng, a.steps, a.wires, pick=a.pick)
     else:
-        size = learn(c, W, y, P, rng, a.steps, a.pick, a.wires, a.inputs, free, sharp0=a.sharp0, sharp=a.sharp)
+        size = learn(c, W, y, P, rng, a.steps, a.pick, a.wires, a.inputs, free, sharp0=a.sharp0, sharp=a.sharp, single=a.single)
     seconds = time.perf_counter() - start
     if free:
         for s in range(first, len(W)):
@@ -418,6 +430,7 @@ if __name__ == '__main__':
     p.add_argument('--inputs', type=float, default=-1., help='share of candidate wires from the inputs; negative: uniform')
     p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start')
     p.add_argument('--sharp', type=float, default=1., help='and from 80%% of the steps on. Equal to --sharp0: no schedule')
+    p.add_argument('--single', action='store_true', help='if the changes of a step fail together, try them one after the other')
     p.add_argument('--free', default='', help='draws per gate : width : most numbers per unit')
     p.add_argument('--change', type=float, default=0., help='share of fresh units that are small changes of units in use')
     p.add_argument('--slots', type=int, default=1024, help='places for free units')
