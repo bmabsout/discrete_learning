@@ -12,6 +12,11 @@ in regions x regions parts of the image, each with its own last layer (see Share
 --change makes images whose lower half follows other rules: 'inverted' swaps light and dark there,
 'mirrored' swaps left and right, 'scrambled' lets the pixels there change places.
 
+--compare adds input bits that compare two pixels of the 14x14 image, x_i - x_j >= t, for example
+'--compare right1 down1'. Offsets: right, down, diag (down and right), anti (down and left), each with a distance.
+A window only gets the pairs with both pixels inside it, so it sees no further than without them. The --compare-bits
+thresholds of an offset are quantiles of its differences that are not 0, in the training images.
+
 The 2000 tuning images are taken from the training images. The official test images are read only with --final.
 
   python images.py check
@@ -32,6 +37,7 @@ from shared_scaling import effects
 from scaling import forward
 
 TUNING = 2000
+WAYS = {'right': (0, 1), 'down': (1, 0), 'diag': (1, 1), 'anti': (1, -1)}
 
 
 def read(folder, name, part):
@@ -54,8 +60,37 @@ def change(X, how):
     return X
 
 
-def load(folder, name, examples, bits, how, final):
-    """Bits (thresholds, 14, 14, examples) and labels, for learning and for judging"""
+def offset(name):
+    """'down2' -> (2, 0)"""
+    way, far = name.rstrip('0123456789'), int(name.lstrip('abcdefghijklmnopqrstuvwxyz'))
+    return WAYS[way][0] * far, WAYS[way][1] * far
+
+
+def inner(move, side):
+    """Rows and columns of the pixels in a square whose partner, `move` further, is in the square as well"""
+    return tuple(slice(max(0, -k), side - max(0, k)) for k in move)
+
+
+def differences(small, move):
+    """small (examples, 14, 14). Pixel minus partner, NaN where the partner is outside the image"""
+    out, (r, c) = np.full(small.shape, np.nan), inner(move, small.shape[1])
+    out[:, r, c] = small[:, r, c] - small[:, r.start + move[0]:r.stop + move[0], c.start + move[1]:c.stop + move[1]]
+    return out
+
+
+def compared(train, test, move, n):
+    """Bits (thresholds, 14, 14, examples) for both. The thresholds come from the first"""
+    D = [differences(z, move) for z in (train, test)]
+    seen = D[0][~np.isnan(D[0]) & (D[0] != 0)]
+    levels = np.quantile(seen, np.arange(1, n + 1) / (n + 1))
+    return [np.stack([z >= l for l in levels]).astype(np.uint8).transpose(0, 2, 3, 1) for z in D]
+
+
+def load(folder, name, examples, bits, how, final, compare=(), compare_bits=2):
+    """
+    Bits (thresholds, 14, 14, examples) and labels, for learning and for judging. With `compare` (offsets)
+    also two lists, for learning and for judging, with the bits of every offset
+    """
     x, y = read(folder, name, 'train')
     order = np.random.default_rng(0).permutation(len(x))
     use, held = order[TUNING:TUNING + examples], order[:TUNING]
@@ -67,6 +102,9 @@ def load(folder, name, examples, bits, how, final):
     small = [z.reshape(-1, 14, 2, 14, 2).mean((2, 4)) for z in (x, xt)]
     levels = np.quantile(small[0][small[0] > 0], np.arange(1, bits + 1) / (bits + 1))
     X, Xt = (change(np.stack([z > l for l in levels]).astype(np.uint8).transpose(0, 2, 3, 1), how) for z in small)
+    if compare:
+        both = [compared(*small, move, compare_bits) for move in compare]
+        return X, y, Xt, yt, [b[0] for b in both], [b[1] for b in both]
     return X, y, Xt, yt
 
 
@@ -75,6 +113,15 @@ def windows(X, window, stride):
     side = X.shape[1]
     at = [(i, j) for i in range(0, side - window + 1, stride) for j in range(0, side - window + 1, stride)]
     return np.stack([X[:, i:i + window, j:j + window].reshape(-1, X.shape[3]) for i, j in at], -1), at
+
+
+def add_pairs(W, at, window, pairs, compare):
+    """The bits that compare pixels, only those with both pixels in the window"""
+    rows = [W]
+    for D, move in zip(pairs, compare):
+        r, c = inner(move, window)
+        rows.append(np.stack([D[:, i + r.start:i + r.stop, j + c.start:j + c.stop].reshape(-1, D.shape[3]) for i, j in at], -1))
+    return np.concatenate(rows)
 
 
 def add_place(W, at):
@@ -145,6 +192,29 @@ def baseline(a, x, y, xt, seed):
     return m.fit(x, y).predict(xt)
 
 
+def check_pairs(rng):
+    """Every bit that compares two pixels of a window, against the images themselves"""
+    a, b, side, n, moves = rng.integers(0, 9, (40, 14, 14)) / 4, rng.integers(0, 9, (7, 14, 14)) / 4, 6, 3, [offset(f'{w}{k}') for w in WAYS for k in (1, 2)]
+    assert moves == [(0, 1), (0, 2), (1, 0), (2, 0), (1, 1), (2, 2), (1, -1), (2, -2)]
+    both = [compared(a, b, move, n) for move in moves]
+    for z, which in ((a, 0), (b, 1)):
+        W, at = windows(np.zeros((1, 14, 14, len(z)), np.uint8), side, 4)
+        W, row = add_pairs(W, at, side, [x[which] for x in both], moves), side ** 2
+        for di, dj in moves:
+            # thresholds and pairs written out, and only from the first images
+            inside = lambda i, j, size: 0 <= i < size and 0 <= j < size
+            seen = [e[i, j] - e[i + di, j + dj] for e in a for i in range(14) for j in range(14) if inside(i + di, j + dj, 14)]
+            levels = np.quantile([v for v in seen if v], [(k + 1) / (n + 1) for k in range(n)])
+            for t in levels:
+                for i in range(side):
+                    for j in range(side):
+                        if inside(i + di, j + dj, side):
+                            assert all((W[row, :, p] == (z[:, r + i, c + j] - z[:, r + i + di, c + j + dj] >= t)).all() for p, (r, c) in enumerate(at))
+                            row += 1
+        assert row == len(W)
+    print(f'all {row - side ** 2} bits of a window that compare pixels equal a direct evaluation, at {len(at)} positions')
+
+
 def check():
     """Windows, regions, and with separate votes for each region: signals, counts, loss and effects of flips"""
     rng = np.random.default_rng(0)
@@ -154,6 +224,7 @@ def check():
     Z = change(X, 'scrambled')
     assert (Z[:, :7] == X[:, :7]).all() and (Z != X).any() and (Z.sum((1, 2)) == X.sum((1, 2))).all()
     assert (regions(at, 3) == np.arange(9)).all() and (regions(at, 1) == 0).all() and (change(change(X, 'inverted'), 'inverted') == X).all()
+    check_pairs(np.random.default_rng(1))
     E, P, J, d, region, tried = 30, 5, 3, 8, np.array([0, 1, 1, 2, 0]), 0
     X, y = rng.integers(0, 2, (d, E, P)).astype(np.uint8), rng.integers(0, J, E)
     m = Shared(d, J, 9, 3, P, rng, region=region)
@@ -205,6 +276,8 @@ if __name__ == '__main__':
     p.add_argument('--final', action='store_true', help='judge on the official test images instead of the tuning images')
     p.add_argument('--examples', type=int, default=5000)
     p.add_argument('--bits', type=int, default=2, help='thresholds per pixel')
+    p.add_argument('--compare', nargs='*', default=[], help='also bits that compare two pixels, e.g. right1 down1 diag1 anti1 right2')
+    p.add_argument('--compare-bits', type=int, default=2, help='thresholds for each offset')
     p.add_argument('--window', type=int, default=6)
     p.add_argument('--stride', type=int, default=2)
     p.add_argument('--regions', type=int, default=1, help='votes are kept apart in n x n parts of the image')
@@ -226,13 +299,18 @@ if __name__ == '__main__':
     if a.mode == 'check':
         check()
         raise SystemExit
-    X, y, Xt, yt = load(a.folder, a.images, a.examples, a.bits, a.change, a.final)
+    moves = [offset(name) for name in a.compare]
+    if moves and (a.change != 'none' or a.mode == 'baseline'):
+        p.error('--compare works on unchanged images and with learn only')
+    X, y, Xt, yt, *pairs = load(a.folder, a.images, a.examples, a.bits, a.change, a.final, moves, a.compare_bits)
     start, where = time.perf_counter(), 'test' if a.final else 'tuning'
     if a.mode == 'baseline':
         z = baseline(a, X.reshape(-1, len(y)).T, y, Xt.reshape(-1, len(yt)).T, a.seed)
         print(f'{where} {100 * (z != yt).mean():.2f}% | {time.perf_counter() - start:.0f} s')
         raise SystemExit
     (W, at), (Wt, _) = windows(X, a.window, a.stride), windows(Xt, a.window, a.stride)
+    if moves:
+        W, Wt = add_pairs(W, at, a.window, pairs[0], moves), add_pairs(Wt, at, a.window, pairs[1], moves)
     if a.place:
         W, Wt = add_place(W, at), add_place(Wt, at)
     price, together = {'fixed': (1000., True), 'learned': (a.price, True), 'free': (0., False)}[a.version]
@@ -247,7 +325,7 @@ if __name__ == '__main__':
     alone = use & (m.who < 0)
     if a.save:
         os.makedirs(a.save, exist_ok=True)
-        name = '_'.join(str(v) for v in (a.images, a.change, a.version, a.price, a.gates, a.regions, a.bits, a.window, a.stride, a.examples, a.steps, a.seed, where))
+        name = '_'.join(str(v) for v in (a.images, a.change, a.version, a.price, a.gates, a.regions, a.bits, a.window, a.stride, a.examples, a.steps, a.seed, where, *a.compare, *([a.compare_bits] if moves else [])))
         np.savez_compressed(os.path.join(a.save, name), A=m.A, B=m.B, T=m.T, who=m.who, live=live, at=np.array(at), layers=m.c.at)
     print(f'{where} {test:.2f}% train {train:.2f}% | split off {100 * alone.sum() / use.sum():.2f}% | at work per position {use.sum(1).mean():.0f}, different gates {(use & (m.who == 0)).any(0).sum() + alone.sum()}'
-          f' | split per position {grid(off)} | per layer {" ".join(f"{x:.1f}" for x in layers.mean(1))} | {P} positions | steps without a change {idle}% | {took:.0f} s')
+          f' | split per position {grid(off)} | per layer {" ".join(f"{x:.1f}" for x in layers.mean(1))} | {P} positions | {f"{len(W)} bits per window | " if moves else ""}steps without a change {idle}% | {took:.0f} s')
