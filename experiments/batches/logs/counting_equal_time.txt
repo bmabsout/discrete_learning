@@ -1,0 +1,42 @@
+# counting_equal_time, report of the batch session
+
+counting_equal_time.txt at 3a06b91 plus one old line: 5 of 5 runs finished ("left: 0"), none failed, none cut off, 92 minutes in one pass. `counting.py check` passed first (exit 0). No code changed, no commits.
+
+Result: the equal-time control removes the doubt. 1000 examples per step for 16000 steps gives no gain over 10000 steps (3.45 against 3.25), so the gain of the large batches at the end does not come from the longer time.
+
+Old line (window 5, 1000:10000, seed 1): exactly the same result as at 4161714 in everything printed (train 0.9, held 3.4, 355 comparators, 2933 wires, 4312 gates). Speed: 2727 s against 2992 s, 9 percent faster, one run each, so no slowdown from the code; I can't tell the code from the machine there.
+
+Mean of seeds 1 and 2, percent wrong. All: --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64.
+
+| stages | held % (seeds 1, 2) | train % | seconds | comparators | two-input gates per place |
+|---|---|---|---|---|---|
+| 1000:3000 4000:1700 (last list) | 2.65 (2.8 2.5) | 0.00 | 4489 | 350 | 4274 |
+| 1000:3000 4000:1350 (new; written 4000:1200 16000:150) | 2.75 (3.0 2.5) | 0.00 | 3043 | 352 | 4279 |
+| 4000:2500 (last list) | 3.10 (3.1 3.1) | 0.00 | 4441 | 354 | 4287 |
+| 1000:10000 (4161714) | 3.25 (3.4 3.1) | 0.95 | 2813 | 351 | 4268 |
+| 1000:16000 (new control) | 3.45 (3.4 3.5) | 0.95 | 4344 | 356 | 4317 |
+
+Difference seed by seed (points held, negative = better than the reference):
+
+| new runs | reference | seed 1 | seed 2 |
+|---|---|---|---|
+| 1000:16000 | 1000:10000 | 0.0 | +0.4 |
+| 1000:16000 | 1000:3000 4000:1700 | +0.6 | +1.0 |
+| 1000:3000 4000:1350 | 1000:10000 | -0.4 | -0.6 |
+| 1000:3000 4000:1350 | 1000:3000 4000:1700 | +0.2 | 0.0 |
+
+Reading:
+- At nearly equal seconds (4344 against 4489) the two-stage schedule is 0.8 points better than small batches throughout.
+- 4000:1350 is a shorter second stage than 4000:1700, not a longer one as your last message says. 350 steps less cost 0.1 points on average, which is within the noise, and it still beats 1000:10000 in about the same time (3043 against 2813 s).
+- The seconds of 1000:3000 4000:1350 are a little low: seed 2 (2754 s) ran partly alone; seed 1, with 4 jobs, took 3331 s.
+- Two seeds, one set of 2000 kept-out examples, one window: 0.8 points = 16 examples.
+
+Complete log (part 1 of 1), in order of finishing:
+
+```
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --steps 10000 --layers 1024:5:1 --votes 64 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   0.9% held   3.4% | 1664 shared gates with 4 wires | 2727 s | 355 comparators on 2933 wires, 4312 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1200 16000:150 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   0.0% held   3.0% | 1664 shared gates with 4 wires | 3331 s | 353 comparators on 3114 wires, 4298 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:16000 --seeds 2 || positions [36, 36] | seed 2 | wrong: train   0.9% held   3.5% | 1664 shared gates with 4 wires | 4293 s | 353 comparators on 2973 wires, 4302 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:16000 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   1.0% held   3.4% | 1664 shared gates with 4 wires | 4395 s | 358 comparators on 3043 wires, 4332 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1200 16000:150 --seeds 2 || positions [36, 36] | seed 2 | wrong: train   0.0% held   2.5% | 1664 shared gates with 4 wires | 2754 s | 351 comparators on 3004 wires, 4259 two-input gates per place | 0 prepared bits on 0 wires
+```
