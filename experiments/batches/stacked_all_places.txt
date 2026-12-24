@@ -1,0 +1,13 @@
+# Several layers without steps between positions, so that many positions vote; tuning data (seed 7).
+stacked.py learn --data 7 --pick 8 --layers 512:8:1 512:1:1 512:1:1 --votes 51 --seeds 1
+stacked.py learn --data 7 --pick 8 --layers 256:5:1 256:1:1 256:4:1 256:1:1 256:1:1 --votes 51 --seeds 1
+stacked.py learn --data 7 --pick 8 --layers 256:3:1 256:3:1 256:3:1 256:3:1 --votes 51 --seeds 1
+stacked.py learn --data 7 --pick 8 --layers 256:8:1 256:1:1 256:5:1 256:1:1 256:5:1 --votes 32 --seeds 1
+stacked.py learn --data 7 --pick 8 --layers 512:5:1 512:1:1 512:1:1 --votes 51 --seeds 1
+stacked.py learn --data 7 --pick 8 --layers 512:8:1 512:1:1 512:1:1 --votes 51 --encoding levels:32 --seeds 1
+stacked.py learn --data 7 --pick 8 --layers 512:8:1 512:1:1 512:1:1 --votes 51 --seeds 2
+stacked.py learn --data 7 --pick 8 --layers 256:5:1 256:1:1 256:4:1 256:1:1 256:1:1 --votes 51 --seeds 2
+stacked.py learn --data 7 --pick 8 --layers 256:3:1 256:3:1 256:3:1 256:3:1 --votes 51 --seeds 2
+stacked.py learn --data 7 --pick 8 --layers 256:8:1 256:1:1 256:5:1 256:1:1 256:5:1 --votes 32 --seeds 2
+stacked.py learn --data 7 --pick 8 --layers 512:5:1 512:1:1 512:1:1 --votes 51 --seeds 2
+stacked.py learn --data 7 --pick 8 --layers 512:8:1 512:1:1 512:1:1 --votes 51 --encoding levels:32 --seeds 2
