@@ -1,0 +1,10 @@
+# Windows of 8 at every position against windows of 16 at every second one, fresh data (seed 64).
+input_bits.py circuit --data 64 --gates 2048 --pick 8 --steps 6000 --inputs .5 --window 8 --stride 1 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --seeds 1
+input_bits.py circuit --data 64 --gates 2048 --pick 8 --steps 6000 --inputs .5 --window 8 --stride 1 --encoding levels:8 --free 32:7:3 --change .5 --seeds 1
+input_bits.py circuit --data 64 --gates 2048 --pick 8 --steps 6000 --inputs .5 --window 16 --stride 2 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --seeds 1
+input_bits.py circuit --data 64 --gates 2048 --pick 8 --steps 6000 --inputs .5 --window 8 --stride 1 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --seeds 2
+input_bits.py circuit --data 64 --gates 2048 --pick 8 --steps 6000 --inputs .5 --window 8 --stride 1 --encoding levels:8 --free 32:7:3 --change .5 --seeds 2
+input_bits.py circuit --data 64 --gates 2048 --pick 8 --steps 6000 --inputs .5 --window 16 --stride 2 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --seeds 2
+input_bits.py circuit --data 64 --gates 2048 --pick 8 --steps 6000 --inputs .5 --window 8 --stride 1 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --seeds 3
+input_bits.py circuit --data 64 --gates 2048 --pick 8 --steps 6000 --inputs .5 --window 8 --stride 1 --encoding levels:8 --free 32:7:3 --change .5 --seeds 3
+input_bits.py circuit --data 64 --gates 2048 --pick 8 --steps 6000 --inputs .5 --window 16 --stride 2 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --seeds 3

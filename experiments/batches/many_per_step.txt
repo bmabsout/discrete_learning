@@ -1,0 +1,11 @@
+# More gates per step and fewer steps: the same learning in less time? Tuning data (seed 7).
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --pick 8 --steps 5000 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --pick 32 --steps 1250 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --pick 32 --steps 2500 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --pick 128 --steps 400 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --pick 128 --steps 1250 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --pick 8 --steps 5000 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --pick 32 --steps 1250 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --pick 32 --steps 2500 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --pick 128 --steps 400 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --pick 128 --steps 1250 --seeds 2

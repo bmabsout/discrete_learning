@@ -32,3 +32,12 @@ splitting runs did not. The prediction `start_together` is marked uninformative;
 Prediction `pool_starts_63` (apart is better) failed: 3 of 6 pairs. Choosing among parts is what helps; it beats
 plain splitting in 12 of 12 pairs. Pooling several times (--cycles 2 or 3, tuning data, one seed) did not help:
 2796 and 3001 against 2734 and 2736 for pooling once after 60% and 30% of the steps.
+
+## The first comparison without its mistake (tuning data, 16000 examples, 512 gates, one seed, objective at price 0.3)
+
+| start | in order | in order, price grows (--ramp) | scrambled | scrambled, price grows |
+|---|---|---|---|---|
+| shared | 11898 | 14660 | 17218 | 18914 |
+| apart | 12521 | 20446 | 18288 | 22745 |
+
+Like with like, starting shared is 5 to 6% better with a constant price and 28 and 17% with a growing one.

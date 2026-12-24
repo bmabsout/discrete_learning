@@ -1,0 +1,4 @@
+counting.py learn --steps 3000 --layers 256:16:2 256:1:1 || positions [13, 13, 13] | seed 1 | wrong: train  28.3% test  36.9% | 672 shared gates with 16 wires | 379 s
+counting.py learn --steps 3000 || positions [33, 15, 6, 6] | seed 1 | wrong: train  40.6% test  46.5% | 544 shared gates with 16 wires | 434 s
+counting.py learn --steps 3000 --wires 32 || positions [33, 15, 6, 6] | seed 1 | wrong: train  45.3% test  52.4% | 544 shared gates with 32 wires | 541 s
+counting.py learn --steps 3000 --wires 8 || positions [33, 15, 6, 6] | seed 1 | wrong: train  29.5% test  35.3% | 544 shared gates with 8 wires | 169 s
