@@ -1,0 +1,38 @@
+# counting_place_judge, report of the batch session
+
+REPORT counting_place_judge.txt: judging on all 16000 examples does NOT beat counting_place at 6000 steps. Mirrored 7.05 against 6.75, ordinary 2.85 against 2.50, and the TRAINING errors are higher too. But it had only about a quarter of the time, so this does not answer which rule is better at equal time. 4 of 4 runs, no failures, code e075fff, tuning data 7, all with the full 6000 steps.
+
+Timing first: 150 steps took 20-23 s with 4 at a time, so nothing had to be cut.
+
+| curves | rule | train (seed 1, 2) | test (seed 1, 2) | s (seed 1, 2) |
+|---|---|---|---|---|
+| mirrored 20:40 | reference 1000:3000 4000:4000 | 5.05 (5.2, 4.9) | 6.75 (7.0, 6.5) | 4453, 4943 |
+| mirrored 20:40 | --judge 16000 --tries 8, 1000:6000 | 5.85 (5.4, 6.3) | 7.05 (6.7, 7.4) | 1130, 1194 |
+| ordinary | reference | 1.65 (1.7, 1.6) | 2.50 (2.5, 2.5) | 4577, 5037 |
+| ordinary | --judge 16000 --tries 8, 1000:6000 | 1.85 (1.8, 1.9) | 2.85 (2.8, 2.9) | 1173, 1227 |
+Reference numbers and times are from batches/logs/counting_place.txt, not run again here; I do not know whether that machine was equally fast.
+
+PREDICTION, written after the 150-step timing and before the runs: mirrored 3.7 / 6.0, ordinary 0.8 / 2.4; 70 % that mirrored test is lower in both seeds and by at least 0.3 on average. WRONG: mirrored is lower in seed 1 (0.3) and higher in seed 2 (0.9). Right: ordinary within 0.4 of the reference (0.35, only just), and mirrored more than twice as bad as ordinary (2.5 times).
+
+WHAT ONE CAN READ
+- The training error did not fall as it did with prepared bits, neither for mirrored nor for ordinary curves. So 6000 steps are not enough here, or something other than luck in accepting limits these circuits (512 gates in the first layer, comparators of their own). These runs cannot tell the two apart.
+- Two regions still cost about the same: mirrored minus ordinary is 4.2 points (4.25 before).
+- The circuits look different. In layer 1, 304-347 gates are at work, against 196-228 before; and 130-153 of them ask for the place in the mirrored runs, against 91-93. In layer 2 only 3-6 gates ask for it, against 34 in the mirrored reference. Layer 1 thresholds again pile up at 13-20 (mirrored). I have no tested explanation.
+- One suspicion, from the code and not measured: --tries 8 takes the 8 best candidates of a gate, but only ONE of them can be a fresh comparator (the best window or the best place); the other 7 are swaps of existing wires. With --encoding none new comparators matter more, so the 8 tries may help less than with prepared bits.
+
+AGAINST IT: 2 seeds, one data seed, 2000 test curves (one standard error about 0.35 at 2.5 % and 0.55 at 7 %), so the test differences are within the noise. Rule, tries, batch sizes and time all differ from the reference at once.
+
+NEXT, if you want the question answered: the same 4 runs at equal time, 1000:23000, about 75 min per run and all 4 together. If the training error stays near 5 and 1.7 then, judging is not what limits these circuits. I have not started it.
+
+PLACE WIRES (0, 5, ... 95 % of the steps)
+mirrored 1: 2 124 141 138 136 133 131 130 131 133 136 138 141 148 150 148 154 158 159 165
+mirrored 2: 1 106 118 119 122 122 120 122 117 117 119 123 125 124 123 124 129 132 136 137
+ordinary 1: 0 4 16 17 13 13 9 12 12 12 16 18 20 21 26 28 24 29 31 31
+ordinary 2: 0 11 21 15 12 10 11 13 13 12 14 17 17 17 21 22 26 29 29 27
+
+LINES (common: counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --forms one,pair,place --judge 16000 --tries 8 --stages 1000:6000; 832 shared gates)
+--mirror 20:40 --seeds 1 || train 5.4% test 6.7% | 1130 s | 296 comparators on 1166 wires, 3820 two-input gates per place | layer 1: 153 of 319 gates, 161 wires, 0 0 1 2 2 1 3 4 2 4 2 4 6 16 8 12 12 16 17 22 18 3 2 0 2 0 2 0 0 0 0 0 0 0 | layer 2: 6 of 320, 6 wires, one at 13, one at 17, four at 18
+--seeds 1 || train 1.8% test 2.8% | 1173 s | 299 comparators on 1426 wires, 3889 per place | layer 1: 29 of 346, 29 wires, 0 0 2 1 0 0 2 0 2 1 1 1 2 1 0 0 0 1 2 0 1 0 0 1 4 5 2 0 0 0 0 0 0 0 | layer 2: 3 of 320, 3 wires
+--mirror 20:40 --seeds 2 || train 6.3% test 7.4% | 1194 s | 289 comparators on 1149 wires, 3762 per place | layer 1: 130 of 304, 139 wires, 0 1 0 0 0 1 3 4 3 6 2 2 3 9 6 11 18 10 17 17 19 2 1 2 2 0 0 0 0 0 0 0 0 0 | layer 2: 3 of 320, 3 wires
+--seeds 2 || train 1.9% test 2.9% | 1227 s | 307 comparators on 1427 wires, 3933 per place | layer 1: 26 of 347, 26 wires, 0 0 0 1 0 0 0 1 1 2 2 0 1 0 0 1 0 1 0 3 0 2 2 1 5 1 2 0 0 0 0 0 0 0 | layer 2: 3 of 320, 3 wires
+sha256 of the full log: 65d29ca125f8856ab1c50550f8f2f6409b4b16b61330b6dd0d127055908fa76a. Working tree clean, nothing committed, pushed or posted, nothing running.
