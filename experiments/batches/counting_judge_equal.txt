@@ -1,0 +1,6 @@
+# Judge at about equal time to the plain two-stage schedule (about 3 times the late steps). Seeds 1-5, compare with plain seeds 1-5 (2.70)
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --judge 16000 --tries 8 --stages 1000:3000 4000:5100 --seeds 1
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --judge 16000 --tries 8 --stages 1000:3000 4000:5100 --seeds 2
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --judge 16000 --tries 8 --stages 1000:3000 4000:5100 --seeds 3
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --judge 16000 --tries 8 --stages 1000:3000 4000:5100 --seeds 4
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --judge 16000 --tries 8 --stages 1000:3000 4000:5100 --seeds 5
