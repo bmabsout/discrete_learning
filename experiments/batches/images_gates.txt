@@ -1,0 +1,17 @@
+# At the same number of different gates, is one shared circuit as good as separate ones? 8192 shared gates against 25 x 1024 (about 15000 in use), and what 4096 gates do for each. Tuning images. Try the first line alone for time and memory
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 8192 --pick 64 --version fixed --images fashion --sharp0 .4 --sharp .4 --seed 1
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 4096 --pick 32 --version fixed --images fashion --sharp0 .4 --sharp .4 --seed 1
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 4096 --pick 32 --version learned --price .3 --images fashion --sharp0 .4 --sharp .4 --seed 1
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 4096 --pick 32 --version free --images fashion --sharp0 .4 --sharp .4 --seed 1
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 8192 --pick 64 --version fixed --images mnist --sharp0 .8 --sharp .8 --seed 1
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 4096 --pick 32 --version fixed --images mnist --sharp0 .8 --sharp .8 --seed 1
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 4096 --pick 32 --version learned --price .3 --images mnist --sharp0 .8 --sharp .8 --seed 1
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 4096 --pick 32 --version free --images mnist --sharp0 .8 --sharp .8 --seed 1
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 8192 --pick 64 --version fixed --images fashion --sharp0 .4 --sharp .4 --seed 2
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 4096 --pick 32 --version fixed --images fashion --sharp0 .4 --sharp .4 --seed 2
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 4096 --pick 32 --version learned --price .3 --images fashion --sharp0 .4 --sharp .4 --seed 2
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 4096 --pick 32 --version free --images fashion --sharp0 .4 --sharp .4 --seed 2
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 8192 --pick 64 --version fixed --images mnist --sharp0 .8 --sharp .8 --seed 2
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 4096 --pick 32 --version fixed --images mnist --sharp0 .8 --sharp .8 --seed 2
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 4096 --pick 32 --version learned --price .3 --images mnist --sharp0 .8 --sharp .8 --seed 2
+images.py learn --folder ../../images_data --bits 4 --single --examples 10000 --steps 3000 --regions 2 --depth 4 --gates 4096 --pick 32 --version free --images mnist --sharp0 .8 --sharp .8 --seed 2
