@@ -26,3 +26,12 @@ the gain comes from the faster code and that restriction together.
 
 Not affected: circuits of fixed size without reuse learn the square root of 10 bits from 75% of the inputs with 1.8% of unseen
 words wrong (bpac/README.md).
+
+Code: pair_descent.c/.py (engine and its tests), repeat_exchange.py (the search), root_reference.py, root_barrier.py (diagnosis),
+check_root.py and check_product.py (checks that share no code with the search). Rerun here before adding: the engine agrees with
+plain evaluation in all 16 test configurations, the reference is right at 8 and 24 bits, and the solved a * b circuit below gets all tested
+products of 4, 8 and 12 bits right.
+
+    A = [24, 11, 2, 56, 26, 54, 37, 16, 12, 29, 43, 54, 13, 70, 26, 95, 26, 84, 98, 99, 97, 101, 100, 101]
+    B = [26, 34, 1, 29, 3, 78, 28, 28, 77, 11, 18, 83, 68, 51, 11, 11, 11, 97, 80, 83, 100, 89, 34, 101]
+    T = [11, 11, 8, 4, 5, 7, 12, 4, 6, 11, 1, 12, 6, 7, 2, 1, 1, 9, 6, 6, 12, 10, 10, 10]
