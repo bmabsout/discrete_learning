@@ -14,7 +14,8 @@ the descent of discover_sharing.py goes on at the full price. Ways to merge (--h
   best   control: everything is replaced by the best single circuit. This is really a shared start
 
 Control --starts K: the parts come from K circuits that each learned shared by all positions, one after the other
-in the same number of steps, instead of from positions that learned apart.
+in the same number of steps, instead of from positions that learned apart. --cycles C does this C times, each
+time from copies of the last pooled circuit: a small population that learns, then recombines its best parts.
 
 Work is counted in steps of --pick gates at all positions. A sweep costs one step per --pick gates. A pool
 is charged a third of the number of gates in steps, more than its time was worth when measured (512 gates:
@@ -313,18 +314,29 @@ def pool(m, X, y, rng, scale, rounds=2):
     return loss[best], now, len(np.unique(chosen[:, :, 0]))
 
 
-def merge(m, X, y, rng, steps, pick, price, how, apart, rounds=1, rise=0., matching=True, watch=None, note=print, inputs=None, starts=0):
+def merge(m, X, y, rng, steps, pick, price, how, apart, rounds=1, rise=0., matching=True, watch=None, note=print, inputs=None, starts=0, cycles=1):
     """The whole run. rise: share of the steps, after the time apart, in which the price grows to its full value"""
     first = int(round(apart * steps))
     if starts:
-        for z in range(starts):
-            one = Shared(m.c.d, m.c.J, m.width, m.depth, m.P, rng)
-            one.free, one.may[:] = True, False
-            learn(one, X, y, rng, first // starts, pick, price=0., together=True, inputs=inputs, span=(0., apart))
-            assert (one.who == 0).all()
-            for W, V in ((m.A, one.A), (m.B, one.B), (m.T, one.T)):
-                W[z:m.P:starts] = V[m.P]
-        m.who[:] = -1
+        charge, now = m.c.K // 3, 0
+        part = int(round((first - (cycles - 1) * charge) / cycles))  # the last pooling is charged below
+        assert part >= starts, 'no steps left to learn'
+        for cycle in range(cycles):
+            until = apart if cycle == cycles - 1 else (now + part) / steps
+            for z in range(starts):
+                one = Shared(m.c.d, m.c.J, m.width, m.depth, m.P, rng)
+                one.free, one.may[:] = True, False
+                if cycle:
+                    one.A[m.P], one.B[m.P], one.T[m.P] = m.A[m.P], m.B[m.P], m.T[m.P]
+                learn(one, X, y, rng, part // starts, pick, price=0., together=True, inputs=inputs, span=(now / steps, until))
+                assert (one.who == 0).all()
+                for W, V in ((m.A, one.A), (m.B, one.B), (m.T, one.T)):
+                    W[z:m.P:starts] = V[m.P]
+            m.who[:] = -1
+            if cycle < cycles - 1:
+                a = pool(m, X, y, rng, scale_at(m, until), 2)
+                note(f'cycle {cycle + 1}: best circuit {a[0]:.0f}, put together {a[1]:.0f}')
+                now += part + charge
     elif first:
         learn(m, X, y, rng, first, pick, price=0., release=0. if how != 'none' else None, watch=watch, inputs=inputs, span=(0., apart))
         if how != 'none':
@@ -432,6 +444,7 @@ if __name__ == '__main__':
     p.add_argument('--rounds', type=int, default=1, help='sweeps while the price rises')
     p.add_argument('--no-match', action='store_true', help='control: sweeps without renaming')
     p.add_argument('--starts', type=int, default=0, help='control: this many shared circuits instead of positions apart')
+    p.add_argument('--cycles', type=int, default=1, help='with --starts: learn and pool this many times')
     p.add_argument('--encoding', help='other input bits, see input_bits.py')
     p.add_argument('--inputs', type=float, help='share of the candidate wires that come from the inputs')
     p.add_argument('--half-mirrored', action='store_true')
@@ -449,8 +462,8 @@ if __name__ == '__main__':
             m = Shared(len(W), 10, a.gates // a.depth, a.depth, P, rng)
             m.width, m.depth = a.gates // a.depth, a.depth
             m.free = True  # the gates of the pattern are free, as with --free-pattern
-            merge(m, W, y, rng, a.steps, a.pick, a.price, a.how, a.apart, a.rounds, a.rise, not a.no_match, note=notes.append, inputs=a.inputs, starts=a.starts)
+            merge(m, W, y, rng, a.steps, a.pick, a.price, a.how, a.apart, a.rounds, a.rise, not a.no_match, note=notes.append, inputs=a.inputs, starts=a.starts, cycles=a.cycles)
             took, live = time.perf_counter() - start, alive(m)
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((W, y), (Wt, yt)))
             loss = softmax(m.run(W), y, scale_at(m, 1.), np.zeros((10, len(y)), np.float32))
-            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "in order"}{f", {a.encoding}" if a.encoding else ""} | {a.how}, {f"{a.starts} shared starts" if a.starts else "apart"} {a.apart:g}, rise {a.rise:g}, rounds {a.rounds} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates | description {m.description(live):.0f} nats + loss {loss:.0f}, objective {a.price * m.description(live) + loss:.0f} | {"; ".join(notes)} | {took:.0f} s', flush=True)
+            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "in order"}{f", {a.encoding}" if a.encoding else ""} | {a.how}, {f"{a.starts} shared starts{f' in {a.cycles} cycles' if a.cycles > 1 else str()}" if a.starts else "apart"} {a.apart:g}, rise {a.rise:g}, rounds {a.rounds} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates | description {m.description(live):.0f} nats + loss {loss:.0f}, objective {a.price * m.description(live) + loss:.0f} | {"; ".join(notes)} | {took:.0f} s', flush=True)

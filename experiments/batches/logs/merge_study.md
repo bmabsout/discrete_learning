@@ -21,3 +21,14 @@ Not tested there: several shared starts pooled the same way.
 
 It also questioned our earlier gap of 11898 against 20446. Rightly: those merging runs used --ramp and the
 splitting runs did not. The prediction `start_together` is marked uninformative; `ramp_fix.txt` repeats it cleanly.
+
+## What helps: the time apart, or choosing among parts? (data seed 63, 512 gates, 3 seeds, registered)
+
+| | split | pool of 13 circuits that learned apart | pool of 3 shared starts, same steps |
+|---|---|---|---|
+| ordinary | 2955 / 34.7 | 2705 / 32.2 | 2781 / 32.2 |
+| half mirrored | 3885 / 47.1 | 3776 / 45.3 | 3766 / 45.4 |
+
+Prediction `pool_starts_63` (apart is better) failed: 3 of 6 pairs. Choosing among parts is what helps; it beats
+plain splitting in 12 of 12 pairs. Pooling several times (--cycles 2 or 3, tuning data, one seed) did not help:
+2796 and 3001 against 2734 and 2736 for pooling once after 60% and 30% of the steps.
