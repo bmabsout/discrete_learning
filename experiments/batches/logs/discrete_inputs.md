@@ -115,3 +115,8 @@ COMMANDS (from experiments/, one thread per process)
   python input_bits.py cnn --data 58 --round 6 --encoding whole:4+pairs:2:1,2,3,4 --width 128 --epochs 100 --decay 1 --seeds 1 2 3
   python input_bits.py window --data 58 --round 6 --encoding whole:4+pairs:2:1,2,3,4 --width 256 --stride 1 --rate 1e-3 --epochs 100 --seeds 1 2 3
 Tuning: the same with --held 2000 --pool 16000 and data seed 7.
+
+## Merged and checked here
+input_bits.py (checksum equal) was merged with --single and --sharp0. Three commands of either version give the same line as before, `check` passes.
+First looks with --single, data 7, 1000 examples, 512 gates, 500 steps, windows of 8 at every place, 6-bit numbers, one seed (test / train):
+bank whole:4+pairs:2:1,2,3,4: 31.1 / 26.9 without, 12.7 / 8.5 with --single (20 and 31 s). Only free comparators, --single: 15.0 / 8.8; the same with price 1: 17.8 / 12.7 with about half the comparator gates (1493 against 2885).

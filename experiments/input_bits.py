@@ -19,11 +19,22 @@ Free units (--free 32:7:3) are the pool taken to its end. The inputs of the circ
 looks for a new wire it may also draw 32 fresh threshold units (3 numbers within 7 neighbours), and for each
 the best of 64 thresholds is found with one histogram of the effects, for the price of one or two wires. A
 chosen unit is put in an unused slot. With --change some of the fresh units are small changes of one in use.
-The loss is still only allowed to go down, and the effects are the exact ones.
+As in shared_scaling.py a step is kept if the loss rises by no more than the heat, which falls to 0.
+
+Discrete inputs (--round 6): the numbers become integers of 6 bits, 0 to 63 between the 0.1 and 99.9 % points of the
+training curves. Then two more fixed parts have integer thresholds, and --grid 2 makes free units discrete:
+  whole:4          x_i >= t for t = 4, 8, 12 ...
+  pairs:2:1,2,3    x_(i+lag) - x_i >= t for multiples t of 2 that are neither rarely nor nearly always reached
+With --grid all free units are x_i >= t or x_i - x_j >= t with t a multiple of the grid, so that everything is
+integer arithmetic. Net builds such comparisons from two-input gates and counts them.
+
+--held 2000 keeps that many further examples out of the training set and measures on them instead of the test curves.
+--batch, --price: learn on a changing part of the examples; charge for gates and free units in use.
 
   python input_bits.py check
   python input_bits.py circuit --encoding levels:8 --gates 512 --pick 4 --steps 3000 --data 7
   python input_bits.py circuit --encoding levels:8 --free 32:7:3 --gates 512 --pick 4 --steps 3000 --data 7
+  python input_bits.py circuit --round 6 --encoding whole:4 --free 32:7:2 --grid 2 --change .5 --inputs .5 --held 2000
   python input_bits.py cnn --encoding real --data 7          (needs torch; also: window, forest)
 """
 import argparse
@@ -33,10 +44,11 @@ import numpy as np
 from numba import get_num_threads, njit
 
 from discover_sharing import TABLES, quadrants, swap
-from scaling import Circuit, forward, liveness, mnist1d
+from scaling import Circuit, forward, kind, liveness, mnist1d
 from shared_scaling import counts, effects, pool, softmax, windows
 
 LENGTH = 40
+REAL = np.array([kind(t) == 3 for t in range(16)], np.float32)  # tables that need both inputs
 
 
 def curves(examples, seed):
@@ -46,6 +58,18 @@ def curves(examples, seed):
     args.num_samples, args.train_split, args.seed = examples + 2000, examples / (examples + 2000), seed
     data = make_dataset(args)
     return data['x'].astype(np.float32), data['y'], data['x_test'].astype(np.float32), data['y_test']
+
+
+def load(a):
+    """Training curves, classes, and the curves and classes to measure on: the test curves, or with --held others from the training part"""
+    x, y, xt, yt = curves(max(a.examples, a.pool) + a.held, a.data)
+    if a.held:
+        xt, yt = x[-a.held:], y[-a.held:]
+    x, y = x[:a.examples], y[:a.examples]
+    if a.round:
+        lo, hi = np.quantile(x, [.001, .999])
+        x, xt = (np.clip(np.floor((z - lo) / (hi - lo) * 2 ** a.round), 0, 2 ** a.round - 1).astype(np.float32) for z in (x, xt))
+    return x, y, xt, yt
 
 
 def slide(x, w):
@@ -98,6 +122,14 @@ def encode(encoding, x, others):
                 units.append((w, np.quantile(slide(x, w), rng.random())))
             for o, z in zip(out, others):
                 o.append(np.stack([slide(z, w) > t for w, t in units]).astype(np.uint8))
+        elif name in ('whole', 'pairs'):
+            top = 2 ** int(np.ceil(np.log2(x.max() + 1)))
+            for lag in [0] if name == 'whole' else [int(s) for s in args[1].split(',')]:
+                w = [1.] if lag == 0 else [-1.] + [0.] * (lag - 1) + [1.]
+                v = slide(x, w)
+                levels = [t for t in range(-top + n, top, n) if .02 < (v >= t).mean() < .98]
+                for o, z in zip(out, others):
+                    o.append(np.stack([slide(z, w) > t - .5 for t in levels]).astype(np.uint8))
         else:
             for w in filters(name, args[1] if len(args) > 1 else ''):
                 levels = np.quantile(slide(x, w), np.arange(1, n + 1) / (n + 1))
@@ -146,24 +178,35 @@ def to_bins(v, lo, hi, bins, b):
         b[c] = min(bins - 1, np.int64((v[c] - lo) * f))
 
 
+@njit(cache=True, fastmath=True)
+def whole_bins(v, top, grid, b):
+    for c in range(len(v)):
+        b[c] = (np.int64(v[c]) + top) // grid
+
+
 class Free:
     """Threshold units in the slots of the inputs: place, weights and threshold of each"""
 
-    def __init__(self, x, slots, first, window, stride, P, spec, change, rng):
+    def __init__(self, x, slots, first, window, stride, P, spec, change, rng, grid=0, top=0):
+        self.grid, self.top = grid, top  # grid > 0: whole numbers below top, weights 1 and -1, thresholds multiples of grid
         self.x, self.window, self.stride, self.P, self.first, self.change = x, window, stride, P, first, change
         self.draws, self.width, self.count = (int(s) for s in spec.split(':'))
         self.unit = [None] * slots  # slots before `first` hold fixed bits
-        self.v, self.b, self.h = np.empty(len(x) * P, np.float32), np.empty(len(x) * P, np.int64), np.empty(128, np.float32)
+        self.v, self.b, self.h = np.empty(len(x) * P, np.float32), np.empty(len(x) * P, np.int64), np.empty(2 * self.bins(), np.float32)
         for s in range(first, slots):
             places, w = self.draw(rng)
             unit_values(x, places, w, stride, P, self.v)
-            self.unit[s] = places, w, np.float32(rng.choice(self.v))
+            t = rng.choice(self.v)
+            self.unit[s] = places, w, np.float32(np.round(t / grid) * grid - .5 if grid else t)
+
+    def bins(self):
+        return 2 * self.top // self.grid if self.grid else 64
 
     def draw(self, rng, near=None):
         if near is not None:  # a small change of a unit in use
             places, w, _ = near
-            places, w = places.copy(), w + rng.normal(size=len(w)).astype(np.float32) * np.float32(10 ** rng.uniform(-2, -.3))
-            if rng.random() < .3:  # one number is replaced by another close to it
+            places, w = places.copy(), w if self.grid else w + rng.normal(size=len(w)).astype(np.float32) * np.float32(10 ** rng.uniform(-2, -.3))
+            if self.grid or rng.random() < .3:  # one number is replaced by another close to it
                 i, new = rng.integers(len(w)), places[rng.integers(len(w))] + rng.integers(-2, 3)
                 if 0 <= new < self.window and new not in places:
                     places[i] = new
@@ -173,6 +216,8 @@ class Free:
             w = rng.normal(size=k).astype(np.float32)
             if k == 2 and rng.random() < .5:
                 w[:] = 1, -1  # an exact comparison
+        if self.grid:
+            return places, np.array([1, -1][:len(places)], np.float32)
         return places, (w / np.sqrt((w ** 2).sum())).astype(np.float32)
 
     def bits(self, unit, x=None):
@@ -188,25 +233,36 @@ class Free:
             old = near[rng.integers(len(near))] if len(near) and rng.random() < self.change else None
             places, w = self.draw(rng, old)
             lo, hi = unit_values(self.x, places, w, self.stride, self.P, self.v)
-            to_bins(self.v, lo, hi, 64, self.b)
-            histogram(self.b, o, q, 64, self.h)
-            below = np.cumsum(self.h.reshape(64, 2), 0)[:-1]  # unit is 0 up to this bin
-            above = self.h.reshape(64, 2).sum(0) - below
+            n = self.bins()
+            if self.grid:
+                lo, hi = -self.top, self.top
+                whole_bins(self.v, self.top, self.grid, self.b)
+            else:
+                to_bins(self.v, lo, hi, n, self.b)
+            histogram(self.b, o, q, n, self.h)
+            below = np.cumsum(self.h.reshape(n, 2), 0)[:-1]  # unit is 0 up to this bin
+            above = self.h.reshape(n, 2).sum(0) - below
             Q = np.stack([below[:, 0], above[:, 0], below[:, 1], above[:, 1]], 1)  # quadrant unit + 2 o
             value = np.maximum(Q, 0).sum(1)
             j = value.argmax()
             noisy = value[j] + h * rng.gumbel()
             if noisy > top[0]:
-                top = noisy, value[j], (places, w, np.float32(lo + (hi - lo) * (j + 1) / 64)), int((Q[j] > 0) @ [1, 2, 4, 8])
+                top = noisy, value[j], (places, w, np.float32(lo + (hi - lo) * (j + 1) / n - (.5 if self.grid else 0))), int((Q[j] > 0) @ [1, 2, 4, 8])
         return top
 
 
-def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.3, sharp0=.03, sharp=1., single=False, watch=None):
+def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.3, sharp0=.03, sharp=1., single=False, watch=None, batch=0, price=0.):
     """
     The descent of shared_scaling.learn with `pick` gates per step, but with a choice of how candidate wires are
     drawn: inputs < 0 uniformly from all signals of earlier layers, otherwise this share from the inputs and the
-    rest from gates. free: draw fresh threshold units too. X is changed if free units are used
+    rest from gates. free: draw fresh threshold units too, afterwards free.unit has the units of the slots.
+    batch: learn on so many examples, others every 10 steps. price: nats per gate and per free unit in use, counted
+    at the final sharpness of the votes and in proportion before
     """
+    everything, classes, curve = X, y, free.x if free else None
+    if batch:
+        everything = X.copy()
+        X, y = X[:, :batch * P], y[:batch]
     d, at, K, J, votes, C = c.d, c.at, c.K, c.J, c.votes, X.shape[1]
     V, S, live = np.zeros((at[-1], C), np.uint8), np.zeros((J, C), np.int16), np.zeros(at[-1], bool)
     V[:d] = X
@@ -222,12 +278,19 @@ def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.
         f = step / steps
         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / (votes * P) ** .5)
         h = heat * 2 * scale * max(0., 1 - f / .8)
-        liveness(d, at, c.A, c.B, c.T, live)
+        cost = price * float(scale) * (votes * P) ** .5 / sharp
+        if batch and step % 10 == 0:
+            now = np.sort(rng.choice(len(classes), batch, replace=False))
+            np.take(everything, (now[:, None] * P + np.arange(P)).ravel(), 1, V[:d])
+            y = classes[now]
+            if free:
+                free.x, free.v, free.b = curve[now], np.empty(C, np.float32), np.empty(C, np.int64)
+        size = liveness(d, at, c.A, c.B, c.T, live) + (live[free.first:d].sum() if free else 0)
         dead = np.flatnonzero(~live[d:])
         c.A[dead], c.B[dead], c.T[dead] = [draw(1, b)[0] for b in c.below[dead]], [draw(1, b)[0] for b in c.below[dead]], rng.integers(1, 15, len(dead))
         forward(d, at, c.A, c.B, c.T, V, votes, S)
         pool(S, P, Z)
-        before = softmax(Z, y, scale, prob)
+        before = softmax(Z, y, scale, prob) + cost * size
         gates = rng.choice(np.flatnonzero(live[d:]), min(pick, int(live[d:].sum())), replace=False)
         todo = np.zeros_like(live)
         todo[d + gates] = True
@@ -245,21 +308,27 @@ def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.
             Q = quadrants(V, cand, V[other], q[g])
             t = c.T[g] if side == 0 else swap(c.T[g])
             was = (Q[0] @ TABLES)[t]
-            value = np.maximum(Q, 0).sum(1)
+            value, tables = np.maximum(Q, 0).sum(1), None
+            if price:  # tables that need one input or none are no gate
+                tables = Q @ TABLES - cost * REAL
+                value, was = tables.max(1), was - cost * REAL[t]
             noisy = value + h * rng.gumbel(size=len(cand))
             s = noisy.argmax()
-            gain, wire, table = value[s], cand[s], int((Q[s] > 0) @ [1, 2, 4, 8])
+            gain, wire, table = value[s], cand[s], int((Q[s] > 0) @ [1, 2, 4, 8]) if tables is None else int(tables[s].argmax())
             top = noisy[s]
             if free and slots:
                 new = free.best(V[other], q[g], rng, h, near)
-                if new[0] > top:
-                    top, gain, table = new[0], new[1], new[3]
+                if new[0] - 2 * cost > top:  # one more unit, and a gate
+                    top, gain, table = new[0] - 2 * cost, new[1], new[3]
                     wire = slots.pop()
                     free.unit[wire] = new[2]
                     V[wire] = free.bits(new[2])
+                    if batch:
+                        everything[wire] = free.bits(new[2], curve)
             if top > was:
                 plans.append((top - was, g, side, wire, table))
         plans.sort(key=lambda p: -p[0])
+
         def change(some):
             old = c.A.copy(), c.B.copy(), c.T.copy()
             for _, g, side, wire, table in some:
@@ -267,7 +336,8 @@ def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.
                 c.T[g] = table if side == 0 else swap(table)
             forward(d, at, c.A, c.B, c.T, V, votes, S)
             pool(S, P, Z)
-            return softmax(Z, y, scale, prob), old
+            size = liveness(d, at, c.A, c.B, c.T, live) + (live[free.first:d].sum() if free else 0) if price else 0
+            return softmax(Z, y, scale, prob) + cost * size, old
         done, few, limit = False, plans, before + h
         while few:  # all together, then the better half, ...
             now, old = change(few)
@@ -285,26 +355,130 @@ def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.
                     c.A[:], c.B[:], c.T[:] = old
         if watch:
             watch(step, V)
+    if free:
+        free.x, free.v, free.b = curve, np.empty(len(curve) * P, np.float32), np.empty(len(curve) * P, np.int64)
     return liveness(d, at, c.A, c.B, c.T, live)
+
+
+class Net:
+    """Two-input gates for comparisons of whole numbers. A signal is 0, 1 or +-(number of the wire + 2); equal gates are built once"""
+
+    def __init__(self):
+        self.made, self.gates = {}, []  # wires: inputs are ('x', place, bit), gates ('and' or 'xor', a, b)
+
+    def wire(self, what):
+        if what not in self.made:
+            self.made[what] = len(self.gates) + 2
+            self.gates.append(what)
+        return self.made[what]
+
+    def no(self, a):
+        return 1 - a if a in (0, 1) else -a
+
+    def both(self, a, b):
+        if a == 0 or b == 0 or a == self.no(b):
+            return 0
+        if a == 1 or a == b:
+            return b
+        return a if b == 1 else self.wire(('and', min(a, b), max(a, b)))
+
+    def differ(self, a, b):
+        if a in (0, 1) or b in (0, 1):
+            a, b = (b, a) if a in (0, 1) else (a, b)
+            return a ^ b if a in (0, 1) else self.no(a) if b else a
+        if abs(a) == abs(b):
+            return int(a != b)
+        w = self.wire(('xor', min(abs(a), abs(b)), max(abs(a), abs(b))))
+        return w if (a < 0) == (b < 0) else -w
+
+    def carry(self, a, b, c):  # majority; a constant input makes it an and or an or
+        if a in (0, 1):
+            a, b, c = c, a, b
+        if b in (0, 1):
+            b, c = c, b
+        if c == 0:
+            return self.both(a, b)
+        if c == 1:
+            return self.no(self.both(self.no(a), self.no(b)))
+        return self.differ(b, self.both(self.differ(a, b), self.differ(b, c)))
+
+    def add(self, number, t, n):
+        """number + t >= 0 as n bits"""
+        out, c = [], 0
+        for k in range(n):
+            a, b = number[k] if k < len(number) else 0, t >> k & 1
+            out.append(self.differ(self.differ(a, c), b))
+            c = self.carry(a, c, b)
+        return out
+
+    def unit(self, places, weights, t, bits):
+        """x_i >= t, or x_i - x_j >= t if there are two places"""
+        x = [[self.wire(('x', int(p), k)) for k in range(bits)] for p in places]
+        if len(places) == 1:
+            if t <= 0 or t >= 2 ** bits:
+                return int(t <= 0)
+            a, b = x[0], [t >> k & 1 for k in range(bits)]
+        else:
+            a, b = self.add(x[0], max(0, -t), bits + 1), self.add(x[1], max(0, t), bits + 1)
+        c = 1  # a >= b: no borrow
+        for u, v in zip(a, b):
+            c = self.carry(u, self.no(v), c)
+        return c
+
+    def size(self, outputs):
+        seen, stack = set(), [abs(o) for o in outputs if o not in (0, 1)]
+        while stack:
+            w = stack.pop()
+            if w not in seen and self.gates[w - 2][0] != 'x':
+                seen.add(w)
+                stack += [abs(s) for s in self.gates[w - 2][1:]]
+        return len(seen)
+
+    def values(self, x):
+        """Values of all wires for whole numbers x (cases, places)"""
+        out = [None, None]
+        get = lambda s: out[s] if s > 0 else 1 - out[-s]
+        for what in self.gates:
+            out.append(x[:, what[1]] >> what[2] & 1 if what[0] == 'x' else get(what[1]) & get(what[2]) if what[0] == 'and' else get(what[1]) ^ get(what[2]))
+        return out
+
+
+def gates_of(units, bits):
+    """Two-input gates for all these discrete units in one window, equal parts built once"""
+    n = Net()
+    return n.size([n.unit(p, w, int(np.ceil(t)), bits) for p, w, t in units])
+
+
+def bank_units(encoding, x, window):
+    """The units of whole and pairs in the order of window_bits"""
+    out, top = [], 2 ** int(np.ceil(np.log2(x.max() + 1)))
+    for part in encoding.split('+'):
+        name, n, *lags = part.split(':')
+        for lag in [0] if name == 'whole' else [int(s) for s in lags[0].split(',')]:
+            v = slide(x, [1.] if lag == 0 else [-1.] + [0.] * (lag - 1) + [1.])
+            for t in range(-top + int(n), top, int(n)):
+                if .02 < (v >= t).mean() < .98:
+                    out += [([i + lag, i][:1 + (lag > 0)], None, t) for i in range(window - lag)]
+    return out
 
 
 def circuit(a, seed):
     """One run: train error, test error, gates in use, input bits, input bits in use, seconds. With --keep the units in use are saved for the other learners"""
-    x, y, xt, yt = curves(a.examples, a.data)
+    x, y, xt, yt = load(a)
     rng, start = np.random.default_rng(seed), time.perf_counter()
     P = len(range(0, LENGTH + 1 - a.window, a.stride))
     groups = encode(a.encoding, x, (x, xt)) if a.encoding != 'none' else ([], [])
     W, Wt = (window_bits(g, a.window, a.stride)[0] if g else np.zeros((0, len(z) * P), np.uint8) for g, z in zip(groups, (x, xt)))
     free, first = None, len(W)
     if a.free:
-        free = Free(x, first + a.slots, first, a.window, a.stride, P, a.free, a.change, rng)
+        free = Free(x, first + a.slots, first, a.window, a.stride, P, a.free, a.change, rng, a.grid, 2 ** a.round if a.grid else 0)
         W = np.concatenate([W, np.stack([free.bits(u) for u in free.unit[first:]])])
     c = Circuit(len(W), 10, a.gates // a.depth, a.depth, rng)
     if a.old:
         from shared_scaling import learn as learn_old
         size = learn_old(c, W, y, P, rng, a.steps, a.wires, pick=a.pick)
     else:
-        size = learn(c, W, y, P, rng, a.steps, a.pick, a.wires, a.inputs, free, sharp0=a.sharp0, sharp=a.sharp, single=a.single)
+        size = learn(c, W, y, P, rng, a.steps, a.pick, a.wires, a.inputs, free, sharp0=a.sharp0, sharp=a.sharp, single=a.single, batch=a.batch, price=a.price)
     seconds = time.perf_counter() - start
     if free:
         for s in range(first, len(W)):
@@ -317,8 +491,15 @@ def circuit(a, seed):
         used = [free.unit[s] for s in range(first, len(W)) if live[s]]
         with open(f'{a.keep}.{seed}', 'wb') as f:
             pickle.dump([(np.bincount(places - places.min(), w).astype(np.float32), t) for places, w, t in used], f)
+    extra = np.nan  # two-input gates for the inputs in use, if they are discrete
+    if a.round and (a.grid or not a.free) and all(z.split(':')[0] in ('whole', 'pairs') for z in a.encoding.split('+') if z != 'none'):
+        units = (bank_units(a.encoding, x, a.window) if a.encoding != 'none' else []) + (free.unit[first:] if free else [])
+        assert len(units) == len(W)
+        extra = gates_of([u for u, on in zip(units, live) if on], a.round)
+    if a.votes:
+        np.save(f'{a.votes}.{seed}', np.concatenate([counts(c, Wt, P), yt[None]]))
     bad = [100 * float((counts(c, w, P).argmax(0) != z).mean()) for w, z in ((W, y), (Wt, yt))]
-    return [*bad, size, len(W), int(live[:c.d].sum()), seconds]
+    return [*bad, size, len(W), int(live[:c.d].sum()), seconds, extra]
 
 
 def other(a, seed):
@@ -327,9 +508,9 @@ def other(a, seed):
     window: the network with the same sharing as our circuit, two layers on every window, votes added up
     forest: 500 trees on all bits of the curve
     """
-    x, y, xt, yt = curves(a.examples, a.data)
+    x, y, xt, yt = load(a)
     if a.encoding == 'real':
-        groups = [[z[None]] for z in (x, xt)]
+        groups = [[z[None] / (2 ** a.round / 4 if a.round else 1)] for z in (x, xt)]
     elif a.encoding.startswith('kept:'):  # the units that a circuit chose, with --keep
         import pickle
         with open(f'{a.encoding[5:]}.{seed}', 'rb') as f:
@@ -344,7 +525,7 @@ def other(a, seed):
         from sklearn.ensemble import RandomForestClassifier
         m = RandomForestClassifier(500, random_state=seed, max_features=a.features if a.features else 'sqrt').fit(F.reshape(len(F), -1), y)
         bad = [100 * float((m.predict(f.reshape(len(f), -1)) != z).mean()) for f, z in ((F, y), (Ft, yt))]
-        return [*bad, 0, F.shape[1], F.shape[1], time.perf_counter() - start]
+        return [*bad, 0, F.shape[1], F.shape[1], time.perf_counter() - start, np.nan]
     import torch
     torch.set_num_threads(1)
     torch.manual_seed(seed)
@@ -373,7 +554,7 @@ def other(a, seed):
             o.step()
     with torch.no_grad():
         bad = [100 * float((m(f).argmax(1) != z).float().mean()) for f, z in ((F, y), (Ft, yt))]
-    return [*bad, sum(p.numel() for p in m.parameters()), F.shape[1], F.shape[1], time.perf_counter() - start]
+    return [*bad, sum(p.numel() for p in m.parameters()), F.shape[1], F.shape[1], time.perf_counter() - start, np.nan]
 
 
 def check():
@@ -404,7 +585,32 @@ def check():
             out = table >> (free.bits(unit) + 2 * o.astype(int)) & 1
             assert abs((out * q).sum() - gain) < 3, (gain, (out * q).sum())  # a case on the edge of a bin may differ
     print('free units: bits and gains are right')
-    # the signals kept during learning equal a separate evaluation of the circuit with the units, also on new curves
+    # discrete units: learned on whole numbers, integer thresholds on the grid, and their gates against the comparison itself
+    whole = np.clip(np.floor(x * 12 + 32), 0, 63).astype(np.float32)
+    free2 = Free(whole, 6, 0, 16, 2, 13, '1:7:2', .5, rng, 2, 64)
+    for near in ([], free2.unit):
+        for _ in range(20):
+            _, gain, unit, table = free2.best(o, q, rng, 0., near)
+            out = table >> (free2.bits(unit) + 2 * o.astype(int)) & 1
+            assert abs((out * q).sum() - gain) < .05 and (unit[2] + .5) % 2 == 0 and set(np.abs(unit[1])) == {1}
+    a, b = (g.ravel() for g in np.meshgrid(np.arange(64), np.arange(64)))
+    pair, tried = np.stack([a, b], 1), 0
+    for t in range(-64, 65):
+        for places in ([0], [0, 1]):
+            n = Net()
+            u = n.unit(places, None, t, 6)
+            v = np.full(4096, u) if u in (0, 1) else n.values(pair)[u] if u > 0 else 1 - n.values(pair)[-u]
+            assert (v == ((a if len(places) == 1 else a - b) >= t)).all(), (t, places)
+            tried += 1
+    e = encode('whole:4+pairs:2:1,3', whole, (whole,))[0]
+    W, P = window_bits(e, 16, 2)
+    units = bank_units('whole:4+pairs:2:1,3', whole, 16)
+    assert len(units) == len(W)
+    for u, w in zip(units, W):
+        v = whole[:, [u[0][0] + 2 * p for p in range(13)]] - (whole[:, [u[0][1] + 2 * p for p in range(13)]] if len(u[0]) > 1 else 0)
+        assert (w.reshape(-1, 13) == (v >= u[2])).all()
+    print(f'discrete units: gains exact, {tried} comparisons built from gates are right for all numbers, the bank is right')
+    # the signals kept during learning equal the units of the slots
     W = np.stack([free.bits(u) for u in free.unit])
     c = Circuit(6, 10, 30, 3, rng)
     learn(c, W, y, 13, rng, 150, 3, 20, .5, free)
@@ -435,6 +641,13 @@ if __name__ == '__main__':
     p.add_argument('--change', type=float, default=0., help='share of fresh units that are small changes of units in use')
     p.add_argument('--slots', type=int, default=1024, help='places for free units')
     p.add_argument('--keep', default='', help='file for the free units in use; --encoding kept:FILE reads them')
+    p.add_argument('--held', type=int, default=0, help='measure on so many examples kept out of the training part, not on the test curves')
+    p.add_argument('--pool', type=int, default=0, help='draw so many training examples and use the first --examples: the same held ones for all sizes')
+    p.add_argument('--round', type=int, default=0, help='bits per number, 0: real numbers')
+    p.add_argument('--grid', type=int, default=0, help='free units are comparisons of whole numbers with thresholds on this grid')
+    p.add_argument('--batch', type=int, default=0, help='learn on so many examples at a time, 0: all')
+    p.add_argument('--price', type=float, default=0., help='nats per gate and free unit in use')
+    p.add_argument('--votes', default='', help='file for the votes on the measured curves')
     p.add_argument('--old', action='store_true', help='use shared_scaling.learn itself')
     p.add_argument('--width', type=int, default=64, help='of the networks')
     p.add_argument('--decay', type=float, default=1.)
@@ -447,4 +660,4 @@ if __name__ == '__main__':
         check()
     else:
         r = np.array([(circuit if a.mode == 'circuit' else other)(a, s) for s in a.seeds])
-        print(f'train {r[:, 0].mean():.1f}% test {r[:, 1].mean():.1f}% (each {" ".join(f"{v:.1f}" for v in r[:, 1])}) | size {r[:, 2].mean():.0f} | inputs {r[0, 3]:.0f}, used {r[:, 4].mean():.0f} | {r[:, 5].mean():.0f} s')
+        print(f'train {r[:, 0].mean():.1f}% {"held" if a.held else "test"} {r[:, 1].mean():.1f}% (each {" ".join(f"{v:.1f}" for v in r[:, 1])}) | size {r[:, 2].mean():.0f} | inputs {r[0, 3]:.0f}, used {r[:, 4].mean():.0f} | {r[:, 5].mean():.0f} s{'' if np.isnan(r[:, 6]).any() else f' | gates for the inputs {r[:, 6].mean():.0f}'}')
