@@ -1,0 +1,47 @@
+# Images with and without --single (changes one after the other when they fail together), on tuning images. The free version never has an idle step, so it is not repeated.
+# scrambled: pixels of the lower half change places. On Fashion this did not hurt even a fixed circuit (500 steps, 4000 examples), so it is tried on digits only.
+# ../../images_data/fashion and /mnist hold the four original files each
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 2 --version fixed --depth 4 --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 2 --version fixed --depth 4 --single --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 2 --version learned --depth 4 --price .3 --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 2 --version learned --depth 4 --price .3 --single --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 2 --version fixed --depth 4 --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 2 --version fixed --depth 4 --single --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 2 --version learned --depth 4 --price .3 --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 2 --version learned --depth 4 --price .3 --single --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --change scrambled --regions 2 --version fixed --depth 4 --single --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --change scrambled --regions 2 --version learned --depth 4 --price .3 --single --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --change scrambled --regions 2 --version free --depth 4 --sharp .4 --single --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 1 --version fixed --depth 3 --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 1 --version fixed --depth 3 --single --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 1 --version learned --depth 3 --sharp .4 --price .1 --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 1 --version learned --depth 3 --sharp .4 --price .1 --single --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 1 --version fixed --depth 3 --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 1 --version fixed --depth 3 --single --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 1 --version learned --depth 3 --sharp .4 --price .1 --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 1 --version learned --depth 3 --sharp .4 --price .1 --single --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --change scrambled --regions 1 --version fixed --depth 3 --single --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --change scrambled --regions 1 --version learned --depth 3 --sharp .4 --price .1 --single --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --change scrambled --regions 1 --version free --depth 4 --sharp .4 --single --seed 1
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 2 --version fixed --depth 4 --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 2 --version fixed --depth 4 --single --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 2 --version learned --depth 4 --price .3 --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 2 --version learned --depth 4 --price .3 --single --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 2 --version fixed --depth 4 --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 2 --version fixed --depth 4 --single --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 2 --version learned --depth 4 --price .3 --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 2 --version learned --depth 4 --price .3 --single --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --change scrambled --regions 2 --version fixed --depth 4 --single --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --change scrambled --regions 2 --version learned --depth 4 --price .3 --single --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --change scrambled --regions 2 --version free --depth 4 --sharp .4 --single --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 1 --version fixed --depth 3 --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 1 --version fixed --depth 3 --single --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 1 --version learned --depth 3 --sharp .4 --price .1 --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images fashion --regions 1 --version learned --depth 3 --sharp .4 --price .1 --single --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 1 --version fixed --depth 3 --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 1 --version fixed --depth 3 --single --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 1 --version learned --depth 3 --sharp .4 --price .1 --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --regions 1 --version learned --depth 3 --sharp .4 --price .1 --single --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --change scrambled --regions 1 --version fixed --depth 3 --single --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --change scrambled --regions 1 --version learned --depth 3 --sharp .4 --price .1 --single --seed 2
+images.py learn --folder ../../images_data --bits 4 --examples 10000 --gates 1024 --pick 8 --images mnist --change scrambled --regions 1 --version free --depth 4 --sharp .4 --single --seed 2

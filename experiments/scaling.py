@@ -307,6 +307,12 @@ class Circuit:
         self.below = np.repeat(self.at[1:-1], np.diff(self.at)[1:])  # a gate reads signals under this
         self.A, self.B, self.T = rng.integers(0, self.below), rng.integers(0, self.below), rng.integers(1, 15, self.K)
 
+    def sets(self, n):
+        """Repeat the last layer n times, so that there are n sets of votes"""
+        extra = (n - 1) * self.J * self.votes
+        self.J, self.at, self.K = n * self.J, np.append(self.at[:-1], self.at[-1] + extra), self.K + extra
+        self.below = np.append(self.below, np.full(extra, self.at[-2]))
+
     def votes_for(self, X):
         out = []
         for part in np.array_split(np.arange(X.shape[1]), max(1, X.shape[1] // 512)):

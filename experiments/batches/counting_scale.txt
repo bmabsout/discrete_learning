@@ -1,0 +1,23 @@
+# How the error of counting gates falls with data and size (changes one after the other when they fail together). Data 50 is the set for scaling
+counting.py learn --data 50 --single --wires 4 --examples 1000 --layers 256:8:1 --votes 16 --steps 4000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 1000 --layers 512:8:1 --votes 32 --steps 4000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 1000 --layers 1024:8:1 --votes 64 --steps 4000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 4000 --layers 256:8:1 --votes 16 --steps 4000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 4000 --layers 512:8:1 --votes 32 --steps 4000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 4000 --layers 1024:8:1 --votes 64 --steps 4000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 256:8:1 --votes 16 --steps 4000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 512:8:1 --votes 32 --steps 4000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --steps 4000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 512:8:1 --votes 32 --steps 12000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --steps 12000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 1000 --layers 256:8:1 --votes 16 --steps 4000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 1000 --layers 512:8:1 --votes 32 --steps 4000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 1000 --layers 1024:8:1 --votes 64 --steps 4000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 4000 --layers 256:8:1 --votes 16 --steps 4000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 4000 --layers 512:8:1 --votes 32 --steps 4000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 4000 --layers 1024:8:1 --votes 64 --steps 4000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 256:8:1 --votes 16 --steps 4000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 512:8:1 --votes 32 --steps 4000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --steps 4000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 512:8:1 --votes 32 --steps 12000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --steps 12000 --seeds 2
