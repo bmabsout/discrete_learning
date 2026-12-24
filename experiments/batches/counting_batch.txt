@@ -1,0 +1,13 @@
+# What limits fitting with plenty of data: the batch on which a change is judged, the number of steps or the size? Known: 1024 gates, batch 1000: 4.9 with 4000 steps, 4.0 with 12000 (counting_scale)
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --batch 4000 --steps 12000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --batch 1000 --steps 30000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 2048:8:1 --votes 128 --batch 1000 --steps 12000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --batch 4000 --steps 4000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --batch 300 --steps 30000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --batch 300 --steps 12000 --seeds 1
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --batch 4000 --steps 12000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --batch 1000 --steps 30000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 2048:8:1 --votes 128 --batch 1000 --steps 12000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --batch 4000 --steps 4000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --batch 300 --steps 30000 --seeds 2
+counting.py learn --data 50 --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --batch 300 --steps 12000 --seeds 2
