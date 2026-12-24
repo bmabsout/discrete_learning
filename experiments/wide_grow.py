@@ -6,6 +6,7 @@ that alone picks circuits.
             as good uses fewer. cap0 = 0: no cap (plain fixed K).
   starts > 1: successive halving. `starts` independent runs share the time in rounds; after each round the better
             half on the common set (energy = loss + price * description) goes on, until one is left.
+  reheat=s, heat2=x: after a share s of the time, a second anneal from heat2 down to 0 (over 80% of the rest).
   init=circuit.npz: every start begins from this circuit (same K and votes).
   module=N: every N steps also one module move (demand_module.py); mrand=1: the module drawn at random (control).
   python wide_grow.py NAME K=96 votes=5 cap0=16 starts=6 seconds=360 seed=900 save=x.npz
@@ -16,7 +17,7 @@ import root_data as rdat
 from wide_descent import Wide, step
 import demand_module as dm
 O = dict(seed=1, K=96, votes=5, pick=16, wires=32, heat=1., ratio=.5, price=.2, seconds=360., top=6, per=64, cper=512,
-         every=30., judge=10., inputs=.5, fresh=64, both=4, cap0=0, grow=4, wait=30., starts=1, module=0, mrand=0, beam=12, init='', save='', say=0)
+         every=30., judge=10., inputs=.5, fresh=64, both=4, cap0=0, grow=4, wait=30., starts=1, module=0, mrand=0, beam=12, init='', reheat=0., heat2=.2, save='', say=0)
 
 
 class Member:
@@ -48,7 +49,9 @@ def run(name, p):
             t = time.time(); budget = per_round / live; judged = 0.
             while time.time() - t < budget:
                 spent = clock + (time.time() - t) * live  # progress of the whole run
-                h = p['heat'] * max(0., 1 - spent / p['seconds'] / .8)
+                T1 = p['seconds'] * (p['reheat'] or 1.)  # first anneal: heat -> 0 over 80% of [0, T1]
+                if spent < T1: h = p['heat'] * max(0., 1 - spent / T1 / .8)
+                else: h = p['heat2'] * max(0., 1 - (spent - T1) / (p['seconds'] - T1) / .8)  # second, low anneal
                 _, k = step(m.s, m.c, m.rng, p['pick'], p['wires'], h, p['ratio'], 0, p['fresh'], p['both'], 0., m.cap); m.steps += 1; m.changes += k
                 if p['module'] and m.steps % p['module'] == 0:  # a module built from the demand (or drawn at random)
                     m.changes += dm.try_module(m.s, m.c, m.rng, h, m.cap, 'random' if p['mrand'] else 'demand', m.stats, p['beam'])
