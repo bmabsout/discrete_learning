@@ -423,18 +423,20 @@ class Counting(Stack):
 
 
 def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, sharp=1., single=False, watch=None, free=None):
-    """X (channels, examples, places), the last channel constant 0. free: Comparators, the channels after those of X"""
+    """
+    X (channels, examples, places), the last channel constant 0. free: Comparators, the channels after those of X.
+    batch: examples per step, or stages [(examples per step, steps), ...]
+    """
     rng, d, at, n = m.rng, m.d, m.at, get_num_threads()
-    E = min(batch, X.shape[1])
-    total, K = at[-1], m.k
-    V, U, S = np.zeros((total, E), np.uint8), np.zeros((total - d, E), np.int8), np.zeros((m.J, E), np.int16)
-    H, M, seen, queue, shift = np.zeros((n, total, E), np.int8), np.zeros((n, total, E), np.int8), np.zeros((n, total), np.uint8), np.zeros((n, total), np.int64), np.zeros((n, m.J, E), np.int16)
-    prob, places = np.zeros((m.J, E), np.float32), X.shape[2]
+    stages = [(batch, steps)] if np.isscalar(batch) else batch
+    sizes = np.repeat([min(e, X.shape[1]) for e, _ in stages], [k for _, k in stages])
+    steps, total, K, places, E = len(sizes), at[-1], m.k, X.shape[2], 0
+    seen, queue = np.zeros((n, total), np.uint8), np.zeros((n, total), np.int64)
     zero, given = len(X) - 1, len(X) * places
     draw = m.draw if free is None else lambda *a: free.draw(m, *a)
     if free:
         assert free.beyond or max(free.width, 6 * ('slope' in free.forms)) <= m.W[1, 0], 'the comparators do not fit into the window'
-        free.used, free.V, x = np.arange(len(free.where)), V, None
+        free.used, x = np.arange(len(free.where)), None
     for g, l in enumerate(m.layer):
         m.src[g] = draw(l, K, inputs)
     W, N, t = m.unroll()
@@ -442,6 +444,12 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
     for step in range(steps):
         f = step / steps
         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / m.votes ** .5)
+        if E != sizes[step]:
+            E = sizes[step]
+            V, U, S = np.zeros((total, E), np.uint8), np.zeros((total - d, E), np.int8), np.zeros((m.J, E), np.int16)
+            H, M, shift, prob = np.zeros((n, total, E), np.int8), np.zeros((n, total, E), np.int8), np.zeros((n, m.J, E), np.int16), np.zeros((m.J, E), np.float32)
+            if free:
+                free.V = V
         if now + E > len(order):
             order, now = rng.permutation(X.shape[1]), 0
         part = np.sort(order[now:now + E])
@@ -693,7 +701,7 @@ def check():
     X, y, _, _, x, _ = load(a)
     X = constant(X)
     m = Counting(len(X), LENGTH, [(40, 8, 1)], 4, 10, rng, 4)
-    learn(m, X, y, 150, 8, 20, single=True)
+    learn(m, X, y, None, 8, 20, [(80, 50), (300, 100)], single=True)
     W, N, t = m.unroll()
     V, U, S = np.zeros((m.at[-1], 300), np.uint8), np.zeros((m.at[-1] - m.d, 300), np.int8), np.zeros((10, 300), np.int16)
     V[:m.d] = X.transpose(0, 2, 1).reshape(m.d, -1)
@@ -799,6 +807,7 @@ if __name__ == '__main__':
     p.add_argument('--steps', type=int, default=3000)
     p.add_argument('--pick', type=int, default=8)
     p.add_argument('--batch', type=int, default=1000)
+    p.add_argument('--stages', nargs='+', help='examples per step and number of steps, one after the other, e.g. 1000:4000 4000:3000. Instead of --batch and --steps')
     p.add_argument('--candidates', type=int, default=64)
     p.add_argument('--inputs', type=float, default=.1, help='share of the candidate wires that come from the inputs')
     p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start')
@@ -821,6 +830,8 @@ if __name__ == '__main__':
     if a.mode == 'check':
         check()
     else:
+        stages = [tuple(int(v) for v in z.split(':')) for z in a.stages] if a.stages else [(a.batch, a.steps)]
+        a.steps = sum(k for _, k in stages)
         X, y, Xt, yt, x, xt = load(a)
         X, Xt = constant(X), constant(Xt)
         for seed in a.seeds:
@@ -832,7 +843,7 @@ if __name__ == '__main__':
             wrong = lambda x, z: 100 * float((votes(x).argmax(0) != z).mean())
             seen = []
             say = lambda s, loss, kept: seen.append(kept) or print(f'  step {s}: loss {loss:.3f}, kept {np.mean(seen[-a.steps // 10:]):.1f} per step, none in {100 * np.mean(np.array(seen[-a.steps // 10:]) == 0):.0f}%, test {wrong(Xt, yt):.1f}%, {time.perf_counter() - start:.0f} s', flush=True) if a.verbose and s % (a.steps // 10) == 0 else seen.append(kept)
-            learn(m, X, y, a.steps, a.pick, a.candidates, a.batch, a.inputs, a.sharp0, a.sharp, a.single, watch=say, free=free)
+            learn(m, X, y, a.steps, a.pick, a.candidates, stages, a.inputs, a.sharp0, a.sharp, a.single, watch=say, free=free)
             seconds = time.perf_counter() - start
             if a.save:
                 np.save(f'{a.save}.{seed}', np.concatenate([votes(Xt), yt[None]]))
