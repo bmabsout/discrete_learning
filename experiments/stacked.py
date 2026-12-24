@@ -22,7 +22,7 @@ from numba import get_num_threads, get_thread_id, njit, prange
 
 from discover_sharing import TABLES, swap
 from input_bits import LENGTH, curves, encode
-from scaling import follow, forward, liveness, readers
+from scaling import follow, forward, gate, liveness, readers
 from shared_scaling import softmax
 
 
@@ -76,6 +76,134 @@ def quadrants(V, rows, other, q):
     return out
 
 
+@njit(parallel=True, cache=True, fastmath=True)
+def effects_votes(copies, d, at, A, B, T, V, live, start, who, votes, prob, y, scale, D, moved, queue, shift, q, z):
+    """effects, and z[i, j, e]: how the votes for class j change if copy i flips in example e"""
+    J, E, m = len(prob), V.shape[1], 2 * votes
+    G = np.exp(np.arange(-m, m + 1).astype(np.float32) * scale) - 1
+    for i in prange(len(copies)):
+        r, v = q[i], V[copies[i]]
+        r[:] = 0
+        z[i] = 0
+        if not live[copies[i]]:
+            continue
+        n, touched = get_thread_id(), np.zeros(J, np.bool_)
+        follow(d, at, A, B, T, V, start, who, copies[i], votes, D[n], moved[n], queue[n], shift[n], touched)
+        gold = np.zeros(E, np.float32)
+        for j in range(J):
+            if touched[j]:
+                for e in range(E):
+                    c = shift[n, j, e]
+                    z[i, j, e] = c
+                    r[e] += prob[j, e] * G[c + m]
+                    if y[e] == j:
+                        gold[e] = scale * np.float32(c)
+        for e in range(E):
+            r[e] = np.log1p(r[e]) - gold[e]
+            if not v[e]:
+                r[e] = -r[e]
+
+
+@njit(cache=True, fastmath=True)
+def changes(V, a, b, table, copies, C):
+    """C[p, e]: whether copy p changes in example e if the gate reads a and b with this table. Returns how many do"""
+    n = 0
+    for p in range(len(copies)):
+        x, y, v, c = V[a[p]], V[b[p]], V[copies[p]], C[p]
+        t0, t1, t2, t3 = np.uint8(table & 1), np.uint8(table >> 1 & 1), np.uint8(table >> 2 & 1), np.uint8(table >> 3 & 1)
+        c1, c2, c3 = t0 ^ t1, t0 ^ t2, t0 ^ t1 ^ t2 ^ t3
+        for e in range(len(v)):
+            c[e] = t0 ^ (c1 & x[e]) ^ (c2 & y[e]) ^ (c3 & x[e] & y[e]) ^ v[e]
+            n += c[e]
+    return n
+
+
+@njit(cache=True, fastmath=True)
+def joint(d, at, A, B, T, V, live, start, who, copies, C, votes, D, moved, queue, shift):
+    """Changes all copies of a gate at once, where C says so, and follows them: shift is the real change of the votes"""
+    E, last, fill = V.shape[1], at[-2], np.zeros(len(at), np.int64)
+    layer = np.searchsorted(at, copies[0], side='right') - 1
+    shift[:] = 0
+    for p in range(len(copies)):
+        if live[copies[p]]:
+            k, some = copies[p], np.uint8(0)
+            for e in range(E):
+                D[k, e] = C[p, e]
+                some |= C[p, e]
+            moved[k] = 1 if some else 2
+            queue[at[layer] + fill[layer]] = k
+            fill[layer] += 1
+    for l in range(layer, len(at) - 1):
+        for i in range(fill[l]):
+            k = queue[at[l] + i]
+            if l > layer:
+                t = T[k - d]
+                a, b, x, y, out = V[A[k - d]], V[B[k - d]], D[A[k - d]], D[B[k - d]], D[k]
+                mx, my = np.uint8(moved[A[k - d]] == 1), np.uint8(moved[B[k - d]] == 1)
+                c1, c2, c3 = np.uint8((t ^ (t >> 1)) & 1), np.uint8((t ^ (t >> 2)) & 1), np.uint8((t ^ (t >> 1) ^ (t >> 2) ^ (t >> 3)) & 1)
+                some = np.uint8(0)
+                for e in range(E):
+                    u, w = x[e] & mx, y[e] & my
+                    out[e] = (c1 & u) ^ (c2 & w) ^ (c3 & ((u & b[e]) ^ (a[e] & w) ^ (u & w)))
+                    some |= out[e]
+                moved[k] = 1 if some else 2
+            if moved[k] == 1:
+                for r in who[start[k]:start[k + 1]]:
+                    if moved[r] == 0:
+                        moved[r] = 3
+                        m = np.searchsorted(at, r, side='right') - 1
+                        queue[at[m] + fill[m]] = r
+                        fill[m] += 1
+                if k >= last:
+                    j, v, x = (k - last) // votes, V[k], D[k]
+                    for e in range(E):
+                        shift[j, e] += np.int16(x[e]) * (2 - 4 * np.int16(v[e]))
+    for l in range(layer, len(at) - 1):
+        for i in range(fill[l]):
+            moved[queue[at[l] + i]] = 0
+
+
+@njit(cache=True, fastmath=True)
+def add_votes(C, z, shift):
+    """The change of the votes if the effects of the copies just add up. Costs no walk through the circuit"""
+    shift[:] = 0
+    for p in range(len(C)):
+        for j in range(len(shift)):
+            for e in range(C.shape[1]):
+                shift[j, e] += z[p, j, e] * np.int16(C[p, e])
+
+
+@njit(cache=True, fastmath=True)
+def shifted(S, shift, y, scale):
+    """Cross entropy for the votes S + shift"""
+    J, E = S.shape
+    top, total = np.empty(E, np.float32), np.zeros(E, np.float32)
+    top[:] = -1e9
+    for j in range(J):
+        for e in range(E):
+            top[e] = max(top[e], np.float32(S[j, e] + shift[j, e]))
+    for j in range(J):
+        for e in range(E):
+            total[e] += np.exp((np.float32(S[j, e] + shift[j, e]) - top[e]) * scale)
+    loss = 0.
+    for e in range(E):
+        loss += np.float64(np.log(total[e]) - (np.float32(S[y[e], e] + shift[y[e], e]) - top[e]) * scale)
+    return loss
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def forward_from(first, d, at, A, B, T, V, votes, S):
+    """forward for layer `first` and above, if only those changed"""
+    for l in range(first, len(at) - 1):
+        for k in prange(at[l], at[l + 1]):
+            gate(T[k - d], V[A[k - d]], V[B[k - d]], V[k])
+    for j in prange(len(S)):
+        S[j] = 0
+        for k in range(at[-2] + j * votes, at[-2] + (j + 1) * votes):
+            for e in range(V.shape[1]):
+                S[j, e] += 2 * np.int16(V[k, e]) - 1
+
+
 class Stack:
     def __init__(self, channels, places, layers, votes, J, rng):
         layers = [*layers, (votes * J, 1, 1)]
@@ -126,7 +254,99 @@ class Stack:
         return S.astype(np.int64)
 
 
-def learn(m, X, y, steps, pick=8, wires=128, inputs=.3, sharp0=.03, sharp=1., heat=0., single=False, watch=None):
+def progress(steps, seconds=0):
+    """Step numbers with the finished share of the run; with `seconds`, as many steps as fit in that processor time"""
+    if not seconds:
+        yield from ((step, step / steps) for step in range(steps))
+        return
+    start, step = time.process_time(), 0
+    while (f := (time.process_time() - start) / seconds) < 1:
+        yield step, f
+        step += 1
+
+
+def options(way, tries, est, num):
+    """
+    Changes (candidate wire, table) in the order in which they are tried. est (wires, 16): estimated gains,
+    num(): how many cases change that matter, more than now. It costs as much as est, so it is only asked for if the first fails.
+    first, best, votes: the best table of each of the `tries` best wires
+    small: the best estimate, then the best with at most half as many changed cases, a quarter, ...
+    """
+    if way != 'small':
+        t = est.argmax(1)
+        order = np.argsort(-est[np.arange(len(est)), t])[:tries]
+        yield from ((i, t[i]) for i in order if est[i, t[i]] > 1e-3)
+        return
+    e = est
+    for k in range(tries):
+        w = np.unravel_index(e.argmax(), e.shape)
+        if e[w] <= 1e-3:
+            return
+        yield w
+        many = num() if k == 0 else many
+        e = np.where(many <= max(many[w], 1) / 2, est, 0)
+
+
+def one_by_one(m, gates, way, tries, wires, inputs, state, y, scale, prob, loss, D, moved, queue, shift):
+    """
+    One gate after the other, each with a fresh estimate. A change is tested by following all copies at once.
+    first, small: take the first option that helps. best: test all, take the best. votes: rank the options by adding
+    up the votes that every copy changes (exact if copies never meet in a gate), then as `first` with the best 3.
+    """
+    A, B, T, V, S, live = state
+    d, at, E, kept = m.d, m.at, V.shape[1], 0
+    start, who = readers(d, A, B, T, live, len(V))
+    sh, z = np.zeros((m.J, E), np.int16), None
+    for g in gates:
+        l, c = m.layer[g], m.copies(g)
+        if not live[c].any():
+            continue
+        q, C = np.zeros((len(c), E), np.float32), np.zeros((len(c), E), np.uint8)
+        if way == 'votes':
+            z = np.zeros((len(c), m.J, E), np.int16)
+            effects_votes(c, d, at, A, B, T, V, live, start, who, m.votes, prob, y, scale, D, moved, queue, shift, q, z)
+        else:
+            effects(c, d, at, A, B, T, V, live, m.votes, prob, y, scale, D, moved, queue, shift, q)
+        side = m.rng.integers(2)
+        cand = np.concatenate([m.src[g, side][None], m.draw(l, wires, inputs)])
+        rows, other, told = m.rows(l, cand), m.rows(l, m.src[g, 1 - side][None])[0], m.T[g] if side == 0 else swap(m.T[g])
+        est = quadrants(V, rows, other, q) @ TABLES
+        est -= est[0, told]
+
+        def num():
+            n = quadrants(V, rows, other, (1 - 2 * V[c].astype(np.float32)) * (q != 0)) @ TABLES
+            return n - n[0, told]
+        some = options(way, tries, est, num)
+        if way == 'votes':
+            some, score = list(some), []
+            for i, t in some:
+                changes(V, rows[i], other, t, c, C)
+                add_votes(C, z, sh)
+                score.append(shifted(S, sh, y, scale))
+            some = [some[i] for i in np.argsort(score)[:3] if score[i] <= loss + 1e-3]
+        take, limit = None, loss + 1e-3
+        for i, t in some:
+            changes(V, rows[i], other, t, c, C)
+            joint(d, at, A, B, T, V, live, start, who, c, C, m.votes, D[0], moved[0], queue[0], sh)
+            now = shifted(S, sh, y, scale)
+            if now <= limit:
+                take, limit = (i, t), now
+                if way != 'best':
+                    break
+        if take:
+            m.src[g, side], m.T[g] = cand[take[0]], take[1] if side == 0 else swap(take[1])
+            A, B, T = m.unroll()
+            forward_from(l, d, at, A, B, T, V, m.votes, S)
+            loss = softmax(S.astype(np.int64), y, scale, prob)
+            assert abs(loss - limit) < 1e-4 * loss + .1, (loss, limit)
+            liveness(d, at, A, B, T, live)
+            start, who = readers(d, A, B, T, live, len(V))
+            kept += 1
+    return kept
+
+
+def learn(m, X, y, steps, pick=8, wires=128, inputs=.3, sharp0=.03, sharp=1., heat=0., single=False, watch=None, way=None, tries=8, seconds=0):
+    """way: how a change is chosen and tested, see `options` (None: the best estimate, tested together with those of other gates)"""
     rng, d, at, E, n = m.rng, m.d, m.at, X.shape[1], get_num_threads()
     V, S, live = np.zeros((at[-1], E), np.uint8), np.zeros((m.J, E), np.int16), np.zeros(at[-1], bool)
     V[:d] = X.transpose(0, 2, 1).reshape(d, E)
@@ -135,8 +355,7 @@ def learn(m, X, y, steps, pick=8, wires=128, inputs=.3, sharp0=.03, sharp=1., he
     for g, l in enumerate(m.layer):
         m.src[g] = m.draw(l, 2, inputs)
     owner, m.kept = np.repeat(np.arange(len(m.T)), np.array(m.P)[m.layer]), []
-    for step in range(steps):
-        f = step / steps
+    for step, f in progress(steps, seconds):
         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / m.votes ** .5)
         h = heat * 2 * scale * max(0., 1 - f / .8)
         A, B, T = m.unroll()
@@ -148,6 +367,11 @@ def learn(m, X, y, steps, pick=8, wires=128, inputs=.3, sharp0=.03, sharp=1., he
         A, B, T = m.unroll()
         forward(d, at, A, B, T, V, m.votes, S)
         before = softmax(S.astype(np.int64), y, scale, prob)
+        if way:
+            m.kept.append(one_by_one(m, rng.choice(np.flatnonzero(used), min(pick, used.sum()), replace=False), way, tries, wires, inputs, (A, B, T, V, S, live), y, scale, prob, before, D, moved, queue, shift))
+            if watch:
+                watch(step, before)
+            continue
         plans = []
         for g in rng.choice(np.flatnonzero(used), min(pick, used.sum()), replace=False):
             l, q = m.layer[g], np.zeros((m.P[m.layer[g]], E), np.float32)
@@ -262,7 +486,21 @@ def check():
                     total += q[p][(table >> (a + 2 * b.astype(int)) & 1) == 1].sum()
                 assert abs((Q[i] @ TABLES)[table] - total) < 1e-3
     print(f'effects of single copies ({tried} that matter) and the scores of new wires are right')
+    tried = 0
+    for g in range(len(m.T)):  # all copies at once: the walk gives the votes of the changed circuit
+        l, c = m.layer[g], m.copies(g)
+        wire, table, C, sh = m.draw(l, 1, .3), int(rng.integers(16)), np.zeros((m.P[l], E), np.uint8), np.zeros((3, E), np.int16)
+        changes(V, m.rows(l, wire)[0], m.rows(l, m.src[g, 1][None])[0], table, c, C)
+        start, who = readers(m.d, A, B, T, live, N)
+        joint(m.d, m.at, A, B, T, V, live, start, who, c, C, m.votes, np.zeros((N, E), np.uint8), np.zeros(N, np.uint8), np.zeros(N, np.int64), sh)
+        old, m.src[g, 0], m.T[g] = (m.src[g].copy(), m.T[g]), wire[0], table
+        assert (m.run(X) - S == sh).all()
+        assert abs(shifted(S, sh, y, scale) - sum(loss(z, e) for e, z in enumerate((S + sh).T))) < 1e-2
+        (m.src[g], m.T[g]), tried = old, tried + (sh != 0).any()
+    print(f'changes of all copies at once ({tried} that matter) are right')
     seen = []
+    for way in ('first', 'best', 'votes', 'small'):
+        learn(m, X, y, 20, 3, 20, way=way)
     learn(m, X, y, 150, 3, 20, watch=lambda s, loss: seen.append(loss))
     print(f'learning: {100 * (m.run(X).argmax(0) != y).mean():.0f}% wrong on 40 random examples')
 
@@ -282,6 +520,9 @@ if __name__ == '__main__':
     p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start')
     p.add_argument('--sharp', type=float, default=1., help='and from 80%% of the steps on. Equal to --sharp0: no schedule')
     p.add_argument('--single', action='store_true', help='if the changes of a step fail together, try them one after the other')
+    p.add_argument('--way', choices=['first', 'best', 'votes', 'small'], help='choose and test changes gate by gate, see one_by_one. Default: as before')
+    p.add_argument('--seconds', type=float, default=0, help='run for this much processor time instead of --steps')
+    p.add_argument('--tries', type=int, default=8, help='options per gate with --way')
     p.add_argument('--heat', type=float, default=0.)
     p.add_argument('--seeds', type=int, nargs='*', default=[1])
     a = p.parse_args()
@@ -292,7 +533,7 @@ if __name__ == '__main__':
         for seed in a.seeds:
             start = time.perf_counter()
             m = Stack(len(X), LENGTH, [tuple(int(v) for v in l.split(':')) for l in a.layers], a.votes, 10, np.random.default_rng(seed))
-            used = learn(m, X, y, a.steps, a.pick, a.wires, a.inputs, a.sharp0, a.sharp, a.heat, a.single)
+            used = learn(m, X, y, a.steps, a.pick, a.wires, a.inputs, a.sharp0, a.sharp, a.heat, a.single, None, a.way, a.tries, a.seconds)
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((X, y), (Xt, yt)))
             each = [int(used[m.layer == l].sum()) for l in range(1, m.L + 1)]
-            print(f'positions {m.P[1:]} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared gates {sum(each)} of {len(used)}, per layer {each} | steps without a change {' '.join(f'{100 * np.mean(np.array(k) == 0):.0f}' for k in np.array_split(m.kept, 5))}% | {time.perf_counter() - start:.0f} s', flush=True)
+            print(f'positions {m.P[1:]} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared gates {sum(each)} of {len(used)}, per layer {each} | steps without a change {' '.join(f'{100 * np.mean(np.array(k) == 0):.0f}' for k in np.array_split(m.kept, 5))}%{f' | {len(m.kept)} steps' if a.seconds else ''} | {time.perf_counter() - start:.0f} s', flush=True)
