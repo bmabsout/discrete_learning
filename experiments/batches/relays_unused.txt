@@ -1,0 +1,14 @@
+# Registered: relays_turn_95_96. Learned translation with the two-setting language on unused data 95 and 96
+relays.py learn --curves mirrored --language turn --branch 400 --data 95 --seed 1
+relays.py learn --curves mirrored --language turn --branch 400 --data 95 --seed 2
+relays.py learn --curves aba --language turn --branch 400 --data 95 --seed 1
+relays.py learn --curves aba --language turn --branch 400 --data 95 --seed 2
+relays.py learn --curves mirrored --language turn --branch 400 --data 96 --seed 1
+relays.py learn --curves mirrored --language turn --branch 400 --data 96 --seed 2
+relays.py learn --curves aba --language turn --branch 400 --data 96 --seed 1
+relays.py learn --curves aba --language turn --branch 400 --data 96 --seed 2
+# Baselines on the same data, no relays
+relays.py learn --curves mirrored --language none --branch 400 --data 95 --seed 1
+relays.py learn --curves aba --language none --branch 400 --data 95 --seed 1
+relays.py learn --curves mirrored --language none --branch 400 --data 96 --seed 1
+relays.py learn --curves aba --language none --branch 400 --data 96 --seed 1
