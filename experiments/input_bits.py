@@ -60,12 +60,12 @@ def curves(examples, seed):
     return data['x'].astype(np.float32), data['y'], data['x_test'].astype(np.float32), data['y_test']
 
 
-def load(a):
-    """Training curves, classes, and the curves and classes to measure on: the test curves, or with --held others from the training part"""
+def load(a, world=lambda z: z):
+    """Training curves, classes, and the curves and classes to measure on: the test curves, or with --held others from the training part. world: a change of all curves"""
     x, y, xt, yt = curves(max(a.examples, a.pool) + a.held, a.data)
     if a.held:
         xt, yt = x[-a.held:], y[-a.held:]
-    x, y = x[:a.examples], y[:a.examples]
+    x, y, xt = world(x[:a.examples]), y[:a.examples], world(xt)
     if a.round:
         lo, hi = np.quantile(x, [.001, .999])
         x, xt = (np.clip(np.floor((z - lo) / (hi - lo) * 2 ** a.round), 0, 2 ** a.round - 1).astype(np.float32) for z in (x, xt))
