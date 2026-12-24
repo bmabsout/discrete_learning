@@ -1,0 +1,1 @@
+Change(genesis='6bd675ff3480cda3896b9eb60b488bc667dc4bfae3e252155bb6a8d520b95378', deps=('db46c03afe25ac9af5d05729d8f3a08b8e764e9706d10b7e93a0e61406903c6a',), event=Settled(name='price_range', at=datetime(2026, 12, 24, 5, 27, 20, 294269), actor='assistant', phase='held', concerns=()))
