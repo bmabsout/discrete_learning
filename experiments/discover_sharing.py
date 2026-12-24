@@ -132,9 +132,10 @@ def judged(m, q, half, g, side, W, O, cand, at_work, held=False):
     return g, side, P, wire, table, at_work, np.where((common >= mine) | ~m.may[at_work, g], 0, -1), own
 
 
-def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1., ramp=False, together=False, release=None, pull=None, judge=False, held=0., inputs=None, watch=None):
+def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1., ramp=False, together=False, release=None, pull=None, judge=False, held=0., inputs=None, watch=None, span=(0., 1.)):
     """
     ramp: the price grows in step with how sharply votes count, so that loss and price keep the same unit.
+    span: the part of the whole schedule that these steps cover, so that a run can be made of several calls.
     release: a control, after this share of the steps every position is on its own, at no price. Before that
     gates split off at the price, or not at all if it is 0.
     pull: the price only counts after this share of the steps. With an earlier release: all positions start
@@ -164,7 +165,7 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
         from_gates = (rng.random(size) >= inputs) & (np.asarray(below) > d)
         return np.where(from_gates, rng.integers(d, np.maximum(below, d + 1), size), rng.integers(0, d, size))
     for step in range(steps):
-        f = step / steps
+        f = span[0] + (span[1] - span[0]) * step / steps
         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / (c.votes * P) ** .5)
         if release is not None:
             m.may[:] = f >= release or (full > 0 and pull is None)
@@ -306,6 +307,34 @@ def check():
     print('200 steps: followers always equal the pattern, signals equal a separate evaluation, gains are right')
 
 
+def prepare(a):
+    """The curves as the options say: bits of each window (bits, examples, positions) and classes, to learn and to test"""
+    X, Y, Xt, Yt = mnist1d(a.examples, 8, a.data)
+    y, yt = Y.argmax(0), Yt.argmax(0)
+    if a.shuffled or a.half_shuffled:
+        r = np.random.default_rng(0)
+        order = r.permutation(40) if a.shuffled else np.concatenate([np.arange(20), 20 + r.permutation(20)])
+        X, Xt = (x.reshape(8, 40, -1)[:, order].reshape(320, -1) for x in (X, Xt))
+    if a.half_mirrored:
+        for x in (X, Xt):
+            x = x.reshape(8, 40, -1)
+            x[:, 20:] = 1 - x[::-1, 20:]
+    if a.flip:
+        noise = np.random.default_rng(1)
+        X, Xt = (x ^ (noise.random(x.shape) < a.flip).astype(np.uint8) for x in (X, Xt))
+    (W, P), (Wt, _) = windows(X, 8, a.window, a.stride), windows(Xt, 8, a.window, a.stride)
+    if a.encoding:
+        from input_bits import curves, encode, window_bits
+        x, _, xt, _ = curves(a.examples, a.data)
+        if a.shuffled or a.half_shuffled:
+            x, xt = x[:, order], xt[:, order]
+        if a.half_mirrored:
+            x[:, 20:], xt[:, 20:] = -x[:, 20:], -xt[:, 20:]
+        (W, P), (Wt, _) = (window_bits(b, a.window, a.stride) for b in encode(a.encoding, x, (x, xt)))
+    W, Wt = W.reshape(len(W), -1, P), Wt.reshape(len(Wt), -1, P)
+    return W, y, Wt, yt
+
+
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('mode', choices=['check', 'learn'])
@@ -340,29 +369,8 @@ if __name__ == '__main__':
     if a.mode == 'check':
         check()
     else:
-        X, Y, Xt, Yt = mnist1d(a.examples, 8, a.data)
-        y, yt = Y.argmax(0), Yt.argmax(0)
-        if a.shuffled or a.half_shuffled:
-            r = np.random.default_rng(0)
-            order = r.permutation(40) if a.shuffled else np.concatenate([np.arange(20), 20 + r.permutation(20)])
-            X, Xt = (x.reshape(8, 40, -1)[:, order].reshape(320, -1) for x in (X, Xt))
-        if a.half_mirrored:
-            for x in (X, Xt):
-                x = x.reshape(8, 40, -1)
-                x[:, 20:] = 1 - x[::-1, 20:]
-        if a.flip:
-            noise = np.random.default_rng(1)
-            X, Xt = (x ^ (noise.random(x.shape) < a.flip).astype(np.uint8) for x in (X, Xt))
-        (W, P), (Wt, _) = windows(X, 8, a.window, a.stride), windows(Xt, 8, a.window, a.stride)
-        if a.encoding:
-            from input_bits import curves, encode, window_bits
-            x, _, xt, _ = curves(a.examples, a.data)
-            if a.shuffled or a.half_shuffled:
-                x, xt = x[:, order], xt[:, order]
-            if a.half_mirrored:
-                x[:, 20:], xt[:, 20:] = -x[:, 20:], -xt[:, 20:]
-            (W, P), (Wt, _) = (window_bits(b, a.window, a.stride) for b in encode(a.encoding, x, (x, xt)))
-        W, Wt = W.reshape(len(W), -1, P), Wt.reshape(len(Wt), -1, P)
+        W, y, Wt, yt = prepare(a)
+        P = W.shape[2]
         k = len(y) - int(a.keep * len(y))  # the examples after k take no part in learning
         W, y, Wv, yv = np.ascontiguousarray(W[:, :k]), y[:k], np.ascontiguousarray(W[:, k:]), y[k:]
         for seed in a.seeds:

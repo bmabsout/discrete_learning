@@ -1,0 +1,13 @@
+# Pooling with better input bits, tuning data (seed 7); compare with good_bits_*.txt.
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 2048 --pick 8 --steps 5000 --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --how pool --apart 0.3 --half-mirrored --seeds 1
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 2048 --pick 8 --steps 5000 --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --how pool --apart 0.3 --starts 3 --half-mirrored --seeds 1
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 2048 --pick 8 --steps 5000 --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --how pool --apart 0.3 --seeds 1
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 2048 --pick 8 --steps 5000 --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --how pool --apart 0.3 --starts 3 --seeds 1
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 2048 --pick 8 --steps 5000 --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --how pool --apart 0.3 --shuffled --seeds 1
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 2048 --pick 8 --steps 5000 --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --how pool --apart 0.3 --starts 3 --shuffled --seeds 1
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 2048 --pick 8 --steps 5000 --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --how pool --apart 0.3 --half-mirrored --seeds 2
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 2048 --pick 8 --steps 5000 --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --how pool --apart 0.3 --starts 3 --half-mirrored --seeds 2
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 2048 --pick 8 --steps 5000 --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --how pool --apart 0.3 --seeds 2
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 2048 --pick 8 --steps 5000 --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --how pool --apart 0.3 --starts 3 --seeds 2
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 2048 --pick 8 --steps 5000 --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --how pool --apart 0.3 --shuffled --seeds 2
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 2048 --pick 8 --steps 5000 --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --how pool --apart 0.3 --starts 3 --shuffled --seeds 2

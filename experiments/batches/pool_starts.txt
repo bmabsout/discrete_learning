@@ -1,0 +1,19 @@
+# Is it the time apart that helps pooling, or choosing among parts? Fresh data (seed 63).
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --how pool --apart 0.3 --half-mirrored --seeds 1
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --how pool --apart 0.3 --starts 3 --half-mirrored --seeds 1
+discover_sharing.py learn --free-pattern --together --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --half-mirrored --seeds 1
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --how pool --apart 0.3 --seeds 1
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --how pool --apart 0.3 --starts 3 --seeds 1
+discover_sharing.py learn --free-pattern --together --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --seeds 1
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --how pool --apart 0.3 --half-mirrored --seeds 2
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --how pool --apart 0.3 --starts 3 --half-mirrored --seeds 2
+discover_sharing.py learn --free-pattern --together --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --half-mirrored --seeds 2
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --how pool --apart 0.3 --seeds 2
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --how pool --apart 0.3 --starts 3 --seeds 2
+discover_sharing.py learn --free-pattern --together --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --seeds 2
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --how pool --apart 0.3 --half-mirrored --seeds 3
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --how pool --apart 0.3 --starts 3 --half-mirrored --seeds 3
+discover_sharing.py learn --free-pattern --together --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --half-mirrored --seeds 3
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --how pool --apart 0.3 --seeds 3
+merge_sharing.py learn --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --how pool --apart 0.3 --starts 3 --seeds 3
+discover_sharing.py learn --free-pattern --together --examples 4000 --price 0.3 --gates 512 --pick 4 --steps 3000 --data 63 --seeds 3
