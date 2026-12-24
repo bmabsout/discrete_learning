@@ -1,0 +1,19 @@
+# One circuit that reads its position against zones, full length, same tasks and seeds as batches/known_full.txt (its zones and learned are the comparison), then the price of a version: .1 against .3
+known_structure.py learn --steps 5000 --task aba --method place --seed 1
+known_structure.py learn --steps 5000 --task three --method place --seed 1
+known_structure.py learn --steps 5000 --task border --method place --seed 1
+known_structure.py learn --steps 5000 --task detail --method place --seed 1
+known_structure.py learn --steps 5000 --task one --method place --seed 1
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --seed 1
+known_structure.py learn --steps 5000 --task aba --method learned --price .1 --seed 1
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --seed 1
+known_structure.py learn --steps 5000 --task three --method learned --price .1 --seed 1
+known_structure.py learn --steps 5000 --task aba --method place --seed 2
+known_structure.py learn --steps 5000 --task three --method place --seed 2
+known_structure.py learn --steps 5000 --task border --method place --seed 2
+known_structure.py learn --steps 5000 --task detail --method place --seed 2
+known_structure.py learn --steps 5000 --task one --method place --seed 2
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --seed 2
+known_structure.py learn --steps 5000 --task aba --method learned --price .1 --seed 2
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --seed 2
+known_structure.py learn --steps 5000 --task three --method learned --price .1 --seed 2

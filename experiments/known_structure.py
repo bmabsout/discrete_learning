@@ -14,7 +14,7 @@ need a second version, and the error that is reachable (that of one circuit on t
   detail    A, then only the slopes over neighbours (one of seven filters) turned upside down
 
 METHODS. learned, late, free, fixed, types: discover_sharing.py with other options. zones: new, see learn_zones.
-told: as zones, with the true regions given.
+told: as zones, with the true regions given. place: one circuit for all positions, which can read where it is.
 
   python known_structure.py check
   python known_structure.py rules                        how much does a rule change?
@@ -327,7 +327,7 @@ def changed_bits(rules):
 def needed(m, live, region, rules):
     """Extra versions of the gates at work if the most common circuit were kept and only wires renamed: the true structure"""
     c, table = m.c, changed_bits(rules)
-    reads = np.concatenate([table, np.repeat(np.arange(c.d, c.at[-1])[None] * 2, len(rules), 0)], 1)
+    reads = np.concatenate([table, np.repeat(np.arange(table.shape[1], c.at[-1])[None] * 2, len(rules), 0)], 1)
     row = int(np.argmax(live[:, c.d:].sum(1)))
     count = np.zeros(c.K, int)
     for g in np.flatnonzero(live[row, c.d:]):
@@ -369,6 +369,9 @@ def run(a):
     W, y, Wt, yt = bits(a.examples, a.data)
     region, rules = regions(a.task, a.seed)
     W, Wt = np.ascontiguousarray(apply(W, region, rules)), np.ascontiguousarray(apply(Wt, region, rules))
+    if a.method == 'place':  # bit t: the window is at position t + 1 or later
+        after = (np.arange(P) > np.arange(P - 1)[:, None]).astype(np.uint8)
+        W, Wt = (np.concatenate([w, np.broadcast_to(after[:, None], (P - 1, w.shape[1], P))]) for w in (W, Wt))
     rng, start, log = np.random.default_rng(a.seed), time.perf_counter(), []
     if a.method in ('zones', 'told'):
         m = Zones(len(W), 10, a.gates // 4, 4, rng, a.zones if a.method == 'zones' else len(rules))
@@ -376,7 +379,7 @@ def run(a):
     else:
         m = ds.Shared(len(W), 10, a.gates // 4, 4, P, rng, 2 if a.method == 'types' else 0)
         m.free, m.types = True, a.method == 'types'
-        if a.method == 'fixed':
+        if a.method in ('fixed', 'place'):
             m.may[:] = False
         price = 0. if a.method in ('late', 'free') else a.price
         live = ds.learn(m, W, y, rng, a.steps, a.pick, price=price, sharp0=a.sharp0, sharp=a.sharp, together=a.method != 'free', release=.75 if a.method == 'late' else None, inputs=.5, single=True)
@@ -458,7 +461,7 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('mode', choices=['check', 'rules', 'learn'])
     p.add_argument('--task', default='border', choices=['one', 'border', 'three', 'aba', 'detail'])
-    p.add_argument('--method', default='zones', choices=['learned', 'late', 'free', 'fixed', 'types', 'zones', 'told'])
+    p.add_argument('--method', default='zones', choices=['learned', 'late', 'free', 'fixed', 'types', 'zones', 'told', 'place'])
     p.add_argument('--data', type=int, default=7)
     p.add_argument('--examples', type=int, default=4000)
     p.add_argument('--gates', type=int, default=1024)
