@@ -314,6 +314,7 @@ if __name__ == '__main__':
     p.add_argument('--pull', type=float, help='the price only counts after this share of the steps')
     p.add_argument('--judge', action='store_true', help='a gate splits off if that helps on examples it was not chosen on; use with --price 0')
     p.add_argument('--held', type=float, default=0., help='as --judge, but on this share of the examples, kept out for good')
+    p.add_argument('--keep', type=float, default=0., help='share of the examples that take no part in learning, to choose between runs')
     p.add_argument('--ramp', action='store_true', help='raise the price in step with the sharpness of the votes')
     p.add_argument('--release', type=float, help='control: share of the steps after which every position is on its own')
     p.add_argument('--chance', type=float, help='control: gates may split off only at this share of the places, chosen at random')
@@ -345,6 +346,8 @@ if __name__ == '__main__':
             X, Xt = (x ^ (noise.random(x.shape) < a.flip).astype(np.uint8) for x in (X, Xt))
         (W, P), (Wt, _) = windows(X, 8, a.window, a.stride), windows(Xt, 8, a.window, a.stride)
         W, Wt = W.reshape(len(W), -1, P), Wt.reshape(len(Wt), -1, P)
+        k = len(y) - int(a.keep * len(y))  # the examples after k take no part in learning
+        W, y, Wv, yv = np.ascontiguousarray(W[:, :k]), y[:k], np.ascontiguousarray(W[:, k:]), y[k:]
         for seed in a.seeds:
             rng, start, track = np.random.default_rng(seed), time.perf_counter(), []
             m = Shared(len(W), 10, a.gates // a.depth, a.depth, P, rng, a.groups)
@@ -353,7 +356,8 @@ if __name__ == '__main__':
                 m.may[:] = np.random.default_rng(1000 + seed).random(m.may.shape) < a.chance
             live = learn(m, W, y, rng, a.steps, a.pick, price=a.price, ramp=a.ramp, together=a.together, release=a.release, pull=a.pull, judge=a.judge or a.held > 0, held=a.held, watch=lambda s, live: track.append(shared_part(m, live)) if s % max(1, a.steps // 8) == 0 else None)
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((W, y), (Wt, yt)))
+            kept = 100 * float((m.run(Wv).argmax(0) != yv).mean()) if a.keep else 0
             loss = softmax(m.run(W), y, np.float32(1 / (m.c.votes * P) ** .5), np.zeros((10, len(y)), np.float32))
             each = [100 * float((live[p, m.c.d:] & (m.who[p] == 0)).sum() / live[p, m.c.d:].sum()) for p in range(P)]
             group = [100 * float((live[p, m.c.d:] & (m.who[p] > 0)).sum() / live[p, m.c.d:].sum()) for p in range(P)]
-            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "half shuffled" if a.half_shuffled else "in order"}{f", {100 * a.flip:g}% of bits flipped" if a.flip else ""} | price {a.price:g}{' ramp' if a.ramp else ''}{', pattern free' if a.free_pattern else ''}{', starts together' if a.together else ''}{', types' if a.types else ''}{f', all released at {a.release:g}' if a.release is not None else ''}{f', price from {a.pull:g}' if a.pull is not None else ''}{f', judged on {a.held:g} held out' if a.held else ', judged on other examples' if a.judge else ''}{f', splits at a random {a.chance:g}' if a.chance is not None else ''} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}; per position {" ".join(f"{t:.0f}" for t in each)}{"; in an extra pattern " + " ".join(f"{t:.0f}" for t in group) if a.groups else ""}; same version within ends {agreement(m, live)[0]:.0f}, across {agreement(m, live)[1]:.0f}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f}, objective {a.price * m.description(live) + loss:.0f} | {time.perf_counter() - start:.0f} s', flush=True)
+            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "half shuffled" if a.half_shuffled else "in order"}{f", {100 * a.flip:g}% of bits flipped" if a.flip else ""} | price {a.price:g}{' ramp' if a.ramp else ''}{', pattern free' if a.free_pattern else ''}{', starts together' if a.together else ''}{', types' if a.types else ''}{f', all released at {a.release:g}' if a.release is not None else ''}{f', price from {a.pull:g}' if a.pull is not None else ''}{f', judged on {a.held:g} held out' if a.held else ', judged on other examples' if a.judge else ''}{f', splits at a random {a.chance:g}' if a.chance is not None else ''} | seed {seed} | wrong: train {train:5.1f}%{f' kept out {kept:5.1f}%' if a.keep else ''} test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}; per position {" ".join(f"{t:.0f}" for t in each)}{"; in an extra pattern " + " ".join(f"{t:.0f}" for t in group) if a.groups else ""}; same version within ends {agreement(m, live)[0]:.0f}, across {agreement(m, live)[1]:.0f}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f}, objective {a.price * m.description(live) + loss:.0f} | {time.perf_counter() - start:.0f} s', flush=True)
