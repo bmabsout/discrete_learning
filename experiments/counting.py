@@ -465,10 +465,97 @@ class Counting(Stack):
         return np.concatenate(out, 1).astype(np.int64)
 
 
-def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, sharp=1., single=False, watch=None, free=None):
+@njit(parallel=True, cache=True)
+def renew(d, at, W, N, t, V, U, votes, S, new):
+    """After changes of the gates that are marked in `new`: only they and what depends on them is computed again"""
+    for l in range(1, len(at) - 1):
+        last = l == len(at) - 2
+        size = votes if last else 64
+        for part in prange((at[l + 1] - at[l] + size - 1) // size):
+            for g in range(at[l] + part * size, min(at[l + 1], at[l] + (part + 1) * size)):
+                some = new[g]
+                for i in range(W.shape[1]):
+                    some |= new[W[g - d, i]]
+                if not some:
+                    continue
+                u, v, most, differ = U[g - d], V[g], t[g - d], np.uint8(0)
+                u[:] = 0
+                for i in range(W.shape[1]):
+                    x, n = V[W[g - d, i]], np.uint8(N[g - d, i])
+                    for e in range(len(u)):
+                        u[e] = np.int8(u[e] + np.int8(x[e] ^ n))
+                if last:
+                    s = S[part]
+                    for e in range(len(u)):
+                        s[e] += 2 * (np.int16(u[e] >= most) - np.int16(v[e]))
+                for e in range(len(u)):
+                    o = np.uint8(u[e] >= most)
+                    differ |= o ^ v[e]
+                    v[e] = o
+                new[g] = differ != 0
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def losses(S, y, scale, out):
+    """The cross entropy of every example"""
+    for part in prange((len(y) + 255) // 256):
+        a, b = part * 256, min(len(y), (part + 1) * 256)
+        top, total = np.zeros(b - a, np.float32), np.zeros(b - a, np.float32)
+        for j in range(len(S)):
+            for e in range(b - a):
+                top[e] = max(top[e], S[j, a + e]) if j else S[j, a + e]
+        for j in range(len(S)):
+            for e in range(b - a):
+                total[e] += np.exp((S[j, a + e] - top[e]) * scale)
+        for e in range(b - a):
+            out[a + e] = np.log(total[e]) - (S[y[a + e], a + e] - top[e]) * scale
+
+
+class Judge:
+    """The circuit on the examples that decide about changes. After a change only what depends on it is computed again"""
+    def __init__(self, m, X, y, E, free):
+        self.m, self.X, self.y, self.free, self.all = m, X, y, free, E >= X.shape[1]
+        self.E = min(E, X.shape[1])
+        self.V, self.U, self.S = np.zeros((m.at[-1], self.E), np.uint8), np.zeros((m.at[-1] - m.d, self.E), np.int8), np.zeros((m.J, self.E), np.int16)
+        self.now, self.then = np.zeros(self.E, np.float32), np.zeros(self.E, np.float32)
+
+    def load(self, part, W, N, t):
+        given = len(self.X) * self.X.shape[2]
+        self.V[:given], self.z = self.X[:, part].transpose(0, 2, 1).reshape(given, self.E), self.y[part]
+        if self.free:
+            self.x = np.ascontiguousarray(self.free.x[:, part])
+            self.fill(self.free.used)
+        forward(self.m.d, self.m.at, W, N, t, self.V, self.U, self.m.votes, self.S)
+
+    def fill(self, slots):
+        f = self.free
+        fill(self.x, np.asarray(slots, np.int64), f.first, f.places, f.w, f.n, f.lim, f.theta, self.V)
+
+    def measure(self, scale):
+        """The loss as it is, with which `gain` compares"""
+        losses(self.S, self.z, scale, self.now)
+
+    def renew(self, gates, W, N, t):
+        new = np.zeros(self.m.at[-1], np.bool_)
+        for g in gates:
+            new[self.m.copies(g)] = True
+        renew(self.m.d, self.m.at, W, N, t, self.V, self.U, self.m.votes, self.S, new)
+
+    def gain(self, scale):
+        """How much the loss has fallen since `measure`, and the standard error of that sum"""
+        losses(self.S, self.z, scale, self.then)
+        fall = self.now.astype(np.float64) - self.then
+        return fall.sum(), fall.std() * len(fall) ** .5
+
+
+def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, sharp=1., single=False, watch=None, free=None, judge=0, margin=0., tries=1, alone=False, probe=None):
     """
     X (channels, examples, places), the last channel constant 0. free: Comparators, the channels after those of X.
     batch: examples per step, or stages [(examples per step, steps), ...]
+    judge: 0: a change is accepted on the batch that proposed it. Else on so many other examples, or on all if there are not more:
+    then the circuit is kept on all examples, and the batches are parts of them. margin: the gain has to exceed so many standard errors.
+    tries: the best candidates of every gate are judged, not only the first. alone: changes are not tried all together before.
+    probe: a list, gets (step, changes, gain on the batch, gain on `judge` examples, its standard error, accepted), while the batch decides
     """
     rng, d, at, n = m.rng, m.d, m.at, get_num_threads()
     stages = [(batch, steps)] if np.isscalar(batch) else batch
@@ -489,7 +576,17 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
     for g, l in enumerate(m.layer):
         m.src[g] = draw(l, K, inputs)
     W, N, t = m.unroll()
-    order, now = np.zeros(0, np.int64), 0
+    order, now, jury = np.zeros(0, np.int64), 0, None
+    m.jury = None
+    if judge:
+        assert not (free and free.test), 'the second batch of --place-test and the examples of --judge do the same'
+        assert probe is None or not (free and free.price), 'the gains of the probe are without prices'
+        jury = m.jury = Judge(m, X, y, judge, free)
+        if jury.all:
+            mixed = rng.permutation(X.shape[1])
+            jury.load(mixed, W, N, t)
+        else:
+            assert max(sizes) + judge <= X.shape[1]
     for step in range(steps):
         f = step / steps
         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / m.votes ** .5)
@@ -502,16 +599,30 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
             V2, U2, S2, prob2 = np.zeros((total, E2), np.uint8), np.zeros((total - d, E2), np.int8), np.zeros((m.J, E2), np.int16), np.zeros((m.J, E2), np.float32)
             if free:
                 free.V = V
-        if now + E > len(order):
-            order, now = rng.permutation(X.shape[1]), 0
-        part = np.sort(order[now:now + E])
-        now += E
-        V[:given], z = X[:, part].transpose(0, 2, 1).reshape(given, E), y[part]
         if free:
             free.look(m)
-            x, free.part = np.ascontiguousarray(free.x[:, part]), part
-            fill(x, free.used, free.first, free.places, free.w, free.n, free.lim, free.theta, V)
-        forward(d, at, W, N, t, V, U, m.votes, S)
+        if jury and jury.all:
+            if now + E > X.shape[1]:
+                now = rng.integers(min(E, X.shape[1] - E + 1))
+            part = slice(now, now + E)
+            V, U, S, z = jury.V[:, part], jury.U[:, part], jury.S[:, part].copy(), jury.z[part]  # only read, so no copies
+            if probe is not None:  # here the batch has a life of its own
+                V, U = V.copy(), U.copy()
+            if free:
+                x, free.part, free.V = np.ascontiguousarray(jury.x[:, part]), mixed[part], V
+        else:
+            if now + E + (judge if jury else 0) > len(order):
+                order, now = rng.permutation(X.shape[1]), 0
+            part = np.sort(order[now:now + E])
+            V[:given], z = X[:, part].transpose(0, 2, 1).reshape(given, E), y[part]
+            if free:
+                x, free.part = np.ascontiguousarray(free.x[:, part]), part
+                fill(x, free.used, free.first, free.places, free.w, free.n, free.lim, free.theta, V)
+            forward(d, at, W, N, t, V, U, m.votes, S)
+            if jury:
+                jury.load(np.sort(order[now + E:now + E + judge]), W, N, t)
+                now += judge
+        now += E
         before = softmax(S.astype(np.int64), z, scale, prob) + (cost * asks(m.src).sum() if cost else 0)
         start, who, sign = readers(d, W, N, total)
         plans, second = [], None
@@ -556,6 +667,8 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
                 i, j, a = np.unravel_index(Q.argmax(), Q.shape)
                 return Q[i, j, a], g, i, cand[j % len(cand)], j // len(cand), a - 1
             plan = swap(Q)
+            several = [np.unravel_index(o, Q.shape) for o in np.argpartition(Q.ravel(), -tries)[-tries:] if Q.flat[o] > 0] if tries > 1 else []
+            several = [(Q[i, j, a], g, i, cand[j % len(cand)], j // len(cand), a - 1) for i, j, a in several]
             rest = swap(np.where(more[:, :, None] > 0, -np.inf, Q)) if E2 else None  # the best without one more
             if free:
                 pattern = (I.astype(np.int64) << np.arange(K)[:, None, None]).sum(0)
@@ -568,27 +681,36 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
                         if s is not None:
                             return gain - price, g, i, np.array([0, s, o]), turned, a - 1
                     return plan
-                best = free.best(m, l, pattern, int(m.t[g]), q, x)
+                first, best = plan, free.best(m, l, pattern, int(m.t[g]), q, x)
                 place = free.best_place(m, l, pattern, int(m.t[g]), q) if free.place else None
                 if place and place[0] - cost > best[0]:
                     plan = better(plan, place, cost)
                 else:
                     plan = better(plan, best, 0)
+                if plan is not first:
+                    several.append(plan)
                 if E2 and plan[0] > 0 and asks(plan[3]) and not asks(m.src[g, plan[2]]):
                     rest = better(rest, best, 0)
                     stay, new, *old = tested([plan, rest] if rest[0] > 0 else [plan])
                     m.tests.append(new < min(old + [stay]))
                     plan = plan if m.tests[-1] else rest
-            if plan[0] > 0:
+            if tries > 1:
+                plans += sorted(several, key=lambda p: -p[0])[:tries]
+            elif plan[0] > 0:
                 plans.append(plan)
         plans.sort(key=lambda p: -p[0])
 
-        def change(some):
-            """Loss with these changes made, and what the gates were before"""
+        def enter(some):
+            """Makes these changes in m, returns what the gates were before"""
             old = [(g, m.src[g].copy(), m.N[g].copy(), m.t[g]) for _, g, *_ in some]
             for _, g, i, wire, turned, a in some:
                 m.src[g, i], m.N[g, i] = wire, turned
                 m.t[g] += a
+            return old
+
+        def change(some):
+            """Loss with these changes made, and what the gates were before"""
+            old = enter(some)
             return refresh([g for _, g, *_ in some]), old
 
         def back(old):
@@ -596,27 +718,78 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
                 m.src[g], m.N[g], m.t[g] = o
             return refresh([g for g, *_ in old])
 
-        def refresh(gates):
+        def unrolled(gates):
             for g in gates:
                 c = m.copies(g) - d
                 W[c], N[c], t[c] = m.rows(m.layer[g], m.src[g]).T, m.N[g], m.t[g]
+            return gates
+
+        def refresh(gates):
+            unrolled(gates)
             forward(d, at, W, N, t, V, U, m.votes, S, min(m.layer[g] for g in gates))
             return softmax(S.astype(np.int64), z, scale, prob) + (cost * asks(m.src).sum() if cost else 0)
+
+        def judged(some):
+            """Makes these changes if the examples of the jury speak for them"""
+            old = enter(some)
+            gates = [g for g, *_ in old]
+            jury.renew(unrolled(gates), W, N, t)
+            gain, error = jury.gain(scale)
+            if cost:  # as on the batch, but for the examples of the jury
+                gain -= cost * jury.E / E * (int(asks(m.src[gates]).sum()) - int(asks(np.array([o[1] for o in old])).sum()))
+            if gain + 1e-3 >= margin * error:
+                jury.now, jury.then = jury.then, jury.now
+                return True
+            for g, *o in old:
+                m.src[g], m.N[g], m.t[g] = o
+            jury.renew(unrolled(gates), W, N, t)
+            return False
+
+        def probed(some, fall, good):
+            """What a change that the batch has accepted or not is worth on the examples of the jury"""
+            if probe is not None:
+                jury.measure(scale)
+                old = [] if good else enter(some)
+                gates = [g for _, g, *_ in some]
+                jury.renew(unrolled(gates), W, N, t)
+                probe.append((step, len(some), fall, *jury.gain(scale), good))
+                if not good:
+                    for g, *o in old:
+                        m.src[g], m.N[g], m.t[g] = o
+                    jury.renew(unrolled(gates), W, N, t)
         kept, few = 0, plans
+        if jury:
+            fresh_ones = [w[1] - free.first for _, _, _, w, _, _ in plans if w[0] == 0 and w[1] >= free.first] if free else []
+            if fresh_ones:
+                jury.fill(fresh_ones)
+        if jury and probe is None:
+            jury.measure(scale)
+            before, few, done = float(jury.now.sum()) * E / jury.E + (cost * asks(m.src).sum() if cost else 0), [], set()
+            if tries == 1 and not alone and plans and judged(plans):
+                kept = len(plans)
+            else:
+                for plan in plans:
+                    if plan[1] not in done and judged([plan]):  # one change per gate, the others were meant for the old one
+                        done.add(plan[1])
+                        kept += 1
         while few:  # all together, then the better half, ...
             loss, old = change(few)
             if loss <= before + 1e-3:
                 kept = len(few)
+                probed(few, before - loss, True)
                 break
             back(old)
+            probed(few, before - loss, False)
             few = few[:len(few) // 2] if not single else []
-        if single and not kept:  # together they overshoot: one after the other, each only if it helps
+        if single and not kept and (jury is None or probe is not None):  # together they overshoot: one after the other, each only if it helps
             for plan in plans:
                 loss, old = change([plan])
                 if loss <= before + 1e-3:
+                    probed([plan], before - loss, True)
                     before, kept = loss, kept + 1
                 else:
                     back(old)
+                    probed([plan], before - loss, False)
         if watch:
             watch(step, before / E, kept)
 
@@ -813,6 +986,7 @@ def check():
             assert (V[m.at[-2] + c * m.P[-1] + p] == (o if o in (0, 1) else v[o] if o > 0 else 1 - v[-o])).all()
     print(f'{tried} counting gates and a learned circuit are right when built from two-input gates; its size: %d counting gates = %d gates, %d comparisons = %d gates' % size(m, a.encoding, x, 6))
     check_free()
+    check_judge()
 
 
 def check_free():
@@ -920,6 +1094,63 @@ def check_free():
         print(f'learning with free comparators: the slots always hold the bits of their units, {free.found} found, {100 * (m.run(B).argmax(0) != y).mean():.0f}% wrong')
 
 
+def check_judge():
+    """The state that is kept, and the gains, against evaluation from nothing"""
+    rng = np.random.default_rng(2)
+    curve, y = rng.integers(0, 64, (400, LENGTH)), rng.integers(0, 3, 400)
+    X, whole = constant(rng.integers(0, 2, (4, 400, LENGTH)).astype(np.uint8)), []
+    for use_free, judge, tries, alone, margin, probe in ((False, 400, 1, False, 0., None), (False, 400, 5, True, 1., None), (False, 150, 1, False, 0., None), (True, 400, 3, False, 0., None), (True, 150, 1, True, 1., None), (False, 400, 1, False, 0., []), (True, 400, 1, False, 0., []),
+                                                     ('place', 400, 3, False, 0., None), ('place', 150, 1, False, 0., None), ('place20', 400, 1, False, 0., None)):
+        asking, price = isinstance(use_free, str), .5 if isinstance(use_free, str) else 0.
+        free = Comparators(curve, len(X), 60, '6:7', ['one', use_free if asking else 'pair'], .5, asking, rng, 20, price=price) if use_free else None
+        m, tested, course = Counting(len(X) + 60 * bool(use_free), LENGTH, [(12, 8, 1), (9, 3, 2)], 3, 3, rng, 4), [], []
+        votes = lambda: free.votes(m, X, curve) if free else m.run(X)
+        real = Judge.gain
+
+        def gain(jury, scale):
+            fall, error = real(jury, scale)
+            z = votes()
+            p = np.float64(scale) * (z - z.max(0))
+            loss = np.log(np.exp(p).sum(0)) - np.take_along_axis(p, y[None], 0)[0]
+            if jury.all:
+                now = np.zeros(400)
+                now[order(jury)] = jury.then
+                assert abs(now - loss).max() < 1e-4
+            d = jury.now.astype(float) - jury.then
+            assert abs(fall - d.sum()) < 1e-6 and abs(error - np.sqrt(((d - d.mean()) ** 2).sum())) < 1e-4
+            tested.append(fall)
+            return fall, error
+
+        def order(jury):  # which example is which: by their input bits
+            key = {X[:, e].tobytes(): e for e in range(400)}
+            return [key[jury.V[:len(X) * LENGTH, e].reshape(len(X), LENGTH).tobytes()] for e in range(jury.E)]
+
+        def watch(step, loss, kept):
+            jury = m.jury
+            e = order(jury)
+            assert (jury.S == votes()[:, e]).all() and (jury.z == y[e]).all()  # on all examples: also after changes that were taken back
+            W, N, t = m.unroll()
+            V, U, S = jury.V.copy(), np.zeros_like(jury.U), np.zeros_like(jury.S)
+            forward(m.d, m.at, W, N, t, V, U, m.votes, S)
+            assert (V == jury.V).all() and (U == jury.U).all() and (S == jury.S).all()
+            if asking:  # with prices and an even sharpness: the loss of all with the prices never rises when all judge
+                wires = sum(s == 0 and c >= len(X) and free.n[c - len(X)] == 0 for s, c, _ in m.src.reshape(-1, 3))
+                p = np.float64(np.float32(1. / m.votes ** .5)) * votes()
+                course.append((np.log(np.exp(p).sum(0)).sum() - p[y, np.arange(400)].sum() + price * wires, wires))
+        Judge.gain = gain
+        try:
+            learn(m, X, y, 120, 4, 20, 100, .3, 1. if asking else .03, single=True, watch=watch, free=free, judge=judge, margin=margin, tries=tries, alone=alone, probe=probe)
+        finally:
+            Judge.gain = real
+        whole.append(len(tested))
+        if asking:
+            assert any(w for _, w in course) and (judge < 400 or np.diff([o for o, _ in course]).max() < .01)
+        if probe:
+            some = [p for p in probe if p[-1]]
+            assert all(p[2] >= -1e-2 for p in some) and len(some) > 30 and any(p[3] < 0 for p in some)
+    print(f'judging on other examples: the state that is kept and {sum(whole)} gains are those of an evaluation from nothing, also with prices for the place')
+
+
 def alive(m):
     """Gates that a vote depends on"""
     on = m.layer == m.L
@@ -973,6 +1204,10 @@ if __name__ == '__main__':
     p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start')
     p.add_argument('--sharp', type=float, default=1., help='and from 80%% of the steps on. Equal to --sharp0: no schedule')
     p.add_argument('--single', action='store_true', help='if the changes of a step fail together, try them one after the other')
+    p.add_argument('--judge', type=int, default=0, help='accept changes on so many other examples, or on all if there are not more. 0: on the batch that proposed them')
+    p.add_argument('--margin', type=float, default=0., help='with --judge: the gain has to exceed so many standard errors')
+    p.add_argument('--tries', type=int, default=1, help='with --judge: candidates per gate that are judged')
+    p.add_argument('--alone', action='store_true', help='with --judge: do not try all changes of a step together first')
     p.add_argument('--round', type=int, default=0, help='bits per number, 0: real numbers')
     p.add_argument('--free', default='', help='comparators that the gates choose: draws per gate (0: all) : width. Needs --round')
     p.add_argument('--forms', default='one,pair', help='kinds of them: ' + ', '.join(FORMS) + ', place (where the window is), place20 (only: before or after 20)')
@@ -1019,7 +1254,7 @@ if __name__ == '__main__':
                     track.append(int((free.n[c] == 0).sum()))
                 say(s, loss, kept)
             say = lambda s, loss, kept: seen.append(kept) or print(f'  step {s}: loss {loss:.3f}, kept {np.mean(seen[-a.steps // 10:]):.1f} per step, none in {100 * np.mean(np.array(seen[-a.steps // 10:]) == 0):.0f}%, test {wrong(Xt, yt):.1f}%, {time.perf_counter() - start:.0f} s', flush=True) if a.verbose and s % (a.steps // 10) == 0 else seen.append(kept)
-            learn(m, X, y, a.steps, a.pick, a.candidates, stages, a.inputs, a.sharp0, a.sharp, a.single, watch=follow, free=free)
+            learn(m, X, y, a.steps, a.pick, a.candidates, stages, a.inputs, a.sharp0, a.sharp, a.single, follow, free, a.judge, a.margin, a.tries, a.alone)
             seconds = time.perf_counter() - start
             if a.save:
                 np.save(f'{a.save}.{seed}', np.concatenate([votes(Xt), yt[None]]))
