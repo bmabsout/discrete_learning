@@ -1,3 +1,41 @@
 # images_gates_or_place, report of the batch session
 
+images_gates_or_place.txt: all 12 lines done (final report). On Fashion, 8192 shared gates with the position get 12.60, against 12.88 with 4096 shared and 12.25 for 4096 separate ones. The gap goes from 0.63 to 0.35 points: smaller, not closed, and within what 2 seeds can show.
 
+Wrong on the 2000 tuning images, %, regions 2, 3000 steps, seed 1 / seed 2 = mean:
+
+| gates | Fashion | digits |
+|---|---|---|
+| fixed 1024 | 14.00/13.25 = 13.63 | 3.00/3.25 = 3.13 |
+| fixed 1024 place | 14.30/14.30 = 14.30 | 3.05/3.20 = 3.13 |
+| free 1024 | 12.60/11.70 = 12.15 | 2.75/2.50 = 2.63 |
+| fixed 4096 | 13.20/13.20 = 13.20 | 2.35/2.60 = 2.48 |
+| fixed 4096 place | 12.80/12.95 = 12.88 | 2.40/2.55 = 2.48 |
+| free 4096 | 12.45/12.05 = 12.25 | 2.50/2.50 = 2.50 |
+| fixed 8192 (new) | 12.70/13.40 = 13.05 | 2.10/2.10 = 2.10 |
+| fixed 8192 place (new) | 12.55/12.65 = 12.60 | 1.95/2.00 = 1.98 |
+
+What limits this:
+- 2 seeds per cell, and the seeds of fixed 8192 on Fashion alone differ by 0.70 points, twice the remaining gap.
+- All cells use the same 2000 tuning images. One run at 12.5% has a sampling error of about 0.7 points (less for differences between cells, since the images are shared).
+- --pick grew with the gates (64 at 8192), so gates and pick are not separated.
+- There is no free 8192 run, so 8192 shared is compared with 4096 separate.
+
+The eight 8192-gate lines (you have the four 4096 ones). "split per position" dropped, it was all 0. Every line starts with:
+images.py learn --folder ../../images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --examples 10000 --steps 3000 --depth 4 --version fixed --regions 2 --gates 8192 --pick 64
+
+--images fashion --sharp0 .4 --sharp .4 --seed 1 || tuning 12.70% train 0.03% | split off 0.00% | at work per position 5405, different gates 14083 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 524 bits per window | steps without a change 0 0 0 0 0% | 2015 s
+--images fashion --sharp0 .4 --sharp .4 --seed 2 || tuning 13.40% train 0.02% | split off 0.00% | at work per position 5414, different gates 14058 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 524 bits per window | steps without a change 0 0 0 0 0% | 2170 s
+--images mnist --sharp0 .8 --sharp .8 --seed 1 || tuning 2.10% train 0.00% | split off 0.00% | at work per position 5623, different gates 14004 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 524 bits per window | steps without a change 0 0 0 0 0% | 2466 s
+--images mnist --sharp0 .8 --sharp .8 --seed 2 || tuning 2.10% train 0.00% | split off 0.00% | at work per position 5643, different gates 14047 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 524 bits per window | steps without a change 0 0 0 0 0% | 2648 s
+--place --images fashion --sharp0 .4 --sharp .4 --seed 1 || tuning 12.55% train 0.04% | split off 0.00% | at work per position 5383, different gates 14061 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 532 bits per window | steps without a change 0 0 0 0 0% | 2200 s
+--place --images fashion --sharp0 .4 --sharp .4 --seed 2 || tuning 12.65% train 0.02% | split off 0.00% | at work per position 5388, different gates 14070 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 532 bits per window | steps without a change 0 0 0 0 0% | 2090 s
+--place --images mnist --sharp0 .8 --sharp .8 --seed 1 || tuning 1.95% train 0.00% | split off 0.00% | at work per position 5618, different gates 13999 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 532 bits per window | steps without a change 0 0 0 0 0% | 2686 s
+--place --images mnist --sharp0 .8 --sharp .8 --seed 2 || tuning 2.00% train 0.00% | split off 0.00% | at work per position 5613, different gates 14025 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 532 bits per window | steps without a change 0 0 0 0 0% | 2662 s
+
+Unusual:
+- Memory: an 8192-gate run peaks at 4.9 GB, so only 2 fit in 16 GB without swap. With --jobs 3, six of the eight were killed for lack of memory within seconds of starting. I repeated those six with the same settings at --jobs 2 instead of the 4 you asked for.
+- The container restarted at about 17:39 UTC and stopped the first pair of that repeat about 5 minutes in. I started them again from the beginning; no finished line was lost.
+- All 12 lines are in the log and none is left FAILED.
+
+Machine: 4 CPUs, one thread per run, 34 to 45 minutes per 8192-gate run. Commit 0ee49fa, experiments/images.py sha256 b5d3c1513f470fbb6c832d6efae304d4bd6252ac507851e22ea9faf7986bcce6. Tuning images only, --final never used. No commits, pushes or posts; the working tree is clean.
