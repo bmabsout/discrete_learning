@@ -131,3 +131,9 @@ State: two new files, state_machines.py (901 lines) and check_machines.py, untra
 Rerun here before adding the files (checksums equal): `state_machines.py check` passes, and a + b + c and max(a, b) with 20 and 50 examples, without
 noise and with 10%, give exactly the counts of the tables above. check_machines.py agrees with all verdicts. Needs python-sat.
 Correction from the study: the 3 right solutions of merge-mdl for a + b + c at 10% noise had a median of 5 states / 92 nats.
+
+## Interim result of the follow-up (reported by the study, proofs still to run)
+repeat_exchange.py unchanged, 10 s on 4 CPUs, same training sets, right out of 8 at 5 / 10 / 20 / 50 / 100 / 200 / 500 examples (- not run):
+a + b 2 8 8; a - b 0 8 8; 5 * a 4 8 8; a + b + c - - 0 8 - 8 8; max(a, b) - - 2 8 - 8 8; a > b - - - 0 4 6 8.
+Before (population_descent.py, 10 s): a + b 0 0 6, a - b 0 2 5, 5 * a 0 1 6 at 5, 10, 20; a + b + c 0 everywhere; max 0 1 5 5 at 20, 50, 200, 500; a > b 0 1 0 7 at 50, 100, 200, 500.
+The new engine searches faster and allows strictly repeating patterns only, as the state machines do. Which of the two helped is not separated.
