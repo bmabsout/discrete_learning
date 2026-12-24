@@ -1,0 +1,9 @@
+# Do several shared layers find useful differences by themselves, from plain thresholds? Tuning data (seed 7).
+stacked.py learn --data 7 --encoding levels:8 --layers 256:8:1 256:1:1 256:5:2 256:1:1 256:5:2 --votes 32 --pick 8 --seeds 1
+stacked.py learn --data 7 --encoding levels:8 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --pick 8 --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 256:8:1 256:1:1 256:5:2 256:1:1 256:5:2 --votes 32 --pick 8 --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --pick 8 --seeds 1
+stacked.py learn --data 7 --encoding levels:8 --layers 256:8:1 256:1:1 256:5:2 256:1:1 256:5:2 --votes 32 --pick 8 --seeds 2
+stacked.py learn --data 7 --encoding levels:8 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --pick 8 --seeds 2
+stacked.py learn --data 7 --encoding levels:32 --layers 256:8:1 256:1:1 256:5:2 256:1:1 256:5:2 --votes 32 --pick 8 --seeds 2
+stacked.py learn --data 7 --encoding levels:32 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --pick 8 --seeds 2
