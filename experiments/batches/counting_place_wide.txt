@@ -1,0 +1,11 @@
+# Counting gates with place on 16000 examples: does a larger first layer close the gap on two regions? And more seeds for the cost of place on ordinary curves
+counting.py learn --data 7 --single --wires 4 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 1024:8:1 --forms one,pair,place --mirror 20:40 --seeds 1
+counting.py learn --data 7 --single --wires 4 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 1024:8:1 --forms one,pair,place --seeds 1
+counting.py learn --data 7 --single --wires 4 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 1024:8:1 --forms one,pair,place --mirror 20:40 --seeds 2
+counting.py learn --data 7 --single --wires 4 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 1024:8:1 --forms one,pair,place --seeds 2
+counting.py learn --data 7 --single --wires 4 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair,place --seeds 3
+counting.py learn --data 7 --single --wires 4 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair --seeds 3
+counting.py learn --data 7 --single --wires 4 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair,place --seeds 4
+counting.py learn --data 7 --single --wires 4 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair --seeds 4
+counting.py learn --data 7 --single --wires 4 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair,place --seeds 5
+counting.py learn --data 7 --single --wires 4 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair --seeds 5
