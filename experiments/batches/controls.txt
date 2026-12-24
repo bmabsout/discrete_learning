@@ -1,0 +1,14 @@
+# Does it matter which gates split off? Learned against releasing all at once late and against random places.
+# Settings chosen on data seed 7; data seed 56 used for nothing before.
+discover_sharing.py learn --free-pattern --data 56 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0.3 --seeds 1
+discover_sharing.py learn --free-pattern --data 56 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0 --release 0.75 --seeds 1
+discover_sharing.py learn --free-pattern --data 56 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0 --chance 0.0065 --seeds 1
+discover_sharing.py learn --free-pattern --data 56 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0 --chance 0.065 --seeds 1
+discover_sharing.py learn --free-pattern --data 56 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0.3 --seeds 2
+discover_sharing.py learn --free-pattern --data 56 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0 --release 0.75 --seeds 2
+discover_sharing.py learn --free-pattern --data 56 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0 --chance 0.0065 --seeds 2
+discover_sharing.py learn --free-pattern --data 56 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0 --chance 0.065 --seeds 2
+discover_sharing.py learn --free-pattern --data 56 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0.3 --seeds 3
+discover_sharing.py learn --free-pattern --data 56 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0 --release 0.75 --seeds 3
+discover_sharing.py learn --free-pattern --data 56 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0 --chance 0.0065 --seeds 3
+discover_sharing.py learn --free-pattern --data 56 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0 --chance 0.065 --seeds 3
