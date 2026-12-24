@@ -1,0 +1,13 @@
+# Equal size for all: 2048 gates and 16 changes per step, as place had in known_size_price (three 6.95, aba 5.95, border 4.80). Control without position or versions, and zones. Tuning data
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 2048 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task three --method fixed --gates 2048 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 2048 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task aba --method fixed --gates 2048 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 2048 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task border --method fixed --gates 2048 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 2048 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task three --method fixed --gates 2048 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 2048 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task aba --method fixed --gates 2048 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 2048 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task border --method fixed --gates 2048 --pick 16 --seed 2
