@@ -127,3 +127,7 @@ check_machines.py shares no code with the learners. It proves one-pass machines 
 It disagreed with my logs in 2 cases, where the ~2000 long test numbers had missed a rare error: smallest, a>b, 1 %, 200 examples, seed 1200; and ours, a>b, 3 %, 500 examples, seed 1203. Both count as wrong above. Three circuits (ours, a>b, 50 examples, with noise) had too many states for the proof; they fail on test numbers anyway. The fewest-states 2D machines were only judged by state_machines.py itself (they failed there).
 
 State: two new files, state_machines.py (901 lines) and check_machines.py, untracked in experiments/. No existing file changed; nothing committed, pushed or posted. python-sat is needed in addition to numpy and numba.
+
+Rerun here before adding the files (checksums equal): `state_machines.py check` passes, and a + b + c and max(a, b) with 20 and 50 examples, without
+noise and with 10%, give exactly the counts of the tables above. check_machines.py agrees with all verdicts. Needs python-sat.
+Correction from the study: the 3 right solutions of merge-mdl for a + b + c at 10% noise had a median of 5 states / 92 nats.
