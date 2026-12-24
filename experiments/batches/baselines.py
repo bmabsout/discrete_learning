@@ -6,6 +6,8 @@ trained by relaxation (Petersen et al., arXiv 2210.08277, with convolutions arXi
   python batches/baselines.py final LOG --settings FILE
   python batches/baselines.py check
 
+--inputs good: the bits that our circuits get now (input_bits.py), all thresholds from the examples trained on.
+
 Run from `experiments/`. Tuning uses five folds of the training set of data seed 7 and never sees test data: all
 settings on the first fold, the best ones on all five. `final` trains on whole training sets of other data seeds and
 is the only mode that reads test sets. Every run is a line of LOG, and runs in the log are not repeated.
@@ -25,6 +27,7 @@ from numba import njit
 
 from scaling import mnist1d
 
+GOOD = 'levels:16+slope:16:1,2,3+compare:16:2,3,4'
 KINDS = ('ordinary', 'half-mirrored', 'shuffled')
 TABLES = np.array([[t >> i & 1 for t in range(16)] for i in range(4)], np.float32)  # quadrant a + 2 b, as in scaling.py
 
@@ -33,6 +36,15 @@ TABLES = np.array([[t >> i & 1 for t in range(16)] for i in range(4)], np.float3
 
 def load(kind, n, seed, inputs):
     """(x, y, test x, test y) with examples as rows: 320 bits (bit b of number i is column 40 b + i) or 40 numbers"""
+    if inputs == 'good':  # still numbers, changed as in discover_sharing.prepare. The bits are made when it is clear which examples are trained on
+        from input_bits import curves
+        x, y, xt, yt = curves(n, seed)
+        if kind == 'shuffled':
+            order = np.random.default_rng(0).permutation(40)
+            x, xt = x[:, order], xt[:, order]
+        if kind == 'half-mirrored':
+            x[:, 20:], xt[:, 20:] = -x[:, 20:], -xt[:, 20:]
+        return x, y, xt, yt
     X, Y, Xt, Yt = mnist1d(n, 8, seed)
     y, yt = Y.argmax(0), Yt.argmax(0)
     if inputs == 'bits':  # exactly the changes of discover_sharing.py
@@ -59,6 +71,16 @@ def load(kind, n, seed, inputs):
         for z in (x, xt):
             z[:, 20:] *= -1
     return x.astype(np.float32), y, xt.astype(np.float32), yt
+
+
+def good_bits(x, others):
+    """The good bits of the curves in `others`, thresholds from the curves x: bit b of place i is column 40 b + i. A filter stands at its middle, 0 where it does not fit"""
+    from input_bits import encode
+    out = []
+    for groups in encode(GOOD, x, others):
+        full = [np.pad(g, ((0, 0), (0, 0), ((40 - g.shape[2]) // 2, 40 - g.shape[2] - (40 - g.shape[2]) // 2))) for g in groups]
+        out.append(np.concatenate(full).transpose(1, 0, 2).reshape(full[0].shape[1], -1).astype(np.float32))
+    return out
 
 
 # ---------------------------------------------------------------- logic gate network, relaxed
@@ -185,19 +207,19 @@ def window_net(rng, width, depth, window=16, stride=2, shared=1, skip=0):
     return np.concatenate(A), np.concatenate(B), np.concatenate(K), np.tile(group, P)
 
 
-def tree_net(rng, channels, tree=3, field=5, head=(4000, 2000), grow=2, blocks=3, pool=1, tied=0):
+def tree_net(rng, channels, tree=3, field=5, head=(4000, 2000), grow=2, blocks=3, pool=1, tied=0, bits=8):
     """
     The convolutional network of arXiv 2411.04732 on a line: trees of gates that see two channels, OR of neighbours, then
     random layers. tied (not in the paper): the last block has no OR, and the random layers are the same at each of its
-    positions, with all votes added up, as the votes of our circuits are
+    positions, with all votes added up, as the votes of our circuits are. bits: input bits per place
     """
-    A, B, K, at, k = [], [], [], 320, 0
+    A, B, K, at, k = [], [], [], 40 * bits, 0
     def add(a, b, ks):
         nonlocal at
         A.append(a.ravel()), B.append(b.ravel()), K.append(ks.ravel())
         at += a.size
         return np.arange(at - a.size, at).reshape(a.shape)
-    x = np.arange(320).reshape(8, 40)  # channel, position
+    x = np.arange(40 * bits).reshape(bits, 40)  # channel, position
     for block in range(blocks):
         n, c, f = channels * grow ** block, len(x), min(field, x.shape[1])
         last = tied and block == blocks - 1
@@ -214,7 +236,7 @@ def tree_net(rng, channels, tree=3, field=5, head=(4000, 2000), grow=2, blocks=3
             h, k = add(h[:, ::2], h[:, 1::2], ks), k + n * half
         x = h[:, 0]
         if pool and P > 1 and not last:
-            x = add(x[:, ::2], x[:, 1::2], np.full((n, P // 2), -1))
+            x = add(x[:, ::2], x[:, 1::2], -1 - (block * 10 ** 6 + np.arange(n)[:, None] + np.zeros(P // 2, int)))
     x = x if tied else x.reshape(-1, 1)
     for n in head:
         a, b = pairs(rng, np.arange(len(x)), n)
@@ -225,7 +247,7 @@ def tree_net(rng, channels, tree=3, field=5, head=(4000, 2000), grow=2, blocks=3
 
 
 def used(d, A, B, K, T, group):
-    """Gates that the votes depend on, by place: (all, without constants, wires and inverters), and distinct ones with shared gates counted once"""
+    """Gates that the votes depend on: (all, without constants, wires and inverters) by place, and the same two with shared gates counted once"""
     live = np.zeros(d + len(A), bool)
     live[len(live) - len(group):] = group >= 0
     for i in range(len(A) - 1, -1, -1):
@@ -235,13 +257,13 @@ def used(d, A, B, K, T, group):
             live[B[i]] |= (t >> 2 & 3) != (t & 3)
     live = live[d:]
     real = live & ((K < 0) | ~np.isin(T[np.maximum(K, 0)], (0, 15, 10, 5, 12, 3)))
-    return int(live.sum()), int(real.sum()), len(np.unique(K[live & (K >= 0)]))
+    return int(live.sum()), int(real.sum()), len(np.unique(K[live])), len(np.unique(K[real]))
 
 
 class Gates:
-    def __init__(self, net, seed, start='pass', z=5.):
+    def __init__(self, net, seed, start='pass', z=5., d=320):
         rng = np.random.default_rng(seed)
-        self.A, self.B, self.K, self.group = net(rng)
+        self.d, (self.A, self.B, self.K, self.group) = d, net(rng)
         self.sharp, self.w = 1., np.zeros((self.K.max() + 1, 16), np.float32) if start == 'pass' else rng.normal(size=(self.K.max() + 1, 16)).astype(np.float32)
         if start == 'pass':
             self.w[:, 10] = z  # table 10 is 'a', the residual start of the second paper
@@ -256,9 +278,9 @@ class Gates:
         """Votes per class (class, example), with one gate per place if hard"""
         t, out = self.table(hard), []
         for x in np.array_split(X, -(-len(X) // 256)):
-            V = np.empty((320 + len(self.A), len(x)), np.float32)
-            V[:320] = x.T
-            forward(320, self.A, self.B, self.K, t, V)
+            V = np.empty((self.d + len(self.A), len(x)), np.float32)
+            V[:self.d] = x.T
+            forward(self.d, self.A, self.B, self.K, t, V)
             out.append(self.member @ V[-len(self.group):])
         return np.concatenate(out, 1)
 
@@ -270,24 +292,24 @@ class Gates:
         """
         rng, w, self.sharp = np.random.default_rng(seed + 1000), self.w, sharp
         t, p, dt, m, s = np.empty((len(w), 4), np.float32), np.empty_like(w), np.empty((len(w), 4), np.float32), np.zeros_like(w), np.zeros_like(w)
-        V, G = np.empty((2, 320 + len(self.A), batch), np.float32)
+        V, G = np.empty((2, self.d + len(self.A), batch), np.float32)
         n, scale, order = len(self.group), 1 / (tau * (self.group == 0).sum() ** .5), np.empty(0, int)
         for step in range(steps):
             if len(order) < batch:
                 order = np.concatenate([order, rng.permutation(len(X))])
             pick, order = order[:batch], order[batch:]
             x = X[pick].T
-            V[:320] = np.abs(x - (rng.random(x.shape) < flip)) if flip else x
+            V[:self.d] = np.abs(x - (rng.random(x.shape) < flip)) if flip else x
             u = w - np.float32(noise) * np.log(rng.standard_exponential(w.shape, np.float32) + np.float32(1e-12)) if noise else w
             mix(u * np.float32(sharp ** min(1., step / steps / .8)) if sharp != 1 else u, t, p)
-            forward(320, self.A, self.B, self.K, t, V)
+            forward(self.d, self.A, self.B, self.K, t, V)
             Z = self.member @ V[-n:] * scale
             q = np.exp(Z - Z.max(0))
             q /= q.sum(0)
             q[y[pick], np.arange(batch)] -= 1
             G[:-n], dt[:] = 0, 0
             G[-n:] = self.member.T @ (q * scale / batch).astype(np.float32)
-            backward(320, self.A, self.B, self.K, t, V, G, dt)
+            backward(self.d, self.A, self.B, self.K, t, V, G, dt)
             f = step / steps
             adam(w, p, t, dt, m, s, step + 1, np.float32(lr * (.5 + .5 * np.cos(np.pi * f) if decay else 1)), np.float32(wd))
             if watch and (step + 1) % (steps // 5) == 0:
@@ -317,7 +339,7 @@ def nn_model(kind, c, s):
 def train_nn(kind, s, seed, x, y, xt, bits):
     import torch
     torch.set_num_threads(1), torch.manual_seed(seed)
-    x, xt = (torch.tensor(z).reshape(len(z), 8 if bits else 1, 40) for z in (x, xt))
+    x, xt = (torch.tensor(z).reshape(len(z), -1, 40) for z in (x, xt))
     y, m = torch.tensor(y), nn_model(kind, x.shape[1], s)
     o, size, epochs = torch.optim.AdamW(m.parameters(), s['lr'], weight_decay=s['wd']), s.get('batch', 100), s['epochs']
     steps, step = epochs * -(-len(x) // size), 0
@@ -351,18 +373,22 @@ def run(job):
         held = np.zeros(n, bool)
         held[order[fold * n // 5:(fold + 1) * n // 5]] = True
         x, y, xt, yt = x[~held], y[~held], x[held], y[held]
+    if inputs == 'good':
+        x, xt = good_bits(x, (x, xt))
     start, more = time.perf_counter(), {}
     wrong = lambda p, y: round(100 * float((p != y).mean()), 3)
     if model.startswith('gates'):
         s = dict(s)
         shape = {k: s.pop(k) for k in ('width', 'depth', 'window', 'stride', 'shared', 'skip', 'channels', 'tree', 'field', 'head', 'grow', 'blocks', 'pool', 'tied') if k in s}
-        g = Gates(lambda rng: (tree_net if 'channels' in shape else window_net)(rng, **shape), seed, s.pop('start', 'pass'), s.pop('z', 5.))
+        if 'channels' in shape:
+            shape['bits'] = x.shape[1] // 40
+        g = Gates(lambda rng: (tree_net if 'channels' in shape else window_net)(rng, **shape), seed, s.pop('start', 'pass'), s.pop('z', 5.), x.shape[1])
         track = []
         g.fit(x, y, seed, **s, watch=(lambda step: track.append(wrong(g.counts(xt, True).argmax(0), yt))) if fold >= 0 else None)
         seconds = time.perf_counter() - start
         train, test = (wrong(g.counts(z, True).argmax(0), q) for z, q in ((x, y), (xt, yt)))
-        live, real, distinct = used(320, g.A, g.B, g.K, g.w.argmax(1), g.group)
-        more = {'relaxed': wrong(g.counts(xt, False).argmax(0), yt), 'relaxed_train': wrong(g.counts(x, False).argmax(0), y), 'gates': len(g.A), 'types': len(g.w), 'used': live, 'used_real': real, 'used_types': distinct, 'track': track}
+        live, real, *distinct = used(x.shape[1], g.A, g.B, g.K, g.w.argmax(1), g.group)
+        more = {'relaxed': wrong(g.counts(xt, False).argmax(0), yt), 'relaxed_train': wrong(g.counts(x, False).argmax(0), y), 'gates': len(g.A), 'types': len(g.w), 'used': live, 'used_real': real, 'used_types': distinct[0], 'real_types': distinct[1], 'track': track}
     elif model in ('forest', 'boosting'):
         from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
         m = RandomForestClassifier(random_state=seed, **s) if model == 'forest' else HistGradientBoostingClassifier(random_state=seed, early_stopping=False, **s)
@@ -370,7 +396,7 @@ def run(job):
         seconds = time.perf_counter() - start
         train, test = wrong(m.predict(x), y), wrong(m.predict(xt), yt)
     else:
-        (a, b), size = train_nn(model.split('+')[0], s, seed, x, y, xt, inputs == 'bits')
+        (a, b), size = train_nn(model.split('+')[0], s, seed, x, y, xt, inputs != 'numbers')
         seconds, train, test, more = time.perf_counter() - start, wrong(a, y), wrong(b, yt), {'weights': size}
     return {**job, 'train': train, 'error': test, 'seconds': round(seconds, 1), **more}
 
@@ -441,12 +467,12 @@ def tune(a):
         tries = (full + [s for _, s, _ in best([r for r in rows if r['fold'] == 0], 1) if s not in full])[:a.count]
     elif a.model == 'cnn+':  # noise and shifts on top of the best plain networks: a separate variant
         top = [s for _, s, _ in best([r for r in read(a.log) if r['model'] == 'cnn' and all(r[k] == base[k] for k in ('inputs', 'kind', 'examples')) and r['fold'] >= 0])[:1]]
-        tries = [{**s, 'noise': q, 'shift': h} for s in top for q in ((0., .03) if a.inputs == 'bits' else (0., .1)) for h in ((0, 1, 2, 4) if a.kind == 'ordinary' else (0,)) if q or h]
+        tries = [{**s, 'noise': q, 'shift': h} for s in top for q in ((0., .03) if a.inputs != 'numbers' else (0., .1)) for h in ((0, 1, 2, 4) if a.kind == 'ordinary' else (0,)) if q or h]
     else:
         tries = candidates(a.model, a.inputs, a.kind, a.examples, a.count)
     first = run_all([{**base, 'fold': 0, 'setting': s} for s in tries], a.log, a.workers)
     top = [s for _, s, _ in best(first, 1)[:a.keep]]
-    for e, s, _ in best(run_all([{**base, 'fold': f, 'setting': s} for s in top for f in range(5)], a.log, a.workers))[:3]:
+    for e, s, _ in best(run_all([{**base, 'fold': f, 'setting': s} for s in top for f in range(a.folds)], a.log, a.workers), a.folds)[:3]:
         print(a.model, a.inputs, a.kind, a.examples, f'| {e:.2f}', s, flush=True)
 
 
@@ -492,6 +518,25 @@ def check():
                 o = np.argsort(r[:, i])
                 assert (np.diff(q[o, i]) <= 0).all() or (np.diff(q[o, i]) >= 0).all(), (kind, i)
                 assert np.diff(q[o, i]).sum() > 0
+    # the good bits hold the same windows as our circuits see, and depend on nothing but the training curves and the curve itself
+    from argparse import Namespace
+    from discover_sharing import prepare
+    from input_bits import encode
+    for kind in KINDS:
+        x, y, xt, yt = load(kind, 600, 7, 'good')
+        F, Ft = good_bits(x, (x, xt))
+        W, z, Wt, zt = prepare(Namespace(examples=600, data=7, shuffled=kind == 'shuffled', half_shuffled=False, half_mirrored=kind == 'half-mirrored', flip=0, window=8, stride=1, encoding=GOOD))
+        assert (y == z).all() and (yt == zt).all() and (good_bits(x, (xt[:1],))[0] == Ft[:1]).all()
+        widths = [41 - g.shape[2] for g in encode(GOOD, x, (x[:1],))[0]]
+        assert F.shape[1] == 40 * 16 * len(widths)
+        for f, w in ((F, W), (Ft, Wt)):
+            f, row = f.reshape(len(f), -1, 40), 0
+            for j, width in enumerate(widths):
+                for b in range(16):
+                    for o in range(9 - width):
+                        assert (w[row] == f[:, 16 * j + b, (width - 1) // 2 + o:][:, :33]).all(), (kind, width, b, o)
+                        row += 1
+            assert row == len(w)
     print('slopes, discrete evaluation and data are right')
 
 
@@ -500,11 +545,12 @@ if __name__ == '__main__':
     p.add_argument('mode', choices=['check', 'tune', 'final'])
     p.add_argument('log', nargs='?')
     p.add_argument('--model', choices=['forest', 'boosting', 'mlp', 'cnn', 'cnn+', 'gates', 'gates+'], default='cnn')
-    p.add_argument('--inputs', choices=['bits', 'numbers'], default='bits')
+    p.add_argument('--inputs', choices=['bits', 'numbers', 'good'], default='bits')
     p.add_argument('--kind', choices=KINDS, default='ordinary')
     p.add_argument('--examples', type=int, default=4000)
     p.add_argument('--count', type=int, default=40, help='random settings to try')
     p.add_argument('--keep', type=int, default=6, help='settings that get all five folds')
+    p.add_argument('--folds', type=int, default=5, help='and how many folds these get')
     p.add_argument('--near', type=int, default=0, help='try the best --count settings found with this many examples')
     p.add_argument('--settings', help='tune: a list of settings to try. final: a list of jobs without data, fold and seed')
     p.add_argument('--data', type=int, nargs='*', default=[50, 53])

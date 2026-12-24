@@ -1,0 +1,6 @@
+[{"model": "gates", "inputs": "good", "kind": "ordinary", "examples": 4000, "setting": {"batch": 64, "channels": 512, "head": [8000, 4000], "lr": 0.03, "steps": 8000, "tau": 0.6, "wd": 0.05, "z": 5.0}},
+ {"model": "gates", "inputs": "good", "kind": "half-mirrored", "examples": 4000, "setting": {"batch": 64, "channels": 512, "head": [8000, 4000], "lr": 0.03, "steps": 8000, "tau": 0.6, "wd": 0.05, "z": 5.0}},
+ {"model": "gates", "inputs": "good", "kind": "ordinary", "examples": 4000, "setting": {"batch": 64, "channels": 102, "head": [4000, 2000], "lr": 0.03, "steps": 25000, "tau": 0.4, "wd": 0.05, "z": 5.0}},
+ {"model": "gates", "inputs": "good", "kind": "half-mirrored", "examples": 4000, "setting": {"batch": 64, "channels": 102, "head": [4000, 2000], "lr": 0.03, "steps": 25000, "tau": 0.4, "wd": 0.05, "z": 5.0}},
+ {"model": "cnn", "inputs": "good", "kind": "ordinary", "examples": 4000, "setting": {"depth": 4, "drop": 0.6, "drop_conv": 0.2, "epochs": 120, "kernel": 5, "lr": 0.003, "mean": 1, "norm": 1, "wd": 1.0, "width": 128}},
+ {"model": "cnn", "inputs": "good", "kind": "half-mirrored", "examples": 4000, "setting": {"depth": 4, "drop": 0.6, "drop_conv": 0.2, "epochs": 120, "kernel": 5, "lr": 0.01, "mean": 1, "norm": 1, "wd": 0.3, "width": 128}}]
