@@ -1,0 +1,18 @@
+# Follow-up of shape.txt: windows at every position (stride 1), smaller windows, flatter and larger circuits.
+# Tuning data (seed 7), ordinary curves.
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 2048 --pick 8 --depth 4 --window 8 --stride 1 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 2048 --pick 8 --depth 2 --window 8 --stride 1 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 2048 --pick 8 --depth 2 --window 16 --stride 1 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 2048 --pick 8 --depth 4 --window 12 --stride 1 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 2048 --pick 8 --depth 2 --window 12 --stride 1 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 2048 --pick 8 --depth 3 --window 12 --stride 1 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 4096 --pick 16 --depth 4 --window 16 --stride 1 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 4096 --pick 16 --depth 2 --window 8 --stride 1 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 2048 --pick 8 --depth 4 --window 8 --stride 1 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 2048 --pick 8 --depth 2 --window 8 --stride 1 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 2048 --pick 8 --depth 2 --window 16 --stride 1 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 2048 --pick 8 --depth 4 --window 12 --stride 1 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 2048 --pick 8 --depth 2 --window 12 --stride 1 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 2048 --pick 8 --depth 3 --window 12 --stride 1 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 4096 --pick 16 --depth 4 --window 16 --stride 1 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --price 0.3 --together --gates 4096 --pick 16 --depth 2 --window 8 --stride 1 --seeds 2
