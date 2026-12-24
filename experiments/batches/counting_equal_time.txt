@@ -1,0 +1,5 @@
+# Equal-time control for counting_whole_batch (1000:3000 4000:1700 gave 2.65 held in about 4500 s): small batches for as long, and a third stage on all 16000
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:16000 --seeds 1
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1200 16000:150 --seeds 1
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:16000 --seeds 2
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1200 16000:150 --seeds 2
