@@ -1,0 +1,17 @@
+# Do several shared layers gain more from data than one? Scaling data. A: plain thresholds, four small windows on top of each other. B: plain thresholds, one large window. C: prepared bits. Longest first, about 2.5 GB with 12000 examples
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 12000 --layers 512:3:1 512:3:1 512:3:1 512:3:1 --encoding levels:32 --seeds 1
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 12000 --layers 512:8:1 512:1:1 512:1:1 --encoding levels:32 --seeds 1
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 12000 --layers 256:3:1 256:3:1 256:3:1 256:3:1 --seeds 1
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 4000 --layers 512:3:1 512:3:1 512:3:1 512:3:1 --encoding levels:32 --seeds 1
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 4000 --layers 512:8:1 512:1:1 512:1:1 --encoding levels:32 --seeds 1
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 4000 --layers 256:3:1 256:3:1 256:3:1 256:3:1 --seeds 1
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 1000 --layers 512:3:1 512:3:1 512:3:1 512:3:1 --encoding levels:32 --seeds 1
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 1000 --layers 512:8:1 512:1:1 512:1:1 --encoding levels:32 --seeds 1
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 12000 --layers 512:3:1 512:3:1 512:3:1 512:3:1 --encoding levels:32 --seeds 2
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 12000 --layers 512:8:1 512:1:1 512:1:1 --encoding levels:32 --seeds 2
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 12000 --layers 256:3:1 256:3:1 256:3:1 256:3:1 --seeds 2
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 4000 --layers 512:3:1 512:3:1 512:3:1 512:3:1 --encoding levels:32 --seeds 2
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 4000 --layers 512:8:1 512:1:1 512:1:1 --encoding levels:32 --seeds 2
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 4000 --layers 256:3:1 256:3:1 256:3:1 256:3:1 --seeds 2
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 1000 --layers 512:3:1 512:3:1 512:3:1 512:3:1 --encoding levels:32 --seeds 2
+stacked.py learn --data 50 --pick 8 --votes 51 --single --examples 1000 --layers 512:8:1 512:1:1 512:1:1 --encoding levels:32 --seeds 2
