@@ -211,6 +211,7 @@ if __name__ == '__main__':
     p.add_argument('--free-pattern', action='store_true', help='charge for deviations only')
     p.add_argument('--together', action='store_true', help='start fully shared and let gates split off')
     p.add_argument('--shuffled', action='store_true')
+    p.add_argument('--half-shuffled', action='store_true', help='scramble only the second half of the curve')
     p.add_argument('--seeds', type=int, nargs='*', default=[1])
     a = p.parse_args()
     if a.mode == 'check':
@@ -218,8 +219,9 @@ if __name__ == '__main__':
     else:
         X, Y, Xt, Yt = mnist1d(a.examples, 8, a.data)
         y, yt = Y.argmax(0), Yt.argmax(0)
-        if a.shuffled:
-            order = np.random.default_rng(0).permutation(40)
+        if a.shuffled or a.half_shuffled:
+            r = np.random.default_rng(0)
+            order = r.permutation(40) if a.shuffled else np.concatenate([np.arange(20), 20 + r.permutation(20)])
             X, Xt = (x.reshape(8, 40, -1)[:, order].reshape(320, -1) for x in (X, Xt))
         (W, P), (Wt, _) = windows(X, 8, a.window, a.stride), windows(Xt, 8, a.window, a.stride)
         W, Wt = W.reshape(len(W), -1, P), Wt.reshape(len(Wt), -1, P)
@@ -230,4 +232,5 @@ if __name__ == '__main__':
             live = learn(m, W, y, rng, a.steps, a.pick, price=a.price, ramp=a.ramp, together=a.together, watch=lambda s, live: track.append(shared_part(m, live)) if s % max(1, a.steps // 8) == 0 else None)
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((W, y), (Wt, yt)))
             loss = softmax(m.run(W), y, np.float32(1 / (m.c.votes * P) ** .5), np.zeros((10, len(y)), np.float32))
-            print(f'{"shuffled" if a.shuffled else "in order"} | price {a.price:g}{' ramp' if a.ramp else ''}{', pattern free' if a.free_pattern else ''}{', starts together' if a.together else ''} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f}, objective {a.price * m.description(live) + loss:.0f} | {time.perf_counter() - start:.0f} s', flush=True)
+            each = [100 * float((live[p, m.c.d:] & ~m.own[p]).sum() / live[p, m.c.d:].sum()) for p in range(P)]
+            print(f'{"shuffled" if a.shuffled else "half shuffled" if a.half_shuffled else "in order"} | price {a.price:g}{' ramp' if a.ramp else ''}{', pattern free' if a.free_pattern else ''}{', starts together' if a.together else ''} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}; per position {" ".join(f"{t:.0f}" for t in each)}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f}, objective {a.price * m.description(live) + loss:.0f} | {time.perf_counter() - start:.0f} s', flush=True)
