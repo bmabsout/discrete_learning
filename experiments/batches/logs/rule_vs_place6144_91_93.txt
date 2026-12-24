@@ -1,0 +1,40 @@
+# rule_vs_place6144_91_93, report of the batch session
+
+REGISTERED COMPARISON, data 91, 92, 93: HELD
+
+Percent wrong on test, half-mirrored, 4000 examples, 5000 steps, learning seed 1:
+data | rule 2048 | place 6144 | difference | groups chosen by the rule
+91   | 4.5       | 6.3        | 1.8        | 3: positions 0-15, 16-19, 20-32
+92   | 4.6       | 5.5        | 0.9        | 3: positions 0-12, 13-19, 20-32
+93   | 6.2       | 7.2        | 1.0        | 3: positions 0-15, 16-19, 20-32
+mean | 5.10      | 6.33       | 1.23       |
+The rule is lower on the mean (your criterion) and on each of the three. My own prediction, written before the runs: rule lower by 0 to 1.5 (right), 3 groups on all (right), place 6 to 8 (right), rule 5.5 to 7.5 (it was better than that).
+
+Gates
+data | rule: at work per position, different | place: at work per position, different
+91   | 1350, 3852                            | 4061, 4061
+92   | 1370, 3873                            | 4074, 4074
+93   | 1355, 3860                            | 4094, 4094
+(place: "distinct" from your sizes(); places / 33 gives the same number.)
+Train errors: rule 0.0 on all three, place 0.1 on all three.
+
+Worth at the decision (one / 2 / 3 / 4 groups / separate, regression = 100)
+91: 30 50 72 84 91   3 groups bring 69% of what separate circuits bring (the line is 60%)
+92: 16 43 78 86 87   87%
+93: 21 51 82 87 90   88%
+
+What speaks against it
+- One learning seed per data set, three data sets. Three out of three in one direction happens by chance in 1 of 8 cases if the two are equal; the mean difference and its regularity are the better argument, but it is a small sample.
+- Data 91 is close to the line. A little lower and it would have taken 4 groups.
+- The splits are not always the true ones: with window 8 the curve changes sign inside the windows 13-19; on 91 and 93 the positions 13-15 went to the front group.
+- The comparison is at one size (~3860 against ~4075 different gates). At ~1350 place was far better on data 7 (Task E), so the claim should name the size.
+- Place gets the same 5000 steps of 8 gates for three times the gates, so each gate is reconsidered a third as often. Not tested with more steps.
+
+How it was run: from your 76289fa, unpacked with git archive into a separate folder; weigh_evidence.py cb7cc0a6..., discover_sharing.py bac34eed.... Both checks passed first. The list of 6 lines and the prediction were written before any run; 6 of 6 finished on the first attempt, each once. Before that I searched your commit for the three data seeds and found no earlier use. --save exists only in weigh_evidence.py, so only the rule's circuits are saved. No code was changed. Nothing committed, pushed or posted.
+
+The list (the common part C at the end):
+discover_sharing.py learn --free-pattern --single --data {91,92,93} --gates 6144 --place --price 1000 --together C
+weigh_evidence.py learn --groups --verbose --begin 0.3 --save FOLDER --data {91,92,93} --gates 2048 C
+C = --examples 4000 --steps 5000 --pick 8 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --window 8 --stride 1 --sharp0 1.4 --sharp 1.4 --half-mirrored --seeds 1
+
+NEXT, already running: the decision for small circuits, on data 7 and 71 only. I log the shared phase (worths and how well positions agree) at 704 and 2048 gates for all three kinds of curves, and at 704 gates I force each decision to learn which one is right there. The proposal follows as a separate report.
