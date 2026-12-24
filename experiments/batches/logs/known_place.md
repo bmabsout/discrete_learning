@@ -66,3 +66,5 @@ aba zones .1 2 | train .9 test 5.8 | loss 882 | gates 755, split 211 of 325 | ex
 three zones .1 2 | train .5 test 8.0 | loss 928 | gates 773, split 219 of 327 | extra 245 of 646 | paid 4132, once each 4096, true 10475 | agreement .67, inside 100% across 27% | zones agree 1.00 (found = true, AAAAAAAABBBBBBBBBBBBBBCCCCCCCCCCC) | 946 s
 three learned .1 2 | train .4 test 14.3 | loss 1138 | gates 737, split 77 of 332 | extra 301 of 652 | paid 4940, once each 4843, true 10534 | agreement .06, inside 83% across 76% | 697 s
   odd 19 20 17 19 16 20 17 16 4 8 4 6 6 9 6 4 5 5 7 7 5 4 6 8 5 6 7 7 8 6 9 9 12
+
+**Correction (sent afterwards):** place has the highest training error on border only. On three it is level with learned at .3 (4.8/5.6 against 4.7/5.9), as on aba. The conclusion stays: it underfits compared with zones. The tables are right.
