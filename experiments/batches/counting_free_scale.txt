@@ -1,0 +1,13 @@
+# Counting gates with own comparisons and nothing prepared. First: more examples on the scaling data, where the ready-made bank gave 7.95, 5.15 and 4.9 with 1000, 4000 and 16000 examples (12000 steps 4.0). Then on tuning data: comparisons up to 10 places apart, 6 wires per gate (3.6 3.2 with 6 places, 4 wires)
+counting.py learn --single --round 6 --encoding none --beyond --data 50 --examples 1000 --free 0:7 --wires 4 --layers 1024:8:1 --votes 64 --steps 10000 --seeds 1
+counting.py learn --single --round 6 --encoding none --beyond --data 50 --examples 4000 --free 0:7 --wires 4 --layers 1024:8:1 --votes 64 --steps 10000 --seeds 1
+counting.py learn --single --round 6 --encoding none --beyond --data 50 --examples 16000 --free 0:7 --wires 4 --layers 1024:8:1 --votes 64 --steps 12000 --seeds 1
+counting.py learn --single --round 6 --encoding none --beyond --data 50 --examples 16000 --free 0:7 --wires 4 --layers 2048:8:1 --votes 128 --steps 12000 --seeds 1
+counting.py learn --single --round 6 --encoding none --beyond --data 7 --free 0:11 --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --seeds 1
+counting.py learn --single --round 6 --encoding none --beyond --data 7 --free 0:7 --wires 6 --layers 512:8:1 --votes 32 --steps 4000 --seeds 1
+counting.py learn --single --round 6 --encoding none --beyond --data 50 --examples 1000 --free 0:7 --wires 4 --layers 1024:8:1 --votes 64 --steps 10000 --seeds 2
+counting.py learn --single --round 6 --encoding none --beyond --data 50 --examples 4000 --free 0:7 --wires 4 --layers 1024:8:1 --votes 64 --steps 10000 --seeds 2
+counting.py learn --single --round 6 --encoding none --beyond --data 50 --examples 16000 --free 0:7 --wires 4 --layers 1024:8:1 --votes 64 --steps 12000 --seeds 2
+counting.py learn --single --round 6 --encoding none --beyond --data 50 --examples 16000 --free 0:7 --wires 4 --layers 2048:8:1 --votes 128 --steps 12000 --seeds 2
+counting.py learn --single --round 6 --encoding none --beyond --data 7 --free 0:11 --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --seeds 2
+counting.py learn --single --round 6 --encoding none --beyond --data 7 --free 0:7 --wires 6 --layers 512:8:1 --votes 32 --steps 4000 --seeds 2

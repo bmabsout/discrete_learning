@@ -9,16 +9,27 @@ can only change where the count is next to the threshold. The score of every suc
 
 One input channel is constant. Swapping it in drops a wire, or moves the threshold if inverted.
 
+Free comparators (--round 6 --free 32:7): the numbers become whole numbers of 6 bits, and a gate that looks for a new
+wire also draws 32 fresh comparisons, each of numbers at most 7 places apart. One histogram of the effects per
+comparison, split by the values of the gate's own wires, has the exact gain of every threshold, for every wire it could
+replace, plain or inverted, with the gate's threshold moved by -1, 0 or 1. 0 draws: try all comparisons that fit.
+A comparator is an input channel like the prepared ones, so gates share it at any offset; equal ones are one channel.
+All its numbers lie in the window of the gate, or with --beyond only the first one, as with the prepared encodings.
+  one   x_i >= t          pair  x_j - x_i >= t (i < j)      bend  x_i + x_j - 2 x_k >= t
+  sum   x_i + x_j + x_k >= t                                slope sum of 2 or 3 numbers minus that of the 2 or 3 before
+
   python counting.py check
+  python counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --round 6 --encoding none --free 32:7
   python counting.py learn --layers 128:8:1 128:5:2 128:5:2 --votes 16 --wires 16 --data 7
 """
 import argparse
+import pickle
 import time
 
 import numpy as np
 from numba import get_num_threads, get_thread_id, njit, prange
 
-from input_bits import LENGTH
+from input_bits import LENGTH, Net, curves
 from shared_scaling import softmax
 from stacked import Stack, load
 
@@ -147,6 +158,240 @@ def swaps(I, J, u, t, q):
     return out
 
 
+FORMS = {'one': [1], 'pair': [-1, 1], 'bend': [1, 1, -2], 'sum': [1, 1, 1], 'slope': None}
+MOST = 6  # numbers in a comparator
+
+
+@njit(cache=True)
+def comparator(x, places, w, n, shift, lim, v):
+    """v = sum of w times the rows `places` + shift of x (places, examples). -lim, never reached, if it doesn't fit on the curve"""
+    v[:] = 0
+    for j in range(n):
+        if places[j] + shift >= len(x):
+            v[:] = -lim
+            return
+    for j in range(n):
+        a, r = np.int16(w[j]), x[places[j] + shift]
+        for e in range(len(v)):
+            v[e] = np.int16(v[e] + a * r[e])
+
+
+@njit(cache=True)
+def fill(x, slots, first, places, w, n, lim, theta, V):
+    """The bits of these comparators at all places of the curve"""
+    v = np.zeros(x.shape[1], np.int16)
+    for s in slots:
+        for p in range(len(x)):
+            comparator(x, places[s], w[s], n[s], p, lim[s], v)
+            row, t = V[(first + s) * len(x) + p], np.int16(theta[s])
+            for e in range(len(v)):
+                row[e] = v[e] >= t
+
+
+@njit(cache=True)
+def fresh(x, places, w, n, lim, R, pattern, k, t, q, grid):
+    """
+    The best comparator for a gate: gain, which of the draws, its threshold, the wire it replaces, inverted?, move of
+    the gate's threshold - 1. pattern (copies, examples): the values of the gate's k wires as a number.
+    """
+    P, E = q.shape
+    v, h = np.zeros(E, np.int16), np.zeros((1 << k, 2 * lim.max()))
+    ones = np.array([sum([m >> i & 1 for i in range(k)]) for m in range(1 << k)])
+    top = (-np.inf, 0, 0, 0, 0, 0)
+    for u in range(len(places)):
+        L = lim[u]
+        h[:, :2 * L] = 0
+        for p in range(P):
+            comparator(x, places[u], w[u], n[u], R * p, L, v)
+            for e in range(E):
+                h[pattern[p, e], v[e] + L] += q[p, e]
+        for m in range(1 << k):  # now the sum over all cases that reach the threshold
+            for b in range(2 * L - 2, -1, -1):
+                h[m, b] += h[m, b + 1]
+        now = 0.
+        for m in range(1 << k):
+            if ones[m] >= t:
+                now += h[m, 0]
+        for i in range(k):
+            for z in range(3):
+                need = t + z - 1
+                sure, edge, some = 0., 0., np.zeros(2 * L)
+                for m in range(1 << k):
+                    rest = ones[m] - (m >> i & 1)
+                    if rest >= need:
+                        sure += h[m, 0]
+                    elif rest == need - 1:  # here the new wire decides
+                        edge += h[m, 0]
+                        for b in range(2 * L):
+                            some[b] += h[m, b]
+                for b in range(1, 2 * L):
+                    if (b - L) % grid == 0:
+                        for turned, gain in ((0, sure + some[b] - now), (1, sure + edge - some[b] - now)):
+                            if gain > top[0]:
+                                top = (gain, u, b - L, i, turned, z)
+    return top
+
+
+class Comparators:
+    """Input channels `first` and after: comparisons of whole numbers that the gates choose. x (examples, places)"""
+
+    def __init__(self, x, first, slots, spec, forms, change, beyond, rng, start=256, grid=1):
+        self.x, self.top = np.ascontiguousarray(x.astype(np.int16).T), 1 << int(np.ceil(np.log2(x.max() + 1)))
+        self.first, self.slots, self.forms, self.change, self.beyond, self.rng, self.grid = first, slots, forms, change, beyond, rng, grid
+        self.draws, self.width = (int(v) for v in spec.split(':'))
+        self.places, self.w = np.zeros((slots, MOST), np.int64), np.zeros((slots, MOST), np.int64)
+        self.n, self.lim, self.theta, self.span = (np.zeros(slots, np.int64) for _ in range(4))
+        self.where, self.name, self.found = {}, [None] * slots, 0
+        while len(self.where) < min(start, slots):  # thresholds at values of random curves
+            at, w = self.shape()
+            v = np.zeros(self.x.shape[1], np.int16)
+            comparator(self.x, *self.pad(at, w)[:3], rng.integers(0, len(self.x) - at.max()), self.limit(w), v)
+            theta = int(rng.choice(v)) // grid * grid
+            if (tuple(at), tuple(w), theta) not in self.where:
+                self.put(len(self.where), at, w, theta)
+
+    def limit(self, w):
+        return self.top * max(w[w > 0].sum(), -w[w < 0].sum())
+
+    def pad(self, at, w):
+        return np.pad(at, (0, MOST - len(at))), np.pad(w, (0, MOST - len(w))), len(at), self.limit(w)
+
+    def shape(self, near=None):
+        """Places of the numbers, the first is 0, and weights"""
+        r = self.rng
+        if near is not None:  # one number is moved a little
+            n = self.n[near]
+            at, w = self.places[near, :n].copy(), self.w[near, :n].copy()
+            i = r.integers(n)
+            at[i] += r.integers(-2, 3)
+            if len(set(at)) == n and np.ptp(at) < self.width:
+                return self.order(at, w)
+        form = self.forms[r.integers(len(self.forms))]
+        if form == 'slope':
+            s = r.integers(2, 4)
+            return np.arange(2 * s), np.repeat([-1, 1], s)
+        w = np.array(FORMS[form])
+        return self.order(r.choice(self.width, len(w), replace=False), w)
+
+    def order(self, at, w):
+        o = np.argsort(at)
+        at, w = at[o] - at.min(), w[o]
+        return at, -w if len(w) == 2 and w[0] > 0 else w  # x_i - x_j >= t is the inverse of x_j - x_i >= 1 - t
+
+    def all(self):
+        """Every one of the comparisons"""
+        out = {}
+        for form in self.forms:
+            if form == 'slope':
+                for n in (2, 3):
+                    out[form, n] = np.arange(2 * n), np.repeat([-1, 1], n)
+                continue
+            for at in np.ndindex(*[self.width] * len(FORMS[form])):
+                if len(set(at)) == len(at):
+                    at, w = self.order(np.array(at), np.array(FORMS[form]))
+                    out[tuple(at), tuple(w)] = at, w
+        return list(out.values())
+
+    def put(self, s, at, w, theta):
+        self.where.pop(self.name[s], None)
+        self.places[s], self.w[s], self.n[s], self.lim[s] = self.pad(at, w)
+        self.theta[s], self.span[s], self.name[s] = theta, at.max(), (tuple(at), tuple(w), theta)
+        self.where[self.name[s]] = s
+
+    def look(self, m):
+        """The slots that the gates read, and those that are empty"""
+        c = m.src[..., 1][(m.src[..., 0] == 0) & (m.src[..., 1] >= self.first)] - self.first
+        read = np.zeros(self.slots, bool)
+        read[c] = True
+        self.used, self.empty = np.flatnonzero(read), list(np.flatnonzero(~read))
+
+    def draw(self, m, l, n, inputs):
+        """As Stack.draw, from the comparators in use only, where they fit into the window"""
+        out = m.draw(l, n, inputs)
+        i = np.flatnonzero(out[:, 0] == 0)
+        c = self.rng.integers(0, self.first + len(self.used), len(i))
+        own = c >= self.first
+        c[own] = self.used[c[own] - self.first] + self.first
+        room = np.full(len(i), m.W[l, 0])
+        if not self.beyond:
+            room[own] -= self.span[c[own] - self.first]
+        out[i, 1], out[i, 2] = c, self.rng.integers(0, room)
+        return out
+
+    def best(self, m, l, pattern, t, q, x):
+        """Gain and choice of the best fresh comparator for a gate of layer l"""
+        W, r, some = m.W[l, 0], self.rng, []
+        if self.draws:
+            for _ in range(self.draws):
+                near = self.used[r.integers(len(self.used))] if len(self.used) and r.random() < self.change else None
+                at, w = self.shape(near)
+                room = W if self.beyond else W - at.max()
+                if room > 0:
+                    some.append((at, w, r.integers(room)))
+        else:
+            some = [(at, w, o) for at, w in self.all() for o in range(W if self.beyond else max(0, W - at.max()))]
+        places, w, n, lim = zip(*[self.pad(at + o, w) for at, w, o in some])
+        n, lim = np.array(n), np.array(lim)
+        gain, u, theta, i, turned, z = fresh(x, np.array(places), np.array(w), n, lim, m.R[l, 0], pattern, m.k, t, q, self.grid)
+        return gain, (*some[u][:2], theta), some[u][2], i, turned, z
+
+    def slot(self, unit, V, x):
+        """The channel of this comparator, a new one if there is none"""
+        at, w, theta = unit
+        s = self.where.get((tuple(at), tuple(w), theta))
+        if s is None or s in self.empty:
+            if s is None:
+                if not self.empty:
+                    return None
+                s = self.empty[-1]
+                self.put(s, at, w, theta)
+                self.found += 1
+            self.empty.remove(s)
+            fill(x, np.array([s]), self.first, self.places, self.w, self.n, self.lim, self.theta, V)
+        return self.first + s
+
+    def votes(self, m, X, x, part=1000):
+        """Class counts for the prepared bits X and the curves x (examples, places)"""
+        self.look(m)
+        return np.concatenate([m.run(np.concatenate([X[:, e:e + part], self.bits(x[e:e + part], self.used)])) for e in range(0, len(x), part)], 1)
+
+    def bits(self, x, slots=None):
+        """(slots, examples, places) for the curves x (examples, places)"""
+        slots = np.arange(len(self.where)) if slots is None else slots
+        V = np.zeros((self.slots * LENGTH, len(x)), np.uint8)
+        fill(np.ascontiguousarray(x.astype(np.int16).T), slots, 0, self.places, self.w, self.n, self.lim, self.theta, V)
+        return V.reshape(self.slots, LENGTH, len(x)).transpose(0, 2, 1)
+
+
+def linear(net, places, w, t, bits):
+    """sum of w times the numbers at these places >= t, from two-input gates (input_bits.Net)"""
+    if len(places) == 1:
+        return net.unit(places, None, t, bits)
+    if len(places) == 2:
+        return net.unit([places[int(np.argmax(w))], places[int(np.argmin(w))]], None, t, bits)
+    sides = []
+    for sign in (1, -1):
+        numbers = []
+        for p, a in zip(places, w):
+            if a * sign > 0:  # weight 2 is a shift
+                numbers.append([0] * (abs(a) - 1) + [net.wire(('x', int(p), b)) for b in range(bits)])
+        total = numbers[0] if numbers else [0]
+        for number in numbers[1:]:
+            out, c = [], 0
+            for b in range(max(len(total), len(number))):
+                u, v = (z[b] if b < len(z) else 0 for z in (total, number))
+                out.append(net.differ(net.differ(u, c), v))
+                c = net.carry(u, c, v)
+            total = out + [c]
+        sides.append(total)
+    n = max(max(len(z) for z in sides), int(abs(t)).bit_length()) + 1
+    a, b = net.add(sides[0], max(0, -t), n), net.add(sides[1], max(0, t), n)
+    c = 1
+    for u, v in zip(a, b):
+        c = net.carry(u, net.no(v), c)
+    return c
+
+
 class Counting(Stack):
     def __init__(self, channels, places, layers, votes, J, rng, k):
         super().__init__(channels, places, layers, votes, J, rng)
@@ -171,16 +416,21 @@ class Counting(Stack):
         return np.concatenate(out, 1).astype(np.int64)
 
 
-def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, sharp=1., single=False, watch=None):
-    """X (channels, examples, places), the last channel constant 0"""
+def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, sharp=1., single=False, watch=None, free=None):
+    """X (channels, examples, places), the last channel constant 0. free: Comparators, the channels after those of X"""
     rng, d, at, n = m.rng, m.d, m.at, get_num_threads()
     E = min(batch, X.shape[1])
     total, K = at[-1], m.k
     V, U, S = np.zeros((total, E), np.uint8), np.zeros((total - d, E), np.int8), np.zeros((m.J, E), np.int16)
     H, M, seen, queue, shift = np.zeros((n, total, E), np.int8), np.zeros((n, total, E), np.int8), np.zeros((n, total), np.uint8), np.zeros((n, total), np.int64), np.zeros((n, m.J, E), np.int16)
     prob, places = np.zeros((m.J, E), np.float32), X.shape[2]
+    zero, given = len(X) - 1, len(X) * places
+    draw = m.draw if free is None else lambda *a: free.draw(m, *a)
+    if free:
+        assert free.beyond or max(free.width, 6 * ('slope' in free.forms)) <= m.W[1, 0], 'the comparators do not fit into the window'
+        free.used, free.V, x = np.arange(len(free.where)), V, None
     for g, l in enumerate(m.layer):
-        m.src[g] = m.draw(l, K, inputs)
+        m.src[g] = draw(l, K, inputs)
     W, N, t = m.unroll()
     order, now = np.zeros(0, np.int64), 0
     for step in range(steps):
@@ -190,7 +440,11 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
             order, now = rng.permutation(X.shape[1]), 0
         part = np.sort(order[now:now + E])
         now += E
-        V[:d], z = X[:, part].transpose(0, 2, 1).reshape(d, E), y[part]
+        V[:given], z = X[:, part].transpose(0, 2, 1).reshape(given, E), y[part]
+        if free:
+            free.look(m)
+            x = np.ascontiguousarray(free.x[:, part])
+            fill(x, free.used, free.first, free.places, free.w, free.n, free.lim, free.theta, V)
         forward(d, at, W, N, t, V, U, m.votes, S)
         before = softmax(S.astype(np.int64), z, scale, prob)
         start, who, sign = readers(d, W, N, total)
@@ -199,12 +453,20 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
             l, copies = m.layer[g], m.copies(g)
             q = np.zeros((len(copies), E), np.float32)
             effects(copies, d, at, t, V, U, start, who, sign, m.votes, prob, z, scale, H, M, seen, queue, shift, q)
-            cand = np.concatenate([[[0, m.width[0] - 1, 0]], m.src[g], m.draw(l, wires, inputs)])  # constant, own wires, new ones
+            cand = np.concatenate([[[0, zero, 0]], m.src[g], draw(l, wires, inputs)])  # constant, own wires, new ones
             I = V[m.rows(l, m.src[g])] ^ m.N[g].astype(np.uint8)[:, None, None]
             Q = swaps(I.reshape(K, -1), V[m.rows(l, cand)].reshape(len(cand), -1), U[copies - d].ravel(), int(m.t[g]), q.ravel())
             i, j, a = np.unravel_index(Q.argmax(), Q.shape)
-            if Q[i, j, a] > 0:
-                plans.append((Q[i, j, a], g, i, cand[j % len(cand)], j // len(cand), a - 1))
+            plan = Q[i, j, a], g, i, cand[j % len(cand)], j // len(cand), a - 1
+            if free:
+                pattern = (I.astype(np.int64) << np.arange(K)[:, None, None]).sum(0)
+                gain, unit, o, i, turned, a = free.best(m, l, pattern, int(m.t[g]), q, x)
+                if gain > max(plan[0], 0):
+                    s = free.slot(unit, V, x)
+                    if s is not None:
+                        plan = gain, g, i, np.array([0, s, o]), turned, a - 1
+            if plan[0] > 0:
+                plans.append(plan)
         plans.sort(key=lambda p: -p[0])
 
         def change(some):
@@ -305,6 +567,87 @@ def check():
     learn(m, X, y, 200, 3, 20)
     assert (m.run(X)[:, 7] == direct(7)[0]).all()
     print(f'learning: {100 * (m.run(X).argmax(0) != y).mean():.0f}% wrong on 40 random examples')
+    check_free()
+
+
+def check_free():
+    rng = np.random.default_rng(1)
+    E, curve = 60, rng.integers(0, 64, (60, LENGTH))
+    y, tried = rng.integers(0, 3, E), 0
+    X = constant(rng.integers(0, 2, (2, E, LENGTH)).astype(np.uint8))
+    plain = lambda at, w, theta, o, c: all(o + p < LENGTH for p in at) and sum(int(v) * int(c[o + p]) for p, v in zip(at, w)) >= theta
+    for beyond in (False, True):
+        for forms, spec, k in ((['one', 'pair'], '6:7', 4), (['one', 'pair'], '0:5', 3), (list(FORMS), '6:7', 5)):
+            free = Comparators(curve, len(X), 300, spec, forms, .5, beyond, rng, 40)
+            m = Counting(len(X) + 300, LENGTH, [(12, 8, 1), (8, 3, 2)], 2, 3, rng, k)
+            free.look(m)
+            free.used = np.arange(40)
+            B = free.bits(curve)
+            for s in range(40):
+                assert all(B[s, e, p] == plain(*free.name[s], p, curve[e]) for e in range(0, E, 9) for p in range(LENGTH))
+            for g, l in enumerate(m.layer):
+                m.src[g] = free.draw(m, l, k, .3)
+                m.t[g] = rng.integers(1, k + 1)
+                own = m.src[g][(m.src[g][:, 0] == 0) & (m.src[g][:, 1] >= len(X))]
+                assert (own[:, 2] + (0 if beyond else free.span[own[:, 1] - len(X)]) < m.W[l, 0]).all()
+            for g in range(0, len(m.t), 2):  # the gain of the best comparator: against the gate itself, and no other threshold is better
+                l = m.layer[g]
+                bit, P, q = rng.integers(0, 2, (k, m.P[l], E)), m.P[l], rng.normal(size=(m.P[l], E)).astype(np.float32)
+                pattern, t = (bit << np.arange(k)[:, None, None]).sum(0), int(m.t[g])
+                gain, (at, w, theta), o, i, turned, z = free.best(m, l, pattern, t, q, free.x)
+                assert o + (0 if beyond else at.max()) < m.W[l, 0]
+
+                def direct(theta, i, turned, z):
+                    new = np.array([[plain(at, w, theta, o + p * m.R[l, 0], c) for c in curve] for p in range(P)]) ^ turned
+                    return (((bit.sum(0) - bit[i] + new >= t + z - 1).astype(int) - (bit.sum(0) >= t)) * q).sum()
+                assert abs(direct(theta, i, turned, z) - gain) < 1e-3, (gain, direct(theta, i, turned, z))
+                for _ in range(20):
+                    assert direct(theta + rng.integers(-9, 10), rng.integers(k), rng.integers(2), rng.integers(3)) < gain + 1e-3
+                    tried += 1
+    print(f'free comparators: bits, windows and gains are right, none of {tried} other choices is better')
+    whole = rng.integers(0, 64, (500, 7))
+    for _ in range(300):
+        at, w = free.shape()
+        t, n = int(rng.integers(-free.limit(w) + 1, free.limit(w))), Net()
+        u = linear(n, at, w, t, 6)
+        out = np.full(500, u) if u in (0, 1) else n.values(whole)[u] if u > 0 else 1 - n.values(whole)[-u]
+        assert (out == (whole[:, at] @ w >= t)).all(), (at, w, t)
+    print('comparators built from two-input gates are right')
+    for beyond in (False, True):
+        free = Comparators(curve, len(X), 30, '6:7', list(FORMS), .5, beyond, rng, 20)  # few slots, so that they are used again
+        m, seen = Counting(len(X) + 30, LENGTH, [(10, 8, 1)], 3, 3, rng, 4), []
+
+        def watch(step, loss, kept):
+            free.look(m)
+            B = free.bits(free.x[:, part(step)].T, free.used)
+            seen.append(all((free.V[(len(X) + s) * LENGTH:][:LENGTH] == B[s].T).all() for s in free.used) and len(free.where) == sum(n is not None for n in free.name))
+            own = m.src[(m.src[..., 0] == 0) & (m.src[..., 1] >= len(X))]
+            seen[-1] &= bool((own[:, 2] + (0 if beyond else free.span[own[:, 1] - len(X)]) < 8).all())
+        part = lambda step: slice(None)
+        learn(m, X, y, 300, 3, 20, 1000, .5, single=True, watch=watch, free=free)
+        assert all(seen) and free.found > 30
+        B = np.concatenate([X, free.bits(curve, free.used)])
+        assert (m.run(B) == free.votes(m, X, curve)).all()
+        print(f'learning with free comparators: the slots always hold the bits of their units, {free.found} found, {100 * (m.run(B).argmax(0) != y).mean():.0f}% wrong')
+
+
+def alive(m):
+    """Gates that a vote depends on"""
+    on = m.layer == m.L
+    for l in range(m.L, 1, -1):
+        for s, c, _ in m.src[(m.layer == l) & on].reshape(-1, 3):
+            if s:
+                on[m.first[s] + c] = True
+    return on
+
+
+def report(m, free, given):
+    src = m.src[alive(m)].reshape(-1, 3)
+    own = src[(src[:, 0] == 0) & (src[:, 1] >= given)]
+    slots, net = np.unique(own[:, 1]) - given, Net()
+    cost = net.size([linear(net, *(np.array(v) for v in free.name[s][:2]), free.name[s][2], int(np.log2(free.top))) for s in slots])
+    prepared = src[(src[:, 0] == 0) & (src[:, 1] < given - 1)]
+    return f' | {len(slots)} comparators on {len(own)} wires, {cost} two-input gates per place | {len(np.unique(prepared[:, 1]))} prepared bits on {len(prepared)} wires'
 
 
 if __name__ == '__main__':
@@ -324,19 +667,41 @@ if __name__ == '__main__':
     p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start')
     p.add_argument('--sharp', type=float, default=1., help='and from 80%% of the steps on. Equal to --sharp0: no schedule')
     p.add_argument('--single', action='store_true', help='if the changes of a step fail together, try them one after the other')
+    p.add_argument('--round', type=int, default=0, help='bits per number, 0: real numbers')
+    p.add_argument('--free', default='', help='comparators that the gates choose: draws per gate (0: all) : width. Needs --round')
+    p.add_argument('--forms', default='one,pair', help='kinds of them: ' + ', '.join(FORMS))
+    p.add_argument('--grid', type=int, default=1, help='their thresholds are multiples of this')
+    p.add_argument('--change', type=float, default=0., help='share of the fresh ones that are small changes of others in use')
+    p.add_argument('--beyond', action='store_true', help='only their first number has to be in the window of the gate')
+    p.add_argument('--slots', type=int, default=4096, help='places for them')
+    p.add_argument('--keep', default='', help='file for the circuit and its comparators')
     p.add_argument('--verbose', action='store_true')
     p.add_argument('--seeds', type=int, nargs='*', default=[1])
     a = p.parse_args()
     if a.mode == 'check':
         check()
     else:
-        X, y, Xt, yt = load(a.encoding, a.examples, a.data)
+        if a.round:
+            x, y, xt, yt = curves(a.examples, a.data)
+            lo, hi = np.quantile(x, [.001, .999])
+            whole = lambda z: np.clip(np.floor((z - lo) / (hi - lo) * 2 ** a.round), 0, 2 ** a.round - 1).astype(np.float32)
+            x, xt = whole(x), whole(xt)
+        if a.encoding == 'none':
+            X, Xt = (np.zeros((0, *z.shape), np.uint8) for z in (x, xt))
+        else:
+            X, y, Xt, yt = load(a.encoding, a.examples, a.data, whole if a.round else lambda z: z)
         X, Xt = constant(X), constant(Xt)
         for seed in a.seeds:
             start = time.perf_counter()
-            m = Counting(len(X), LENGTH, [tuple(int(v) for v in l.split(':')) for l in a.layers], a.votes, 10, np.random.default_rng(seed), a.wires)
-            wrong = lambda x, z: 100 * float((m.run(x).argmax(0) != z).mean())
+            rng = np.random.default_rng(seed)
+            free = Comparators(x, len(X), a.slots, a.free, a.forms.split(','), a.change, a.beyond, rng, grid=a.grid) if a.free else None
+            m = Counting(len(X) + (a.slots if free else 0), LENGTH, [tuple(int(v) for v in l.split(':')) for l in a.layers], a.votes, 10, rng, a.wires)
+            votes = (lambda z: free.votes(m, z, x if z is X else xt)) if free else m.run
+            wrong = lambda x, z: 100 * float((votes(x).argmax(0) != z).mean())
             seen = []
             say = lambda s, loss, kept: seen.append(kept) or print(f'  step {s}: loss {loss:.3f}, kept {np.mean(seen[-a.steps // 10:]):.1f} per step, none in {100 * np.mean(np.array(seen[-a.steps // 10:]) == 0):.0f}%, test {wrong(Xt, yt):.1f}%, {time.perf_counter() - start:.0f} s', flush=True) if a.verbose and s % (a.steps // 10) == 0 else seen.append(kept)
-            learn(m, X, y, a.steps, a.pick, a.candidates, a.batch, a.inputs, a.sharp0, a.sharp, a.single, watch=say)
-            print(f'positions {m.P[1:]} | seed {seed} | wrong: train {wrong(X, y):5.1f}% test {wrong(Xt, yt):5.1f}% | {len(m.t)} shared gates with {a.wires} wires | {time.perf_counter() - start:.0f} s', flush=True)
+            learn(m, X, y, a.steps, a.pick, a.candidates, a.batch, a.inputs, a.sharp0, a.sharp, a.single, watch=say, free=free)
+            print(f'positions {m.P[1:]} | seed {seed} | wrong: train {wrong(X, y):5.1f}% test {wrong(Xt, yt):5.1f}% | {len(m.t)} shared gates with {a.wires} wires | {time.perf_counter() - start:.0f} s{report(m, free, len(X)) if free else ''}', flush=True)
+            if a.keep:
+                with open(f'{a.keep}.{seed}', 'wb') as f:
+                    pickle.dump({'arguments': vars(a), 'src': m.src, 'N': m.N, 't': m.t, 'layer': m.layer, 'first': m.first, 'units': free.name if free else None, 'prepared': len(X)}, f)
