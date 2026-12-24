@@ -215,6 +215,7 @@ if __name__ == '__main__':
     p.add_argument('--depth', type=int, default=4)
     p.add_argument('--steps', type=int, default=3000)
     p.add_argument('--pick', type=int, default=8)
+    p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start; as --sharp: no schedule')
     p.add_argument('--sharp', type=float, default=1.)
     p.add_argument('--single', action='store_true', help='if the changes of a step fail together, try them one after the other')
     p.add_argument('--model', choices=['linear', 'forest', 'mlp', 'cnn'])
@@ -238,7 +239,7 @@ if __name__ == '__main__':
     rng, P = np.random.default_rng(a.seed), len(at)
     m = Shared(len(W), 10, a.gates // a.depth, a.depth, P, rng, region=regions(at, a.regions))
     m.free = True
-    live = learn(m, W, y, rng, a.steps, a.pick, price=price, sharp=a.sharp, together=together, single=a.single)
+    live = learn(m, W, y, rng, a.steps, a.pick, price=price, sharp0=a.sharp0, sharp=a.sharp, together=together, single=a.single)
     took = time.perf_counter() - start
     train, test = (100 * (predict(m, x) != z).mean() for x, z in ((W, y), (Wt, yt)))
     idle = ' '.join(f'{100 * np.mean([k == 0 for k in part]):.0f}' for part in np.array_split(m.kept, 5))
