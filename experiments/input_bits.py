@@ -38,6 +38,11 @@ integer arithmetic. Net builds such comparisons from two-input gates and counts 
   python input_bits.py cnn --encoding real --data 7          (needs torch; also: window, forest)
 """
 import argparse
+import hashlib
+import os
+import pickle
+import sys
+import tempfile
 import time
 
 import numpy as np
@@ -253,14 +258,54 @@ class Free:
         return top
 
 
-def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.3, sharp0=.03, sharp=1., single=False, watch=None, batch=0, price=0.):
+class State:
+    """
+    Keeps an unfinished run in a file, so that the same command continues it. With the environment variable
+    KEEP_STATE=FOLDER every run of `circuit` does this. The continued run gives exactly the result of an uninterrupted one
+    """
+
+    def __init__(self, path, every=240.):
+        self.path, self.every, self.start, self.before = path, every, time.perf_counter(), 0.
+        self.last = self.start
+
+    def seconds(self):
+        return self.before + time.perf_counter() - self.start
+
+    def save(self, step, c, free, rng):
+        if time.perf_counter() - self.last < self.every:
+            return
+        with open(self.path + '.new', 'wb') as f:
+            pickle.dump((step, c.A, c.B, c.T, free.unit if free else None, rng.bit_generator.state, self.seconds()), f)
+        os.replace(self.path + '.new', self.path)
+        self.last = time.perf_counter()
+
+    def load(self, c, free, rng):
+        if not os.path.exists(self.path):
+            return 0
+        with open(self.path, 'rb') as f:
+            step, c.A[:], c.B[:], c.T[:], unit, rng.bit_generator.state, self.before = pickle.load(f)
+        if free:
+            free.unit[:] = unit
+        print('continues at step', step, file=sys.stderr, flush=True)
+        return step
+
+    def done(self):
+        if os.path.exists(self.path):
+            os.remove(self.path)
+
+
+def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.3, sharp0=.03, sharp=1., single=False, watch=None, batch=0, price=0., state=None):
     """
     The descent of shared_scaling.learn with `pick` gates per step, but with a choice of how candidate wires are
     drawn: inputs < 0 uniformly from all signals of earlier layers, otherwise this share from the inputs and the
     rest from gates. free: draw fresh threshold units too, afterwards free.unit has the units of the slots.
     batch: learn on so many examples, others every 10 steps. price: nats per gate and per free unit in use, counted
-    at the final sharpness of the votes and in proportion before
+    at the final sharpness of the votes and in proportion before. state: a State, to continue after an interruption
     """
+    first = state.load(c, free, rng) if state else 0
+    if first and free:
+        for s in range(free.first, c.d):
+            X[s] = free.bits(free.unit[s])
     everything, classes, curve = X, y, free.x if free else None
     if batch:
         everything = X.copy()
@@ -276,7 +321,9 @@ def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.
         if inputs < 0 or below == d:
             return rng.integers(0, below, n)
         return np.where(rng.random(n) < inputs, rng.integers(0, d, n), rng.integers(d, below, n))
-    for step in range(steps):
+    for step in range(first, steps):
+        if state and step % 10 == 0:
+            state.save(step, c, free, rng)
         f = step / steps
         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / (votes * P) ** .5)
         h = heat * 2 * scale * max(0., 1 - f / .8)
@@ -476,12 +523,17 @@ def circuit(a, seed):
         free = Free(x, first + a.slots, first, a.window, a.stride, P, a.free, a.change, rng, a.grid, 2 ** a.round if a.grid else 0)
         W = np.concatenate([W, np.stack([free.bits(u) for u in free.unit[first:]])])
     c = Circuit(len(W), 10, a.gates // a.depth, a.depth, rng)
+    state = None
+    if os.environ.get('KEEP_STATE') and not a.old:
+        name = hashlib.sha256(repr((sorted((k, v) for k, v in vars(a).items() if k != 'seeds'), seed)).encode()).hexdigest()[:16]
+        os.makedirs(os.environ['KEEP_STATE'], exist_ok=True)
+        state = State(os.path.join(os.environ['KEEP_STATE'], name))
     if a.old:
         from shared_scaling import learn as learn_old
         size = learn_old(c, W, y, P, rng, a.steps, a.wires, pick=a.pick)
     else:
-        size = learn(c, W, y, P, rng, a.steps, a.pick, a.wires, a.inputs, free, sharp0=a.sharp0, sharp=a.sharp, single=a.single, batch=a.batch, price=a.price)
-    seconds = time.perf_counter() - start
+        size = learn(c, W, y, P, rng, a.steps, a.pick, a.wires, a.inputs, free, sharp0=a.sharp0, sharp=a.sharp, single=a.single, batch=a.batch, price=a.price, state=state)
+    seconds = state.seconds() if state else time.perf_counter() - start
     if free:
         for s in range(first, len(W)):
             W[s] = free.bits(free.unit[s])
@@ -498,6 +550,8 @@ def circuit(a, seed):
         units = (bank_units(a.encoding, x, a.window) if a.encoding != 'none' else []) + (free.unit[first:] if free else [])
         assert len(units) == len(W)
         extra = gates_of([u for u, on in zip(units, live) if on], a.round)
+    if state:
+        state.done()
     if a.votes:
         np.save(f'{a.votes}.{seed}', np.concatenate([counts(c, Wt, P), yt[None]]))
     bad = [100 * float((counts(c, w, P).argmax(0) != z).mean()) for w, z in ((W, y), (Wt, yt))]
@@ -622,6 +676,31 @@ def check():
     learn(c, np.stack([free.bits(u) for u in free.unit]), y, 13, rng, 30, 3, 20, .5, free, watch=lambda s, V: seen.append(all((V[i] == free.bits(u)).all() for i, u in enumerate(free.unit))))
     assert all(seen)
     print('learning: the slots always hold the bits of their units')
+    # a run that is interrupted and continued ends as one that is not
+    with tempfile.TemporaryDirectory() as folder:
+        class Stop(Exception):
+            pass
+
+        def stop(step, V):
+            if step == 34:
+                raise Stop
+        for batch in (0, 40):
+            ends = []
+            for cut in (False, True):
+                for watch in ([stop, None] if cut else [None]):
+                    r2 = np.random.default_rng(5)
+                    f2 = Free(free.x, 40, 6, free.window, free.stride, free.P, '4:7:2', .5, r2, free.grid, free.top)
+                    f2.unit[:6] = free.unit[:6]
+                    c2 = Circuit(40, 10, 30, 3, r2)
+                    try:
+                        learn(c2, np.stack([f2.bits(u) for u in f2.unit]), y, free.P, r2, 80, 3, 20, .5, f2, batch=batch, state=State(f'{folder}/{batch}', 0.) if cut else None, watch=watch)
+                    except Stop:
+                        continue
+                    ends.append((c2, f2, r2.random()))
+            (a1, f1, z1), (a2, f2, z2) = ends
+            assert z1 == z2 and all((u == v).all() for u, v in ((a1.A, a2.A), (a1.B, a2.B), (a1.T, a2.T)))
+            assert all((u[0] == v[0]).all() and (u[1] == v[1]).all() and u[2] == v[2] for u, v in zip(f1.unit, f2.unit))
+    print('a run that is interrupted and continued ends exactly like one that is not')
 
 
 if __name__ == '__main__':
