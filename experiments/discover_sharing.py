@@ -59,6 +59,7 @@ class Shared:
         self.A, self.B, self.T = (rng.integers(0, below, (P + 1, K)), rng.integers(0, below, (P + 1, K)), rng.integers(1, 15, (P + 1, K)))
         self.own = np.ones((P, K), bool)
         self.word = np.log(16. * below ** 2)  # nats to describe one gate
+        self.free = False  # True: only deviations cost, the gates of the pattern do not
         self.V, self.S = None, None
 
     def run(self, X):
@@ -80,7 +81,7 @@ class Shared:
 
     def description(self, live):
         use = live[:, self.c.d:]
-        return float((self.word * (use & self.own).sum(0)).sum() + self.word[(use & ~self.own).any(0)].sum())
+        return float((self.word * (use & self.own).sum(0)).sum() + (0 if self.free else self.word[(use & ~self.own).any(0)].sum()))
 
 
 def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1., ramp=False, watch=None):
@@ -131,7 +132,7 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
                 own.append((Q[w], cand_p[w[0]], w[1]))
             word = price * m.word[g]
             alone = np.array([o[0] for o in own]) - word
-            value = np.maximum(F, alone[:, None, None]).sum(0) - word  # the pattern itself has to be described too
+            value = np.maximum(F, alone[:, None, None]).sum(0) - (0 if m.free else word)  # the pattern itself has to be described too
             w = np.unravel_index(value.argmax(), value.shape)
             follow = F[:, w[0], w[1]] >= alone if value[w] > alone.sum() else np.zeros(len(at_work), bool)
             plans.append((g, side, cand[w[0]], w[1], at_work, follow, own))
@@ -204,6 +205,7 @@ if __name__ == '__main__':
     p.add_argument('--pick', type=int, default=4)
     p.add_argument('--price', type=float, default=1., help='1: the real length of the description')
     p.add_argument('--ramp', action='store_true', help='raise the price in step with the sharpness of the votes')
+    p.add_argument('--free-pattern', action='store_true', help='charge for deviations only')
     p.add_argument('--shuffled', action='store_true')
     p.add_argument('--seeds', type=int, nargs='*', default=[1])
     a = p.parse_args()
@@ -220,7 +222,8 @@ if __name__ == '__main__':
         for seed in a.seeds:
             rng, start, track = np.random.default_rng(seed), time.perf_counter(), []
             m = Shared(len(W), 10, a.gates // a.depth, a.depth, P, rng)
+            m.free = a.free_pattern
             live = learn(m, W, y, rng, a.steps, a.pick, price=a.price, ramp=a.ramp, watch=lambda s, live: track.append(shared_part(m, live)) if s % max(1, a.steps // 8) == 0 else None)
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((W, y), (Wt, yt)))
             loss = softmax(m.run(W), y, np.float32(1 / (m.c.votes * P) ** .5), np.zeros((10, len(y)), np.float32))
-            print(f'{"shuffled" if a.shuffled else "in order"} | price {a.price:g}{' ramp' if a.ramp else ''} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f} | {time.perf_counter() - start:.0f} s', flush=True)
+            print(f'{"shuffled" if a.shuffled else "in order"} | price {a.price:g}{' ramp' if a.ramp else ''}{', pattern free' if a.free_pattern else ''} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f} | {time.perf_counter() - start:.0f} s', flush=True)
