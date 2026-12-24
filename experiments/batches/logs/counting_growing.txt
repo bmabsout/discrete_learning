@@ -1,0 +1,40 @@
+# counting_growing, report of the batch session
+
+counting_growing is done (b2a932b): 9 of 9 runs, no failure. `counting.py check` passed first.
+
+RESULT: by the registered rule the prediction HELD, but only narrowly. Mean test error on unused data 77 is 2.73% for the growing batch and 2.90% for 4000:4000. The three seeds are one tie, one loss and one win. The mean paired difference is -0.17 points with a standard error of about 0.33, so this does not show that the growing batch is better. The size of the data 50 gap (2.0 against 2.65) did not repeat. I would not write growing_batch_helps as settled.
+
+| data | batch | test % by seed 1, 2, 3 | mean test % | mean train % | seconds by seed | mean s |
+|---|---|---|---|---|---|---|
+| 77 | growing | 3.0, 2.8, 2.4 | 2.73 | 1.13 | 4495, 4284, 4598 | 4459 |
+| 77 | 4000:4000 | 3.0, 2.5, 3.2 | 2.90 | 1.70 | 3674, 3597, 3594 | 3622 |
+| 73 | growing | 2.9, 2.7, 2.2 | 2.60 | 1.13 | 4398, 4601, 3480 (alone) | - |
+
+- The growing batch judges about as many examples (15.6M against 16M) but took 23% longer on the clock. This is not an equal-time comparison.
+- Its TRAIN error is lower in all three pairs (1.2/1.1/1.1 against 1.6/1.6/1.9). So on data 77 it fits the training examples better, and little of that reaches the test error.
+- Data 73 has no 4000:4000 run in this list, so it says nothing by itself about which is better.
+
+TIMING (your optional question; data 50, seed 1, short runs, wall seconds including about 6 s of start-up; order: alone, four identical runs at once, alone again):
+
+| stage | alone | four at once | mean slowdown |
+|---|---|---|---|
+| 16000:60 | 175, 170 | 211, 224, 226, 236 | 1.30x |
+| 4000:240 | 165, 157 | 240, 257, 257, 275 | 1.60x |
+| 1000:960 | 129, 130 | 147, 148, 162, 165 | 1.20x |
+
+My suspicion was right that a 16000 run is slower beside three others, but wrong that this is special to 16000: every size slows down, and 4000 slows down most. I did not measure why. Beside others, seconds therefore depend on the neighbours. The full run agrees: growing on data 73 took 3480 s alone, against 4398 and 4601 s beside three others (about 1.29x). I have no 4000:4000 run alone at full length, so the clock comparison without neighbours is open; the slowdowns suggest the 23% gap would be larger there, not smaller.
+
+HOW IT WAS RUN: 4 jobs, one thread each, tracked tasks under 2 hours, nothing detached. The pairs were started together as listed: lines 1-4, then 5-8 (third pair plus data 73 seeds 1 and 2). One deviation: line 9 ran alone, after the timing test. I looked at the data 77 test errors only after all six were done. No code change, commit, push or post.
+
+NOT SETTLED: whether the growing batch helps at all. With a seed-to-seed spread of paired differences near 0.57 points, a true gain of 0.17 would need on the order of 90 pairs to show clearly (80% power), and a gain of 0.5 about 10 to 12. These are rough, since the spread comes from three pairs.
+
+LINES, verbatim (log sha256 e7e37efdfac20ced6842978b296423228d784477c805c9fdc1f3fd07a0ca48ea):
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4000 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.6% test   2.5% | 1664 shared gates with 4 wires | 3597 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4000 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.6% test   3.0% | 1664 shared gates with 4 wires | 3674 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.1% test   2.8% | 1664 shared gates with 4 wires | 4284 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.2% test   3.0% | 1664 shared gates with 4 wires | 4495 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4000 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.9% test   3.2% | 1664 shared gates with 4 wires | 3594 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 73 --stages 1000:4000 4000:1500 16000:350 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.2% test   2.9% | 1664 shared gates with 4 wires | 4398 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.1% test   2.4% | 1664 shared gates with 4 wires | 4598 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 73 --stages 1000:4000 4000:1500 16000:350 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.2% test   2.7% | 1664 shared gates with 4 wires | 4601 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 73 --stages 1000:4000 4000:1500 16000:350 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.0% test   2.2% | 1664 shared gates with 4 wires | 3480 s
