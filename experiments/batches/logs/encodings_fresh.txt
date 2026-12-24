@@ -1,0 +1,9 @@
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 1 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs .5 || train 1.7% test 10.4% (each 10.4) | size 1120 | inputs 1504, used 533 | 1148 s
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 1 --encoding levels:8 --old || train 10.5% test 25.1% (each 25.1) | size 1325 | inputs 128, used 128 | 1238 s
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 1 --encoding levels:8 --free 32:7:3 --change .5 --inputs .5 || train 0.4% test 8.2% (each 8.2) | size 1005 | inputs 1152, used 714 | 1767 s
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 2 --encoding levels:8 --old || train 10.0% test 25.1% (each 25.1) | size 1284 | inputs 128, used 128 | 1000 s
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 2 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs .5 || train 1.4% test 10.3% (each 10.3) | size 1126 | inputs 1504, used 518 | 907 s
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 3 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs .5 || train 1.5% test 10.8% (each 10.8) | size 1114 | inputs 1504, used 547 | 825 s
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 3 --encoding levels:8 --old || train 9.1% test 25.1% (each 25.1) | size 1355 | inputs 128, used 127 | 864 s
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 2 --encoding levels:8 --free 32:7:3 --change .5 --inputs .5 || train 0.2% test 8.5% (each 8.5) | size 1007 | inputs 1152, used 741 | 1345 s
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 3 --encoding levels:8 --free 32:7:3 --change .5 --inputs .5 || train 0.3% test 8.3% (each 8.3) | size 1008 | inputs 1152, used 724 | 1436 s
