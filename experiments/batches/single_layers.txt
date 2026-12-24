@@ -1,0 +1,15 @@
+# One after the other (--single) with several layers and with many gates per step, tuning data. Without it: stacked, stacked_bits, plain_bits, many_per_step
+stacked.py learn --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --single --seeds 1
+stacked.py learn --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --single --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --single --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 512:16:2 512:1:1 512:1:1 512:1:1 512:1:1 --votes 51 --single --seeds 1
+stacked.py learn --data 7 --encoding levels:32 --layers 512:12:1 512:1:1 512:1:1 --votes 51 --single --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --single --price 0.3 --together --pick 32 --steps 1250 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --single --price 0.3 --together --pick 32 --steps 2500 --seeds 1
+stacked.py learn --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --single --seeds 2
+stacked.py learn --data 7 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --single --seeds 2
+stacked.py learn --data 7 --encoding levels:32 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --single --seeds 2
+stacked.py learn --data 7 --encoding levels:32 --layers 512:16:2 512:1:1 512:1:1 512:1:1 512:1:1 --votes 51 --single --seeds 2
+stacked.py learn --data 7 --encoding levels:32 --layers 512:12:1 512:1:1 512:1:1 --votes 51 --single --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --single --price 0.3 --together --pick 32 --steps 1250 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --single --price 0.3 --together --pick 32 --steps 2500 --seeds 2

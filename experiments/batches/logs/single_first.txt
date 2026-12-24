@@ -1,0 +1,4 @@
+# One after the other if the changes of a step fail together, first short tests (1000 examples of tuning data, one seed; test / train, percent wrong)
+# counting gates, 200 steps:       35.4 / 30.6 before, 20.5 / 14.1 with --single, 22 and 19 s; before: 70 to 80% of the late steps without a change
+# main learner, 600 steps:         29.8 / 15.5 before, 28.1 / 11.7 with --single, 34 and 37 s; before: 48% of the last fifth without a change
+# two shared layers, 400 steps:    26.4 / 15.4 before, 21.3 / 5.6 with --single, 20 and 21 s; before: 74% of the last fifth without a change

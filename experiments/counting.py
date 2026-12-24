@@ -171,7 +171,7 @@ class Counting(Stack):
         return np.concatenate(out, 1).astype(np.int64)
 
 
-def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, sharp=1., watch=None):
+def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, sharp=1., single=False, watch=None):
     """X (channels, examples, places), the last channel constant 0"""
     rng, d, at, n = m.rng, m.d, m.at, get_num_threads()
     E = min(batch, X.shape[1])
@@ -206,25 +206,43 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
             if Q[i, j, a] > 0:
                 plans.append((Q[i, j, a], g, i, cand[j % len(cand)], j // len(cand), a - 1))
         plans.sort(key=lambda p: -p[0])
-        old = m.src.copy(), m.N.copy(), m.t.copy()
-        while plans:
-            for _, g, i, wire, turned, a in plans:
+
+        def change(some):
+            """Loss with these changes made, and what the gates were before"""
+            old = [(g, m.src[g].copy(), m.N[g].copy(), m.t[g]) for _, g, *_ in some]
+            for _, g, i, wire, turned, a in some:
                 m.src[g, i], m.N[g, i] = wire, turned
                 m.t[g] += a
-            for _, g, *_ in plans:
+            return refresh([g for _, g, *_ in some]), old
+
+        def back(old):
+            for g, *o in old:
+                m.src[g], m.N[g], m.t[g] = o
+            return refresh([g for g, *_ in old])
+
+        def refresh(gates):
+            for g in gates:
                 c = m.copies(g) - d
                 W[c], N[c], t[c] = m.rows(m.layer[g], m.src[g]).T, m.N[g], m.t[g]
-            forward(d, at, W, N, t, V, U, m.votes, S, min(m.layer[p[1]] for p in plans))
-            if softmax(S.astype(np.int64), z, scale, prob) <= before + 1e-3:
+            forward(d, at, W, N, t, V, U, m.votes, S, min(m.layer[g] for g in gates))
+            return softmax(S.astype(np.int64), z, scale, prob)
+        kept, few = 0, plans
+        while few:  # all together, then the better half, ...
+            loss, old = change(few)
+            if loss <= before + 1e-3:
+                kept = len(few)
                 break
-            for _, g, *_ in plans:
-                m.src[g], m.N[g], m.t[g] = (o[g] for o in old)
-                c = m.copies(g) - d
-                W[c], N[c], t[c] = m.rows(m.layer[g], m.src[g]).T, m.N[g], m.t[g]
-            forward(d, at, W, N, t, V, U, m.votes, S, min(m.layer[p[1]] for p in plans))
-            plans = plans[:len(plans) // 2]
+            back(old)
+            few = few[:len(few) // 2] if not single else []
+        if single and not kept:  # together they overshoot: one after the other, each only if it helps
+            for plan in plans:
+                loss, old = change([plan])
+                if loss <= before + 1e-3:
+                    before, kept = loss, kept + 1
+                else:
+                    back(old)
         if watch:
-            watch(step, before / E, len(plans))
+            watch(step, before / E, kept)
 
 
 def constant(X):
@@ -305,6 +323,7 @@ if __name__ == '__main__':
     p.add_argument('--inputs', type=float, default=.1, help='share of the candidate wires that come from the inputs')
     p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start')
     p.add_argument('--sharp', type=float, default=1., help='and from 80%% of the steps on. Equal to --sharp0: no schedule')
+    p.add_argument('--single', action='store_true', help='if the changes of a step fail together, try them one after the other')
     p.add_argument('--verbose', action='store_true')
     p.add_argument('--seeds', type=int, nargs='*', default=[1])
     a = p.parse_args()
@@ -317,6 +336,7 @@ if __name__ == '__main__':
             start = time.perf_counter()
             m = Counting(len(X), LENGTH, [tuple(int(v) for v in l.split(':')) for l in a.layers], a.votes, 10, np.random.default_rng(seed), a.wires)
             wrong = lambda x, z: 100 * float((m.run(x).argmax(0) != z).mean())
-            say = lambda s, loss, kept: print(f'  step {s}: loss {loss:.3f}, kept {kept}, test {wrong(Xt, yt):.1f}%, {time.perf_counter() - start:.0f} s', flush=True) if a.verbose and s % (a.steps // 10) == 0 else None
-            learn(m, X, y, a.steps, a.pick, a.candidates, a.batch, a.inputs, a.sharp0, a.sharp, watch=say)
+            seen = []
+            say = lambda s, loss, kept: seen.append(kept) or print(f'  step {s}: loss {loss:.3f}, kept {np.mean(seen[-a.steps // 10:]):.1f} per step, none in {100 * np.mean(np.array(seen[-a.steps // 10:]) == 0):.0f}%, test {wrong(Xt, yt):.1f}%, {time.perf_counter() - start:.0f} s', flush=True) if a.verbose and s % (a.steps // 10) == 0 else seen.append(kept)
+            learn(m, X, y, a.steps, a.pick, a.candidates, a.batch, a.inputs, a.sharp0, a.sharp, a.single, watch=say)
             print(f'positions {m.P[1:]} | seed {seed} | wrong: train {wrong(X, y):5.1f}% test {wrong(Xt, yt):5.1f}% | {len(m.t)} shared gates with {a.wires} wires | {time.perf_counter() - start:.0f} s', flush=True)

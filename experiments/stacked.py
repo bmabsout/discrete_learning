@@ -126,7 +126,7 @@ class Stack:
         return S.astype(np.int64)
 
 
-def learn(m, X, y, steps, pick=8, wires=128, inputs=.3, sharp0=.03, sharp=1., heat=0., watch=None):
+def learn(m, X, y, steps, pick=8, wires=128, inputs=.3, sharp0=.03, sharp=1., heat=0., single=False, watch=None):
     rng, d, at, E, n = m.rng, m.d, m.at, X.shape[1], get_num_threads()
     V, S, live = np.zeros((at[-1], E), np.uint8), np.zeros((m.J, E), np.int16), np.zeros(at[-1], bool)
     V[:d] = X.transpose(0, 2, 1).reshape(d, E)
@@ -134,7 +134,7 @@ def learn(m, X, y, steps, pick=8, wires=128, inputs=.3, sharp0=.03, sharp=1., he
     prob = np.zeros((m.J, E), np.float32)
     for g, l in enumerate(m.layer):
         m.src[g] = m.draw(l, 2, inputs)
-    owner = np.repeat(np.arange(len(m.T)), np.array(m.P)[m.layer])
+    owner, m.kept = np.repeat(np.arange(len(m.T)), np.array(m.P)[m.layer]), []
     for step in range(steps):
         f = step / steps
         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / m.votes ** .5)
@@ -162,15 +162,28 @@ def learn(m, X, y, steps, pick=8, wires=128, inputs=.3, sharp0=.03, sharp=1., he
             if value[w] > now:
                 plans.append((value[w] - now, g, side, cand[w], table if side == 0 else swap(table)))
         plans.sort(key=lambda p: -p[0])
-        old = m.src.copy(), m.T.copy()
-        while plans:
-            for _, g, side, wire, table in plans:
+        def change(some):
+            old = m.src.copy(), m.T.copy()
+            for _, g, side, wire, table in some:
                 m.src[g, side], m.T[g] = wire, table
             forward(d, at, *m.unroll(), V, m.votes, S)
-            if softmax(S.astype(np.int64), y, scale, prob) <= before + h + 1e-3:
+            return softmax(S.astype(np.int64), y, scale, prob), old
+        kept, few, limit = 0, plans, before + h + 1e-3
+        while few:  # all together, then the better half, ...
+            now, old = change(few)
+            if now <= limit:
+                kept = len(few)
                 break
             m.src[:], m.T[:] = old
-            plans = plans[:len(plans) // 2]
+            few = few[:len(few) // 2] if not single else []
+        if single and not kept:  # together they overshoot: one after the other, each only if it helps
+            for plan in plans:
+                now, old = change([plan])
+                if now <= limit:
+                    limit, kept = now + h + 1e-3, kept + 1
+                else:
+                    m.src[:], m.T[:] = old
+        m.kept.append(kept)
         if watch:
             watch(step, before)
     liveness(d, at, *m.unroll(), live)
@@ -268,6 +281,7 @@ if __name__ == '__main__':
     p.add_argument('--inputs', type=float, default=.3, help='share of the candidate wires that come from the inputs')
     p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start')
     p.add_argument('--sharp', type=float, default=1., help='and from 80%% of the steps on. Equal to --sharp0: no schedule')
+    p.add_argument('--single', action='store_true', help='if the changes of a step fail together, try them one after the other')
     p.add_argument('--heat', type=float, default=0.)
     p.add_argument('--seeds', type=int, nargs='*', default=[1])
     a = p.parse_args()
@@ -278,7 +292,7 @@ if __name__ == '__main__':
         for seed in a.seeds:
             start = time.perf_counter()
             m = Stack(len(X), LENGTH, [tuple(int(v) for v in l.split(':')) for l in a.layers], a.votes, 10, np.random.default_rng(seed))
-            used = learn(m, X, y, a.steps, a.pick, a.wires, a.inputs, a.sharp0, a.sharp, a.heat)
+            used = learn(m, X, y, a.steps, a.pick, a.wires, a.inputs, a.sharp0, a.sharp, a.heat, a.single)
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((X, y), (Xt, yt)))
             each = [int(used[m.layer == l].sum()) for l in range(1, m.L + 1)]
-            print(f'positions {m.P[1:]} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared gates {sum(each)} of {len(used)}, per layer {each} | {time.perf_counter() - start:.0f} s', flush=True)
+            print(f'positions {m.P[1:]} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared gates {sum(each)} of {len(used)}, per layer {each} | steps without a change {' '.join(f'{100 * np.mean(np.array(k) == 0):.0f}' for k in np.array_split(m.kept, 5))}% | {time.perf_counter() - start:.0f} s', flush=True)
