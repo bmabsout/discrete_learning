@@ -1,0 +1,15 @@
+# Counting gates, larger, longer, other windows, more wires from the inputs. So far best: 1024:8:1, 10000 steps, 4.35 (4.6 4.1) on tuning data. Two seeds each
+counting.py learn --data 7 --single --wires 4 --layers 2048:8:1 --votes 128 --steps 10000 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 1024:8:1 --votes 64 --steps 20000 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 1024:5:1 --votes 64 --steps 10000 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 1024:12:1 --votes 64 --steps 10000 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 1024:8:1 --votes 64 --steps 10000 --inputs .4 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 1024:8:1 --votes 32 --steps 10000 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 512:5:1 512:4:1 --votes 64 --steps 10000 --seeds 1
+counting.py learn --data 7 --single --wires 4 --layers 2048:8:1 --votes 128 --steps 10000 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 1024:8:1 --votes 64 --steps 20000 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 1024:5:1 --votes 64 --steps 10000 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 1024:12:1 --votes 64 --steps 10000 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 1024:8:1 --votes 64 --steps 10000 --inputs .4 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 1024:8:1 --votes 32 --steps 10000 --seeds 2
+counting.py learn --data 7 --single --wires 4 --layers 512:5:1 512:4:1 --votes 64 --steps 10000 --seeds 2
