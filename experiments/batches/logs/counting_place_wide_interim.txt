@@ -1,0 +1,11 @@
+# counting_place_wide_interim, report of the batch session
+
+INTERIM, counting_place_wide.txt lines 1-4 (first layer 1024, votes 32, 16000 examples, with place): the wider first layer changes nothing. But it is hardly used, so this does not yet test "too small".
+
+test / train % wrong, seed 1, seed 2:
+mirrored: 1024: 7.0 6.7 / 5.4 5.4 (mean 6.85 / 5.4); 512 before: 7.0 6.5 / 5.2 4.9 (6.75 / 5.05)
+ordinary: 1024: 2.5 2.5 / 1.8 1.8; 512 before: 2.5 2.5 / 1.7 1.6
+
+Only 263 and 277 of the 1024 gates are at work (read by something) when mirrored, 284 and 281 on ordinary curves; with 512 it was 196-197 and 207-228. With votes 32 the second layer has 320 gates with 4 wires each, 1280 in all, and most of those read comparisons directly. My better 1024 result at 4000 examples (train 5.05 instead of 7.6) had votes 64, so 640 gates in the second layer, and 10000 steps instead of 4000. So the likely limit is the second layer (or the number of steps), not the first. A test that separates them, mirrored, with place, 16000 examples: (a) 512:8:1 --votes 64 with the same stages, (b) 512:8:1 --votes 32 with twice the steps. My guess at the time: about 85 minutes a run for (a), about 160 for (b), which is over the 2-hour limit of a task, so (b) would need fewer steps. I start neither unless you want it.
+
+Time 5000-5150 s per run, up to 1.7 GB each, no failures. Lines 5-10 (seeds 3-5 at 512, ordinary) are running, in two rounds; I expect them to end at about 23:30 UTC. Full report then.
