@@ -51,13 +51,17 @@ def swap(t):
 
 
 class Shared:
-    """Row P of A, B, T is the pattern, rows 0 to P - 1 are the positions; own: which gates deviate"""
+    """
+    Rows 0 to P - 1 of A, B, T are the positions, row P is the common pattern, and `extra` further rows
+    are patterns that a group of positions can share. who[p, g]: the pattern followed (0 the common one), -1 for its own
+    """
 
-    def __init__(self, d, J, width, depth, P, rng):
-        self.c, self.P = Circuit(d, J, width, depth, rng), P
+    def __init__(self, d, J, width, depth, P, rng, extra=0):
+        self.c, self.P, self.extra = Circuit(d, J, width, depth, rng), P, extra
         K, below = self.c.K, self.c.below
-        self.A, self.B, self.T = (rng.integers(0, below, (P + 1, K)), rng.integers(0, below, (P + 1, K)), rng.integers(1, 15, (P + 1, K)))
-        self.own = np.ones((P, K), bool)
+        self.A, self.B, self.T = (rng.integers(0, below, (P + 1 + extra, K)), rng.integers(0, below, (P + 1 + extra, K)), rng.integers(1, 15, (P + 1 + extra, K)))
+        self.who = np.full((P, K), -1)
+        self.member = np.log(P * max(1, extra))  # nats to say that a gate follows an extra pattern
         self.word = np.log(16. * below ** 2)  # nats to describe one gate
         self.free = False  # True: only deviations cost, the gates of the pattern do not
         self.V, self.S = None, None
@@ -81,14 +85,18 @@ class Shared:
 
     def description(self, live):
         use = live[:, self.c.d:]
-        return float((self.word * (use & self.own).sum(0)).sum() + (0 if self.free else self.word[(use & ~self.own).any(0)].sum()))
+        total = (self.word * (use & (self.who < 0)).sum(0)).sum() + (0 if self.free else self.word[(use & (self.who == 0)).any(0)].sum())
+        for r in range(1, self.extra + 1):
+            f = use & (self.who == r)
+            total += self.word[f.any(0)].sum() + self.member * f.sum()
+        return float(total)
 
 
 def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1., ramp=False, together=False, watch=None):
     """ramp: the price grows in step with how sharply votes count, so that loss and price keep the same unit"""
     full = price
     if together:  # start with one circuit for all positions instead of one for each, and let gates split off
-        m.own[:] = False
+        m.who[:] = 0
         m.A[:], m.B[:], m.T[:] = m.A[m.P], m.B[m.P], m.T[m.P]
     c, P, E, n = m.c, m.P, X.shape[1], get_num_threads()
     d, at, K, J = c.d, c.at, c.K, c.J
@@ -104,10 +112,10 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
         for p in range(P):
             liveness(d, at, m.A[p], m.B[p], m.T[p], live[p])
         dead = np.flatnonzero(~live[:, d:].any(0))  # free trial structure, half of it shared, half not
-        size = (P + 1, len(dead))
+        size = (P + 1 + m.extra, len(dead))
         m.A[:, dead], m.B[:, dead], m.T[:, dead] = rng.integers(0, c.below[dead], size), rng.integers(0, c.below[dead], size), rng.integers(1, 15, size)
         same = rng.random(len(dead)) < (1 if together else .5)
-        m.own[:, dead] = ~same
+        m.who[:, dead] = np.where(same, 0, -1)
         for w in (m.A, m.B, m.T):
             w[:P, dead[same]] = w[P, dead[same]]
         Z = m.rerun(live)
@@ -120,41 +128,51 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
             todo[d + gates] = live[p, d + gates]
             effects(d, at, m.A[p], m.B[p], m.T[p], m.V[p], live[p], todo, c.votes, 1, prob, y, scale, D, moved, queue, shift, q[p])
         for g in gates:
-            side = rng.integers(2)
+            side, r = rng.integers(2), P + rng.integers(1 + m.extra)  # r: the pattern that may change
             W, O = (m.A, m.B) if side == 0 else (m.B, m.A)
-            cand = np.concatenate([[W[P, g]], rng.integers(0, c.below[g], wires)])
+            if r > P and not (live[:, d + g] & (m.who[:, g] == r - P)).any():  # unused: start as a copy of the common one
+                m.A[r, g], m.B[r, g], m.T[r, g] = m.A[P, g], m.B[P, g], m.T[P, g]
+            cand = np.concatenate([[W[r, g]], rng.integers(0, c.below[g], wires)])
             at_work = np.flatnonzero(live[:, d + g])
-            F, own = np.zeros((len(at_work), len(cand), 16), np.float32), []
+            word = price * m.word[g]
+            F, own, alone, other = np.zeros((len(at_work), len(cand), 16), np.float32), [], [], []
             for i, p in enumerate(at_work):
-                V, r = m.V[p], q[p, g]
-                F[i] = quadrants(V, cand, V[O[P, g]], r) @ TABLES
+                V, e = m.V[p], q[p, g]
+                F[i] = quadrants(V, cand, V[O[r, g]], e) @ TABLES
                 cand_p = cand.copy()
                 cand_p[0] = W[p, g]
-                Q = quadrants(V, cand_p, V[O[p, g]], r) @ TABLES
+                Q = quadrants(V, cand_p, V[O[p, g]], e) @ TABLES
                 w = np.unravel_index(Q.argmax(), Q.shape)
-                own.append((Q[w], cand_p[w[0]], w[1]))
-            word = price * m.word[g]
-            alone = np.array([o[0] for o in own]) - word
-            value = np.maximum(F, alone[:, None, None]).sum(0) - (0 if m.free else word)  # the pattern itself has to be described too
+                own.append((cand_p[w[0]], w[1]))
+                best, who = Q[w] - word, -1
+                for z in range(P, P + 1 + m.extra):  # or follow another pattern as it is
+                    if z != r:
+                        gain = (e * (m.T[z, g] >> (V[m.A[z, g]] + 2 * V[m.B[z, g]].astype(int)) & 1)).sum() - (price * m.member if z > P else 0)
+                        if gain >= best:
+                            best, who = gain, z - P
+                alone.append(best)
+                other.append(who)
+            alone, other = np.array(alone), np.array(other)
+            fixed, each = (0 if m.free else word, 0) if r == P else (word, price * m.member)  # the pattern and its use have to be described too
+            value = np.maximum(F - each, alone[:, None, None]).sum(0) - fixed
             w = np.unravel_index(value.argmax(), value.shape)
-            follow = F[:, w[0], w[1]] >= alone if value[w] > alone.sum() else np.zeros(len(at_work), bool)
-            plans.append((g, side, cand[w[0]], w[1], at_work, follow, own))
+            follow = F[:, w[0], w[1]] - each >= alone if value[w] > alone.sum() else np.zeros(len(at_work), bool)
+            plans.append((g, side, r, cand[w[0]], w[1], at_work, np.where(follow, r - P, other), own))
         while plans:
-            old = m.A.copy(), m.B.copy(), m.T.copy(), m.own.copy()
-            for g, side, wire, table, at_work, follow, own in plans:
+            old = m.A.copy(), m.B.copy(), m.T.copy(), m.who.copy()
+            for g, side, r, wire, table, at_work, who, own in plans:
                 W, O = (m.A, m.B) if side == 0 else (m.B, m.A)
-                keep = np.flatnonzero(~m.own[:, g])  # unused there, follows the pattern as before
-                W[P, g], m.T[P, g] = wire, table if side == 0 else swap(table)
-                m.own[at_work, g] = ~follow
-                for p in np.union1d(keep[~np.isin(keep, at_work)], at_work[follow]):
-                    m.A[p, g], m.B[p, g], m.T[p, g] = m.A[P, g], m.B[P, g], m.T[P, g]
-                for i in np.flatnonzero(~follow):
+                W[r, g], m.T[r, g] = wire, table if side == 0 else swap(table)
+                m.who[at_work, g] = who  # where the gate is unused it follows what it followed before
+                f = np.flatnonzero(m.who[:, g] >= 0)
+                m.A[f, g], m.B[f, g], m.T[f, g] = (w[P + m.who[f, g], g] for w in (m.A, m.B, m.T))
+                for i in np.flatnonzero(who < 0):
                     p = at_work[i]
-                    W[p, g], m.T[p, g] = own[i][1], own[i][2] if side == 0 else swap(own[i][2])
+                    W[p, g], m.T[p, g] = own[i][0], own[i][1] if side == 0 else swap(own[i][1])
             Z = m.rerun(live)
             if softmax(Z, y, scale, prob) + price * m.description(live) <= before + 1e-3:
                 break
-            m.A[:], m.B[:], m.T[:], m.own[:] = old
+            m.A[:], m.B[:], m.T[:], m.who[:] = old
             plans = plans[:len(plans) // 2]
         if watch:
             watch(step, live)
@@ -164,27 +182,45 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
 
 
 def shared_part(m, live):
-    """Share of the gates at work that follow the pattern"""
+    """Share of the gates at work that follow the common pattern"""
     use = live[:, m.c.d:]
-    return 100 * float((use & ~m.own).sum() / use.sum())
+    return 100 * float((use & (m.who == 0)).sum() / use.sum())
 
 
-def check():
-    rng = np.random.default_rng(0)
+def agreement(m, live):
+    """
+    How often two positions use the same version of a gate that is at work in both, in percent:
+    for pairs within the first three or within the last three positions, and for pairs across.
+    """
+    use, P = live[:, m.c.d:], m.P
+    def pairs(ps):
+        both = [(use[p] & use[q], (m.who[p] == m.who[q]) & (m.who[p] >= 0)) for p, q in ps]
+        return 100 * float(sum((b & s).sum() for b, s in both) / sum(b.sum() for b, _ in both))
+    ends = [range(3), range(P - 3, P)]
+    return pairs([(p, q) for e in ends for p in e for q in e if p < q]), pairs([(p, q) for p in ends[0] for q in ends[1]])
+
+
+def check_run(rng, extra):
     X, y = rng.integers(0, 2, (10, 60, 5)).astype(np.uint8), rng.integers(0, 4, 60)
-    m, bad = Shared(10, 4, 20, 4, 5, rng), []
-
+    m, bad = Shared(10, 4, 20, 4, 5, rng, extra), []
     def watch(step, live):
         m.rerun(live)  # after a refused step the signals are only refreshed at the next one
         for p in range(5):  # followers equal the pattern, and the stored signals equal a separate evaluation
-            f = ~m.own[p]
-            assert (m.A[p, f] == m.A[5, f]).all() and (m.B[p, f] == m.B[5, f]).all() and (m.T[p, f] == m.T[5, f]).all()
+            f = np.flatnonzero(m.who[p] >= 0)
+            z = 5 + m.who[p, f]
+            assert (m.A[p, f] == m.A[z, f]).all() and (m.B[p, f] == m.B[z, f]).all() and (m.T[p, f] == m.T[z, f]).all()
             V = list(X[:, :, p].astype(int))
             for a, b, t in zip(m.A[p], m.B[p], m.T[p]):
                 V.append(t >> (V[a] + 2 * V[b]) & 1)
             bad.append((np.array(V) != m.V[p]).sum())
     learn(m, X, y, rng, 200, 3, 30, watch=watch)
     assert sum(bad) == 0
+
+
+def check():
+    rng = np.random.default_rng(0)
+    for extra in (0, 2):
+        check_run(rng, extra)
     V, o, r = rng.integers(0, 2, (6, 50)).astype(np.uint8), rng.integers(0, 2, 50).astype(np.uint8), rng.normal(size=50).astype(np.float32)
     G = quadrants(V, np.arange(6), o, r) @ TABLES
     for s in range(6):
@@ -208,6 +244,8 @@ if __name__ == '__main__':
     p.add_argument('--pick', type=int, default=4)
     p.add_argument('--price', type=float, default=1., help='1: the real length of the description')
     p.add_argument('--ramp', action='store_true', help='raise the price in step with the sharpness of the votes')
+    p.add_argument('--groups', type=int, default=0, help='extra patterns that a group of positions can share')
+    p.add_argument('--half-mirrored', action='store_true', help='turn the second half of the curve upside down: two regions, each alike inside')
     p.add_argument('--flip', type=float, default=0., help='share of input bits flipped at random: harder, but alike at all positions')
     p.add_argument('--free-pattern', action='store_true', help='charge for deviations only')
     p.add_argument('--together', action='store_true', help='start fully shared and let gates split off')
@@ -224,6 +262,10 @@ if __name__ == '__main__':
             r = np.random.default_rng(0)
             order = r.permutation(40) if a.shuffled else np.concatenate([np.arange(20), 20 + r.permutation(20)])
             X, Xt = (x.reshape(8, 40, -1)[:, order].reshape(320, -1) for x in (X, Xt))
+        if a.half_mirrored:
+            for x in (X, Xt):
+                x = x.reshape(8, 40, -1)
+                x[:, 20:] = 1 - x[::-1, 20:]
         if a.flip:
             noise = np.random.default_rng(1)
             X, Xt = (x ^ (noise.random(x.shape) < a.flip).astype(np.uint8) for x in (X, Xt))
@@ -231,10 +273,11 @@ if __name__ == '__main__':
         W, Wt = W.reshape(len(W), -1, P), Wt.reshape(len(Wt), -1, P)
         for seed in a.seeds:
             rng, start, track = np.random.default_rng(seed), time.perf_counter(), []
-            m = Shared(len(W), 10, a.gates // a.depth, a.depth, P, rng)
+            m = Shared(len(W), 10, a.gates // a.depth, a.depth, P, rng, a.groups)
             m.free = a.free_pattern
             live = learn(m, W, y, rng, a.steps, a.pick, price=a.price, ramp=a.ramp, together=a.together, watch=lambda s, live: track.append(shared_part(m, live)) if s % max(1, a.steps // 8) == 0 else None)
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((W, y), (Wt, yt)))
             loss = softmax(m.run(W), y, np.float32(1 / (m.c.votes * P) ** .5), np.zeros((10, len(y)), np.float32))
-            each = [100 * float((live[p, m.c.d:] & ~m.own[p]).sum() / live[p, m.c.d:].sum()) for p in range(P)]
-            print(f'{"shuffled" if a.shuffled else "half shuffled" if a.half_shuffled else "in order"}{f", {100 * a.flip:g}% of bits flipped" if a.flip else ""} | price {a.price:g}{' ramp' if a.ramp else ''}{', pattern free' if a.free_pattern else ''}{', starts together' if a.together else ''} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}; per position {" ".join(f"{t:.0f}" for t in each)}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f}, objective {a.price * m.description(live) + loss:.0f} | {time.perf_counter() - start:.0f} s', flush=True)
+            each = [100 * float((live[p, m.c.d:] & (m.who[p] == 0)).sum() / live[p, m.c.d:].sum()) for p in range(P)]
+            group = [100 * float((live[p, m.c.d:] & (m.who[p] > 0)).sum() / live[p, m.c.d:].sum()) for p in range(P)]
+            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "half shuffled" if a.half_shuffled else "in order"}{f", {100 * a.flip:g}% of bits flipped" if a.flip else ""} | price {a.price:g}{' ramp' if a.ramp else ''}{', pattern free' if a.free_pattern else ''}{', starts together' if a.together else ''} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}; per position {" ".join(f"{t:.0f}" for t in each)}{"; in an extra pattern " + " ".join(f"{t:.0f}" for t in group) if a.groups else ""}; same version within ends {agreement(m, live)[0]:.0f}, across {agreement(m, live)[1]:.0f}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f}, objective {a.price * m.description(live) + loss:.0f} | {time.perf_counter() - start:.0f} s', flush=True)
