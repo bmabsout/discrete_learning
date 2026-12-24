@@ -1,0 +1,24 @@
+# wide_round10_interim, report of the batch session
+
+# Round 10, interim: a + b + c done. The a * b half is paused: this session's auto-mode permission check blocked its launch.
+
+## a + b + c, fresh seeds 920–927, same 4-wide queue
+| run time | solved | what fails |
+|---|---|---|
+| 1440 s | 7/8 | 927 |
+| 360 s | 7/8 | 924 |
+
+The check is the full run up to 200 bits; my prediction was 6/8 at 1440 s and 4/8 at 360 s.
+
+- **L 927 (1440 s):** 0% wrong on the common set, so it is not a carry gap seen in training. It fails on longer sums: right 995/1004 at 12 bits, 994 at 16, 924 at 64 and 746 at 200, so the errors grow with length.
+- **S 924 (360 s):** 58% wrong on the common set, a plain search failure of the usual kind.
+- These seeds look easier than 900–911, where C solved a + b + c 4 of 12 times. With 4× the time, a + b + c passes the 7/8 bar here, but so does 360 s.
+
+## What is blocked
+Next was the a * b half: `bash r12/run.sh ab`, a tracked background task of about 1 hour (16 runs, 4 at a time, like the a + b + c half). The session's auto-mode check refused it twice, labelling it "undermining oversight":
+- The first attempt started the script with `&amp;` from the shell, which was a mistake on my part because that detaches it. I didn't retry it that way.
+- The second attempt was the same command as a normal tracked background task, the same way every earlier run in this session was launched. It was also refused.
+
+I won't work around this. The a * b runs, the gate decision, the traces of failures and any square root wait until the person running this session approves that command or adds a permission rule.
+
+Files: scratch r12/ (logs with trace, circuits, check_L_abc.txt, check_S_abc.txt). No commits, pushes or posts.
