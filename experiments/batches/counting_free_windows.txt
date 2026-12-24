@@ -1,0 +1,9 @@
+# Counting gates with their own whole-number comparisons: windows of 5 were best with prepared inputs (3.75 against 4.4). Measured on kept-out examples
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --steps 10000 --layers 1024:5:1 --votes 64 --seeds 1
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --steps 10000 --layers 1024:8:1 --votes 64 --seeds 1
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --steps 10000 --layers 1024:3:1 --votes 64 --seeds 1
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --steps 10000 --layers 2048:5:1 --votes 128 --seeds 1
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --steps 10000 --layers 1024:5:1 --votes 64 --seeds 2
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --steps 10000 --layers 1024:8:1 --votes 64 --seeds 2
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --steps 10000 --layers 1024:3:1 --votes 64 --seeds 2
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --steps 10000 --layers 2048:5:1 --votes 128 --seeds 2

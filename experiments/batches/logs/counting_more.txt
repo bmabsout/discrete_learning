@@ -1,0 +1,14 @@
+counting.py learn --data 7 --single --wires 4 --layers 2048:8:1 --votes 128 --steps 10000 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.0% test   4.7% | 3328 shared gates with 4 wires | 3855 s
+counting.py learn --data 7 --single --wires 4 --layers 1024:8:1 --votes 64 --steps 20000 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.8% test   4.0% | 1664 shared gates with 4 wires | 4602 s
+counting.py learn --data 7 --single --wires 4 --layers 1024:5:1 --votes 64 --steps 10000 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   1.8% test   3.8% | 1664 shared gates with 4 wires | 2759 s
+counting.py learn --data 7 --single --wires 4 --layers 1024:12:1 --votes 64 --steps 10000 --seeds 1 || positions [29, 29] | seed 1 | wrong: train   1.9% test   5.0% | 1664 shared gates with 4 wires | 2153 s
+counting.py learn --data 7 --single --wires 4 --layers 1024:8:1 --votes 64 --steps 10000 --inputs .4 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.8% test   4.6% | 1664 shared gates with 4 wires | 2282 s
+counting.py learn --data 7 --single --wires 4 --layers 1024:8:1 --votes 32 --steps 10000 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   2.2% test   4.5% | 1344 shared gates with 4 wires | 1698 s
+counting.py learn --data 7 --single --wires 4 --layers 512:5:1 512:4:1 --votes 64 --steps 10000 --seeds 1 || positions [36, 33, 33] | seed 1 | wrong: train   2.3% test   4.5% | 1664 shared gates with 4 wires | 2673 s
+counting.py learn --data 7 --single --wires 4 --layers 2048:8:1 --votes 128 --steps 10000 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.4% test   4.2% | 3328 shared gates with 4 wires | 4310 s
+counting.py learn --data 7 --single --wires 4 --layers 1024:8:1 --votes 64 --steps 20000 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.6% test   3.9% | 1664 shared gates with 4 wires | 5167 s
+counting.py learn --data 7 --single --wires 4 --layers 1024:5:1 --votes 64 --steps 10000 --seeds 2 || positions [36, 36] | seed 2 | wrong: train   1.5% test   3.7% | 1664 shared gates with 4 wires | 2611 s
+counting.py learn --data 7 --single --wires 4 --layers 1024:12:1 --votes 64 --steps 10000 --seeds 2 || positions [29, 29] | seed 2 | wrong: train   2.2% test   4.5% | 1664 shared gates with 4 wires | 2145 s
+counting.py learn --data 7 --single --wires 4 --layers 1024:8:1 --votes 64 --steps 10000 --inputs .4 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.7% test   4.2% | 1664 shared gates with 4 wires | 2439 s
+counting.py learn --data 7 --single --wires 4 --layers 1024:8:1 --votes 32 --steps 10000 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   2.5% test   4.5% | 1344 shared gates with 4 wires | 1341 s
+counting.py learn --data 7 --single --wires 4 --layers 512:5:1 512:4:1 --votes 64 --steps 10000 --seeds 2 || positions [36, 33, 33] | seed 2 | wrong: train   2.1% test   4.8% | 1664 shared gates with 4 wires | 1957 s
