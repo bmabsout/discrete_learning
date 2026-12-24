@@ -84,9 +84,12 @@ class Shared:
         return float((self.word * (use & self.own).sum(0)).sum() + (0 if self.free else self.word[(use & ~self.own).any(0)].sum()))
 
 
-def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1., ramp=False, watch=None):
+def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1., ramp=False, together=False, watch=None):
     """ramp: the price grows in step with how sharply votes count, so that loss and price keep the same unit"""
     full = price
+    if together:  # start with one circuit for all positions instead of one for each, and let gates split off
+        m.own[:] = False
+        m.A[:], m.B[:], m.T[:] = m.A[m.P], m.B[m.P], m.T[m.P]
     c, P, E, n = m.c, m.P, X.shape[1], get_num_threads()
     d, at, K, J = c.d, c.at, c.K, c.J
     live, prob = np.zeros((P, at[-1]), bool), np.zeros((J, E), np.float32)
@@ -103,7 +106,7 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
         dead = np.flatnonzero(~live[:, d:].any(0))  # free trial structure, half of it shared, half not
         size = (P + 1, len(dead))
         m.A[:, dead], m.B[:, dead], m.T[:, dead] = rng.integers(0, c.below[dead], size), rng.integers(0, c.below[dead], size), rng.integers(1, 15, size)
-        same = rng.random(len(dead)) < .5
+        same = rng.random(len(dead)) < (1 if together else .5)
         m.own[:, dead] = ~same
         for w in (m.A, m.B, m.T):
             w[:P, dead[same]] = w[P, dead[same]]
@@ -206,6 +209,7 @@ if __name__ == '__main__':
     p.add_argument('--price', type=float, default=1., help='1: the real length of the description')
     p.add_argument('--ramp', action='store_true', help='raise the price in step with the sharpness of the votes')
     p.add_argument('--free-pattern', action='store_true', help='charge for deviations only')
+    p.add_argument('--together', action='store_true', help='start fully shared and let gates split off')
     p.add_argument('--shuffled', action='store_true')
     p.add_argument('--seeds', type=int, nargs='*', default=[1])
     a = p.parse_args()
@@ -223,7 +227,7 @@ if __name__ == '__main__':
             rng, start, track = np.random.default_rng(seed), time.perf_counter(), []
             m = Shared(len(W), 10, a.gates // a.depth, a.depth, P, rng)
             m.free = a.free_pattern
-            live = learn(m, W, y, rng, a.steps, a.pick, price=a.price, ramp=a.ramp, watch=lambda s, live: track.append(shared_part(m, live)) if s % max(1, a.steps // 8) == 0 else None)
+            live = learn(m, W, y, rng, a.steps, a.pick, price=a.price, ramp=a.ramp, together=a.together, watch=lambda s, live: track.append(shared_part(m, live)) if s % max(1, a.steps // 8) == 0 else None)
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((W, y), (Wt, yt)))
             loss = softmax(m.run(W), y, np.float32(1 / (m.c.votes * P) ** .5), np.zeros((10, len(y)), np.float32))
-            print(f'{"shuffled" if a.shuffled else "in order"} | price {a.price:g}{' ramp' if a.ramp else ''}{', pattern free' if a.free_pattern else ''} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f} | {time.perf_counter() - start:.0f} s', flush=True)
+            print(f'{"shuffled" if a.shuffled else "in order"} | price {a.price:g}{' ramp' if a.ramp else ''}{', pattern free' if a.free_pattern else ''}{', starts together' if a.together else ''} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f}, objective {a.price * m.description(live) + loss:.0f} | {time.perf_counter() - start:.0f} s', flush=True)
