@@ -1,10 +1,10 @@
 # Fixed bank and free threshold units against the old bits, data that no choice was made on.
-encodings.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 1 --encoding levels:8 --old
-encodings.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 1 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs .5
-encodings.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 1 --encoding levels:8 --free 32:7:3 --change .5 --inputs .5
-encodings.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 2 --encoding levels:8 --old
-encodings.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 2 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs .5
-encodings.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 2 --encoding levels:8 --free 32:7:3 --change .5 --inputs .5
-encodings.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 3 --encoding levels:8 --old
-encodings.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 3 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs .5
-encodings.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 3 --encoding levels:8 --free 32:7:3 --change .5 --inputs .5
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 1 --encoding levels:8 --old
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 1 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs .5
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 1 --encoding levels:8 --free 32:7:3 --change .5 --inputs .5
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 2 --encoding levels:8 --old
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 2 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs .5
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 2 --encoding levels:8 --free 32:7:3 --change .5 --inputs .5
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 3 --encoding levels:8 --old
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 3 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs .5
+input_bits.py circuit --data 57 --gates 2048 --pick 8 --steps 6000 --seeds 3 --encoding levels:8 --free 32:7:3 --change .5 --inputs .5

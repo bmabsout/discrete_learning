@@ -21,10 +21,10 @@ the best of 64 thresholds is found with one histogram of the effects, for the pr
 chosen unit is put in an unused slot. With --change some of the fresh units are small changes of one in use.
 The loss is still only allowed to go down, and the effects are the exact ones.
 
-  python encodings.py check
-  python encodings.py circuit --encoding levels:8 --gates 512 --pick 4 --steps 3000 --data 7
-  python encodings.py circuit --encoding levels:8 --free 32:7:3 --gates 512 --pick 4 --steps 3000 --data 7
-  python encodings.py cnn --encoding real --data 7          (needs torch; also: window, forest)
+  python input_bits.py check
+  python input_bits.py circuit --encoding levels:8 --gates 512 --pick 4 --steps 3000 --data 7
+  python input_bits.py circuit --encoding levels:8 --free 32:7:3 --gates 512 --pick 4 --steps 3000 --data 7
+  python input_bits.py cnn --encoding real --data 7          (needs torch; also: window, forest)
 """
 import argparse
 import time

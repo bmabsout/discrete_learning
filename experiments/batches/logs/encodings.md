@@ -1,4 +1,4 @@
-# How to give numbers to a circuit as bits (study in a separate session, `encodings.py`)
+# How to give numbers to a circuit as bits (study in a separate session, `input_bits.py`)
 
 MNIST-1D, 4000 examples, window 16, stride 2. Final test, data seed 51, used once, 3 seeds, 2048 gates, 6000 steps:
 
