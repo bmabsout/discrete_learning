@@ -1,0 +1,25 @@
+# Test error against size for learned, free and fixed structure, ordinary curves. Data seed 50, used for nothing before.
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0 --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 1000 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --seeds 2
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0 --seeds 2
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 1000 --together --seeds 2
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 512 --pick 2 --price 0.3 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 512 --pick 2 --price 0 --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 512 --pick 2 --price 1000 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 512 --pick 2 --price 0.3 --together --seeds 2
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 512 --pick 2 --price 0 --seeds 2
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 512 --pick 2 --price 1000 --together --seeds 2
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 1024 --pick 4 --price 0.3 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 1024 --pick 4 --price 0 --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 1024 --pick 4 --price 1000 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 1024 --pick 4 --price 0.3 --together --seeds 2
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 1024 --pick 4 --price 0 --seeds 2
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 1024 --pick 4 --price 1000 --together --seeds 2
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 4096 --pick 16 --price 0.3 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 4096 --pick 16 --price 0 --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 4096 --pick 16 --price 1000 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 4096 --pick 16 --price 0.3 --together --seeds 2
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 4096 --pick 16 --price 0 --seeds 2
+discover_sharing.py learn --free-pattern --data 50 --examples 4000 --steps 5000 --gates 4096 --pick 16 --price 1000 --together --seeds 2

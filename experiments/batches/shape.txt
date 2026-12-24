@@ -1,0 +1,19 @@
+# Depth of the circuit and size of the windows. Tuning data (seed 7), ordinary curves, 2048 gates.
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 4 --window 16 --stride 2 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 2 --window 16 --stride 2 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 8 --window 16 --stride 2 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 16 --window 16 --stride 2 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 4 --window 8 --stride 2 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 4 --window 24 --stride 2 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 4 --window 16 --stride 1 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 4 --window 16 --stride 4 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 8 --window 24 --stride 2 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 4 --window 16 --stride 2 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 2 --window 16 --stride 2 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 8 --window 16 --stride 2 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 16 --window 16 --stride 2 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 4 --window 8 --stride 2 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 4 --window 24 --stride 2 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 4 --window 16 --stride 1 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 4 --window 16 --stride 4 --seeds 2
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --price 0.3 --together --depth 8 --window 24 --stride 2 --seeds 2
