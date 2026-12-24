@@ -1,0 +1,79 @@
+# known_equal_size, report of the batch session
+
+known_equal_size.txt: all 12 runs done, none failed, "left: 0". Tuning data (7), 5000 steps, HEAD 3c305bf, `known_structure.py check` passed first. known_structure, discover_sharing, shared_scaling, scaling and run.py are unchanged since 8b89d4a, so place 2048 from the last batch is comparable. Nothing committed.
+
+ANSWERS
+1. Size alone does not explain place's result. The fixed circuit at 2048 / 16 has 26.8% on three and 29.7% on aba, against 6.95 and 5.95 for place, and its training error stays at 6-8%. The exception is border seed 1: there fixed gets 4.8, level with everything else (seed 2: 20.1).
+2. Zones gain from size too. At 2048 / 16 they have training error 0.0 in all six runs and test 6.05 / 5.20 / 4.80 on three / aba / border, against 7.00 / 5.65 / 5.65 at 1024 / 8.
+3. At similar size, zones are .55 lower than place on average: three .90, aba .75, border .00. Zones are better in all four runs on three and aba. That is a hint and not a result: two seeds, one data seed, and zones use 11% more different gates here (1516 against 1361).
+
+TEST ERROR AND SIZE (seeds 1 / 2, means in brackets; different = gates + extra versions)
+task    setting            test %          train %   loss       different gates
+three   fixed 2048/16    26.7/26.9 (26.80)  6.1/7.8  2059/2085  1451/1467 (1459)
+three   place 2048/16     7.1/6.8 (6.95)    .4/.8     808/862   1327/1359 (1343)
+three   zones .1 2048/16  6.1/6.0 (6.05)    .0/.0     484/481   1555/1531 (1543)
+three   zones .1 1024/8   6.0/8.0 (7.00)    .5/.5     810/928    960/1018 (989)
+aba     fixed 2048/16    31.2/28.2 (29.70)  8.3/8.4  2214/2188  1425/1458 (1442)
+aba     place 2048/16     6.2/5.7 (5.95)    .4/.4     748/718   1371/1377 (1374)
+aba     zones .1 2048/16  5.2/5.2 (5.20)    .0/.0     420/428   1499/1542 (1520)
+aba     zones .1 1024/8   5.5/5.8 (5.65)    .5/.9     748/882    925/966  (946)
+border  fixed 2048/16     4.8/20.1 (12.45)  .1/6.2    463/1823  1413/1448 (1430)
+border  place 2048/16     4.5/5.1 (4.80)    .0/.2     395/668   1374/1360 (1367)
+border  zones .1 2048/16  4.6/5.0 (4.80)    .0/.0     339/450   1474/1496 (1485)
+border  zones .1 1024/8   5.5/5.8 (5.65)    .8/.6     746/854    807/951  (879)
+Mean of the three tasks: fixed 22.98 (1444 gates), place 5.90 (1361), zones 2048 5.35 (1516), zones 1024 6.10 (938).
+
+EXTRA VERSIONS OF NEEDED, NATS PAID (TRUE), ZONES AGREE, zones .1 at 2048/16
+three   146/1269, 143/1190   2496 (20840), 2452 (19587)   .91, 1.00
+aba     115/581, 135/632     1961 (9526), 2310 (10392)    1.00, 1.00
+border  47/658, 118/604      833 (10785), 2021 (9935)     1.00, .88
+The larger circuit buys fewer versions than the small one on every task, although it has more gates that could have one. It does with common gates what the small one does with versions.
+
+WHAT SPEAKS AGAINST IT
+- Two seeds, one data seed. --seed changes borders, wiring and choices, but not the curves. How much the differences vary between data seeds is not measured.
+- border seed 1 is not a test of using the position, since fixed solves it. I have not looked into why; that border leaves only the last 8 of 33 positions in the second region.
+- Gates and pick are still changed together everywhere, so "size" means both.
+- Zones 2048 has not been run on one and detail.
+- All settings were chosen on these data.
+
+RECOMMENDATION: three settings on unused data
+A. zones --price .1 --gates 2048 --pick 16: lowest error (expect about 5.4 mean, 1500 different gates)
+B. place --gates 2048 --pick 16: the simple alternative at similar size (about 5.9, 1360)
+C. zones --price .1 --gates 1024 --pick 8: the small one (about 6.1, 940)
+A-B asks about the method, A-C about size, C-B whether zones reach place's error with about 30% fewer gates. If only two fit, take A and B. Fixed needs no more than one data seed as a control, the gap is 15-20 points except where the border makes it easy.
+(This replaces my last recommendation of C as the zones setting. C remains the one for few gates.)
+
+HOW MANY DATA SEEDS
+Paired differences between settings, same task and seed. Spread from two seeds only, so rough:
+             per task and seed    mean of the three tasks per seed
+A-B               .23                    .12
+A-C               .87                    .54
+B-C              1.00                    .66
+The .23 is surely luck: 2000 test curves alone allow about .75 for one difference if errors are independent (less if the methods miss the same curves). I would plan with 1.0 per task and .75 for the three-task mean.
+Chance to find a true difference of 1 point, paired two-sided t test at 5%, one run per setting, task and data seed (200000 simulated tests each):
+data seeds            3     4     5     6     8    10    12
+spread .5           .47   .76   .91   .97  1.00  1.00  1.00
+spread .75          .27   .45   .61   .74   .90   .96   .99
+spread 1.0          .18   .29   .40   .51   .68   .80   .88
+- My advice: 8 data seeds, main measure = mean over three, aba, border, with --seed changed together with --data so that borders vary too. That gives about 90% for 1 point.
+- 6 is the least I would call decidable (74%). For 1 point on a single task you need 10 or more.
+- A-B looks like .5 rather than 1. Eight seeds would probably NOT decide that: at spread .75 it would take about 20. So register A-B as "zones not worse than place by 1 point" or as an estimate with its interval, not as a win.
+- "Level" needs the same care: no significant difference is not equality. For C-B, state beforehand the margin that counts as level, e.g. the 95% interval within +-1.
+- Cost: 9 runs per data seed, about 55 min at 4 at once (A and B about 28 min each, C 16). 8 seeds = 72 runs, about 7.5 hours in four or more tracked tasks; 6 seeds about 5.5 hours.
+I have not chosen or used a data seed.
+
+LINES (zone history left out)
+three fixed s1 | train 6.1 test 26.7 | loss 2059 | gates 1451 | 1510 s
+three fixed s2 | train 7.8 test 26.9 | loss 2085 | gates 1467 | 1460 s
+aba fixed s1 | train 8.3 test 31.2 | loss 2214 | gates 1425 | 1518 s
+aba fixed s2 | train 8.4 test 28.2 | loss 2188 | gates 1458 | 1426 s
+border fixed s1 | train .1 test 4.8 | loss 463 | gates 1413 | 1505 s
+border fixed s2 | train 6.2 test 20.1 | loss 1823 | gates 1448 | 1410 s
+three zones s1 | train .0 test 6.1 | loss 484 | gates 1409, split 142 of 647, versions 146 of 1269 | paid 2496, once each 2459 | 1724 s
+three zones s2 | train .0 test 6.0 | loss 481 | gates 1388, split 134 of 604, versions 143 of 1190 | paid 2452, once each 2416 | 1669 s
+aba zones s1 | train .0 test 5.2 | loss 420 | gates 1384, split 115 of 581 | paid 1961, once each 1938 | 1750 s
+aba zones s2 | train .0 test 5.2 | loss 428 | gates 1407, split 135 of 632 | paid 2310, once each 2288 | 1639 s
+border zones s1 | train .0 test 4.6 | loss 339 | gates 1427, split 47 of 658 | paid 833, once each 810 | 1640 s
+border zones s2 | train .0 test 5.0 | loss 450 | gates 1378, split 118 of 604 | paid 2021, once each 1998 | 1620 s
+
+PROCEDURE: one tracked task, 81 min, 4 at once, one thread each. Log experiments/known_equal_size.log, 12 lines, sha256 2ab0dff3a24dc1c85891f1713e1b1e6ab69995453a7e579ee2499913d8b955be, uncommitted. The stop hook asked for commit and push; declined as instructed.

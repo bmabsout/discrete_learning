@@ -1,0 +1,73 @@
+# Final comparison on unused data 78-85 (registered as zones_vs_place_unused): A zones .1 2048/16, B place 2048/16, C zones .1 1024/8; three, aba, border; --seed = data seed. Main measure: mean over the three tasks per data seed, paired
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 2048 --pick 16 --data 78 --seed 78
+known_structure.py learn --steps 5000 --task three --method place --gates 2048 --pick 16 --data 78 --seed 78
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 1024 --pick 8 --data 78 --seed 78
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 2048 --pick 16 --data 78 --seed 78
+known_structure.py learn --steps 5000 --task aba --method place --gates 2048 --pick 16 --data 78 --seed 78
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 1024 --pick 8 --data 78 --seed 78
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 2048 --pick 16 --data 78 --seed 78
+known_structure.py learn --steps 5000 --task border --method place --gates 2048 --pick 16 --data 78 --seed 78
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 1024 --pick 8 --data 78 --seed 78
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 2048 --pick 16 --data 79 --seed 79
+known_structure.py learn --steps 5000 --task three --method place --gates 2048 --pick 16 --data 79 --seed 79
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 1024 --pick 8 --data 79 --seed 79
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 2048 --pick 16 --data 79 --seed 79
+known_structure.py learn --steps 5000 --task aba --method place --gates 2048 --pick 16 --data 79 --seed 79
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 1024 --pick 8 --data 79 --seed 79
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 2048 --pick 16 --data 79 --seed 79
+known_structure.py learn --steps 5000 --task border --method place --gates 2048 --pick 16 --data 79 --seed 79
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 1024 --pick 8 --data 79 --seed 79
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 2048 --pick 16 --data 80 --seed 80
+known_structure.py learn --steps 5000 --task three --method place --gates 2048 --pick 16 --data 80 --seed 80
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 1024 --pick 8 --data 80 --seed 80
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 2048 --pick 16 --data 80 --seed 80
+known_structure.py learn --steps 5000 --task aba --method place --gates 2048 --pick 16 --data 80 --seed 80
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 1024 --pick 8 --data 80 --seed 80
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 2048 --pick 16 --data 80 --seed 80
+known_structure.py learn --steps 5000 --task border --method place --gates 2048 --pick 16 --data 80 --seed 80
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 1024 --pick 8 --data 80 --seed 80
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 2048 --pick 16 --data 81 --seed 81
+known_structure.py learn --steps 5000 --task three --method place --gates 2048 --pick 16 --data 81 --seed 81
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 1024 --pick 8 --data 81 --seed 81
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 2048 --pick 16 --data 81 --seed 81
+known_structure.py learn --steps 5000 --task aba --method place --gates 2048 --pick 16 --data 81 --seed 81
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 1024 --pick 8 --data 81 --seed 81
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 2048 --pick 16 --data 81 --seed 81
+known_structure.py learn --steps 5000 --task border --method place --gates 2048 --pick 16 --data 81 --seed 81
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 1024 --pick 8 --data 81 --seed 81
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 2048 --pick 16 --data 82 --seed 82
+known_structure.py learn --steps 5000 --task three --method place --gates 2048 --pick 16 --data 82 --seed 82
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 1024 --pick 8 --data 82 --seed 82
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 2048 --pick 16 --data 82 --seed 82
+known_structure.py learn --steps 5000 --task aba --method place --gates 2048 --pick 16 --data 82 --seed 82
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 1024 --pick 8 --data 82 --seed 82
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 2048 --pick 16 --data 82 --seed 82
+known_structure.py learn --steps 5000 --task border --method place --gates 2048 --pick 16 --data 82 --seed 82
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 1024 --pick 8 --data 82 --seed 82
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 2048 --pick 16 --data 83 --seed 83
+known_structure.py learn --steps 5000 --task three --method place --gates 2048 --pick 16 --data 83 --seed 83
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 1024 --pick 8 --data 83 --seed 83
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 2048 --pick 16 --data 83 --seed 83
+known_structure.py learn --steps 5000 --task aba --method place --gates 2048 --pick 16 --data 83 --seed 83
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 1024 --pick 8 --data 83 --seed 83
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 2048 --pick 16 --data 83 --seed 83
+known_structure.py learn --steps 5000 --task border --method place --gates 2048 --pick 16 --data 83 --seed 83
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 1024 --pick 8 --data 83 --seed 83
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 2048 --pick 16 --data 84 --seed 84
+known_structure.py learn --steps 5000 --task three --method place --gates 2048 --pick 16 --data 84 --seed 84
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 1024 --pick 8 --data 84 --seed 84
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 2048 --pick 16 --data 84 --seed 84
+known_structure.py learn --steps 5000 --task aba --method place --gates 2048 --pick 16 --data 84 --seed 84
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 1024 --pick 8 --data 84 --seed 84
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 2048 --pick 16 --data 84 --seed 84
+known_structure.py learn --steps 5000 --task border --method place --gates 2048 --pick 16 --data 84 --seed 84
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 1024 --pick 8 --data 84 --seed 84
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 2048 --pick 16 --data 85 --seed 85
+known_structure.py learn --steps 5000 --task three --method place --gates 2048 --pick 16 --data 85 --seed 85
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 1024 --pick 8 --data 85 --seed 85
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 2048 --pick 16 --data 85 --seed 85
+known_structure.py learn --steps 5000 --task aba --method place --gates 2048 --pick 16 --data 85 --seed 85
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 1024 --pick 8 --data 85 --seed 85
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 2048 --pick 16 --data 85 --seed 85
+known_structure.py learn --steps 5000 --task border --method place --gates 2048 --pick 16 --data 85 --seed 85
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 1024 --pick 8 --data 85 --seed 85
