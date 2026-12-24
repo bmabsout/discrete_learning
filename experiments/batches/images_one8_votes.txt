@@ -1,0 +1,7 @@
+# one8, width 512, all 58000 Fashion images, 3600 s: 25 against 50 votes per class, region and place, 3 seeds. Tuning images only
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 58000 --seconds 3600 --sharp0 .8 --sharp .8 --layers 512:8:2 512:1:1 512:1:1 --votes 25 --seed 1
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 58000 --seconds 3600 --sharp0 .8 --sharp .8 --layers 512:8:2 512:1:1 512:1:1 --votes 50 --seed 1
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 58000 --seconds 3600 --sharp0 .8 --sharp .8 --layers 512:8:2 512:1:1 512:1:1 --votes 25 --seed 2
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 58000 --seconds 3600 --sharp0 .8 --sharp .8 --layers 512:8:2 512:1:1 512:1:1 --votes 50 --seed 2
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 58000 --seconds 3600 --sharp0 .8 --sharp .8 --layers 512:8:2 512:1:1 512:1:1 --votes 25 --seed 3
+images_stacked.py learn --folder ../../images_data --images fashion --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --examples 58000 --seconds 3600 --sharp0 .8 --sharp .8 --layers 512:8:2 512:1:1 512:1:1 --votes 50 --seed 3

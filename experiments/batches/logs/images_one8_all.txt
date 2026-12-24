@@ -1,0 +1,43 @@
+# images_one8_all, report of the batch session
+
+Report: one8 on all 58000 Fashion images (batches/images_one8_all.txt at bdcc24d, 6 runs, 2400 s each)
+
+RESULT
+At sharpness .8, width 256 is at 11.03 (2 seeds) and width 512 at 10.95 (2 seeds). Going from 30000 to 58000 images brought about .5 points (11.55 to 11.03). Doubling the width brought nothing measurable (.08). Sharpness .8 is the lowest of the three values, but .5 and 1.2 are within .15 of it at the same seed, so the value hardly matters in this range.
+
+Errors in % on the 2000 tuning images; one thread per run:
+width  sharp  seed   tuning   training  steps   steps without a change, by fifth   gates at work (slots)
+256    .5     1      11.40    9.05      5792    3 22 41 53 65%                     1733 (1768)
+256    .8     1      11.25    7.97      5697    3 26 47 62 70%                     1748
+256    .8     2      10.80    7.88      5491    3 27 48 56 63%                     1737
+256    1.2    1      11.35    7.19      5962    5 31 53 66 71%                     1743
+512    .8     1      10.95    7.58      3943    1  7 27 39 48%                     2368 (2536)
+512    .8     2      10.95    7.58      3858    1 10 23 37 50%                     2345
+The two runs at 512 are different circuits (gates per layer 466/429/473 and 457/426/462); the equal errors are a coincidence of rounding.
+
+BY NUMBER OF IMAGES (one8, width 256, .8, 2 seeds each)
+images   seconds   tuning   training   gap
+10000    1200      13.38    1.8        11.6
+30000    1800      11.55    6.3        5.2
+58000    2400      11.03    7.9        3.1
+
+PREDICTIONS (written before the batch, but after a 60 s memory test of each width at .8, seed 1: 19.35 at 256, 23.00 at 512)
+11. .8 best, .5 and 1.2 within .5: right (.15 and .10, one seed).
+12. Gain from 58000 over 30000 of .3 to .7, to about 11.0, training error about 8: right (.53, 11.03, 7.9).
+13. Width 512: tuning gain 0 to .4: right (.08). 60 to 70% of the steps: right (70%). Training error lower by about 1 point: wrong, only by .35.
+
+WHAT LIMITS IT
+- One result has a standard error of about .7 points from the 2000 tuning images, all runs share these images, and there are 1 or 2 seeds. Neither the order of the sharpness values nor 256 against 512 is resolved.
+- The gain of .5 from more images is itself within that error. It is supported by the gap between tuning and training error, which keeps shrinking, but time grew together with the number of images.
+- Width 512 is less finished (48 to 50% idle steps in the last fifth against 63 to 70%), so it might gain with more time.
+- The two 512 runs were the last in the list and for the most part ran only 2 at a time, the four 256 runs 4 at a time. This may have given 512 some more steps, so the comparison leans in its favour, if at all.
+- 512 widens only the three inner layers: the 1000 voting gates (25 votes per class, region and place) stayed the same. So the circuit has 1.35 times as many gates at work, not twice as many. The voting layer may be what limits it; I did not test that.
+- The tuning images have now been used for many choices, so 10.95 is slightly optimistic as an estimate for new images. Only the official test images could settle that; they are not on this machine and I have not used them.
+
+MEMORY
+Peak in the 60 s tests: 2.5 GB at width 256, 3.4 GB at 512. At most about 12 of 15 GB with 4 at once, so I kept 4 at a time.
+
+RULES
+Tuning images only. No commits, pushes or posts; my branch and tree are unchanged (I exported bdcc24d outside the checkout instead of checking it out). No failed runs, nothing running, no code changed (images_stacked.py sha256 1a0cca85...).
+
+If you continue: training error is now 7 to 8%, so this circuit is limited more by what it can fit in this time than by overfitting. I would try more votes (for example --votes 50 at width 512) and longer runs before more sharpness values, with 3 or more seeds, since the remaining differences are small.
