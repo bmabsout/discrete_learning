@@ -1,0 +1,1 @@
+Change(genesis='6bd675ff3480cda3896b9eb60b488bc667dc4bfae3e252155bb6a8d520b95378', deps=(), event=Observed(name='zones_detail_69', at=datetime(2026, 12, 24, 15, 37, 12, 610295), actor='assistant', claim='zones_find_regions', cell='detail_rule', group='known_69', seeds=1, ratio='1/2', concerns=()))
