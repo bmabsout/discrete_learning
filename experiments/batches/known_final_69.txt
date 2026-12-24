@@ -1,0 +1,27 @@
+# ONE FINAL RUN, written before anything was run on data 69. known_structure.py sha256 e65851e0..., no choice is open.
+# --seed 5: borders that were not used while choosing (border/detail after position 9, three/aba 8|20), and a new start.
+# A first start with --seed 3 was stopped after a few seconds, before any output: seed 3 had been used in exploratory
+# runs of 200 to 250 steps on data 7. Only the seed was changed then, the predicted numbers were not.
+# told is only a reference for the two tasks with three regions.
+#
+# PREDICTION, test % (zones / learned), from data 7 at full length (seeds 1 and 2):
+#   border  7 / 11     three  9.5 / 13.5     aba  8 / 13     detail  5.7 / 5.7     one  4.7 / 4.5
+#   1. zones is better than learned on border, three and aba, by at least 2 points each.
+#   2. detail and one: less than 1 point apart, no winner claimed.
+#   3. told is within 1.5 points of zones on aba and three.
+#   4. zones agree with the truth (adjusted Rand index) >= .8 on border, aba and detail, >= .75 on three;
+#      the third region of three is found as a zone of its own.
+#   5. the control is divided falsely (at least one zone too many), with at most 15 extra versions.
+#   6. extra versions: zones less than a third of the needed ones on border, three and aba; learned on detail none or nearly none.
+known_structure.py learn --task aba --method zones --data 69 --steps 5000 --seed 5
+known_structure.py learn --task aba --method learned --data 69 --steps 5000 --seed 5
+known_structure.py learn --task three --method zones --data 69 --steps 5000 --seed 5
+known_structure.py learn --task three --method learned --data 69 --steps 5000 --seed 5
+known_structure.py learn --task border --method zones --data 69 --steps 5000 --seed 5
+known_structure.py learn --task border --method learned --data 69 --steps 5000 --seed 5
+known_structure.py learn --task detail --method zones --data 69 --steps 5000 --seed 5
+known_structure.py learn --task detail --method learned --data 69 --steps 5000 --seed 5
+known_structure.py learn --task one --method zones --data 69 --steps 5000 --seed 5
+known_structure.py learn --task one --method learned --data 69 --steps 5000 --seed 5
+known_structure.py learn --task aba --method told --data 69 --steps 5000 --seed 5
+known_structure.py learn --task three --method told --data 69 --steps 5000 --seed 5
