@@ -1,0 +1,104 @@
+# final.jsonl
+## boosting bits half-mirrored 4000 | l2 lr feat iter leaves minleaf
+0 0.2 0.1 200 15 5 | d50s1:40.3 d50s2:39.65 d50s3:40.55 d53s1:40.45 d53s2:41.55 d53s3:41.35 | 17s
+## boosting bits ordinary 1000 | l2 lr feat iter leaves minleaf
+0 0.2 0.1 200 15 5 | d50s1:63.9 d50s2:65.1 d50s3:65.35 d53s1:64.8 d53s2:63.2 d53s3:64.3 | 11s
+## boosting bits ordinary 4000 | l2 lr feat iter leaves minleaf
+0 0.2 0.1 200 15 5 | d50s1:39.65 d50s2:40.75 d50s3:39.05 d53s1:41.75 d53s2:40.8 d53s3:41.2 | 19s
+## boosting bits ordinary 16000 | l2 lr feat iter leaves minleaf
+0 0.1 1 400 15 50 | d50s1:23.3/0.2 d50s2:23.3/0.2 d50s3:23.3/0.2 d53s1:22.75/0.281 d53s2:22.75/0.281 d53s3:22.75/0.281 | 68s
+## boosting bits shuffled 4000 | l2 lr feat iter leaves minleaf
+0 0.1 1 400 15 50 | d50s1:40.45 d50s2:40.45 d50s3:40.45 d53s1:41.25 d53s2:41.25 d53s3:41.25 | 27s
+## boosting numbers half-mirrored 4000 | l2 lr feat iter leaves minleaf
+0 0.1 1 400 15 50 | d50s1:26.65 d50s2:26.65 d50s3:26.65 d53s1:25.9 d53s2:25.9 d53s3:25.9 | 6s
+## boosting numbers ordinary 1000 | l2 lr feat iter leaves minleaf
+0 0.2 0.1 200 15 5 | d50s1:53.7 d50s2:52.65 d50s3:53.8 d53s1:52.8 d53s2:53.55 d53s3:53.75 | 2s
+## boosting numbers ordinary 4000 | l2 lr feat iter leaves minleaf
+0 0.1 1 400 15 50 | d50s1:26.75 d50s2:26.75 d50s3:26.75 d53s1:24.45 d53s2:24.45 d53s3:24.45 | 8s
+## boosting numbers ordinary 16000 | l2 lr feat iter leaves minleaf
+0 0.1 1 400 15 50 | d50s1:9.55 d50s2:9.55 d50s3:9.55 d53s1:7.45 d53s2:7.45 d53s3:7.45 | 13s
+## boosting numbers shuffled 4000 | l2 lr feat iter leaves minleaf
+0 0.1 1 400 15 50 | d50s1:26.05 d50s2:26.05 d50s3:26.05 d53s1:24.45 d53s2:24.45 d53s3:24.45 | 6s
+## cnn bits half-mirrored 4000 | depth drop drop_conv epochs kernel lr mean norm wd width
+4 0.6 0.1 120 5 0.01 1 1 0.3 128 | d50s1:16.2 d50s2:15.45 d50s3:16.15 d53s1:16.3 d53s2:16.7 d53s3:15.55 | 146s
+## cnn bits ordinary 1000 | depth drop drop_conv epochs kernel lr mean norm wd width
+4 0.6 0.1 120 5 0.01 1 1 0.3 128 | d50s1:22.6 d50s2:22.55 d50s3:22.7 d53s1:21.75 d53s2:20.05 d53s3:21.3 | 39s
+## cnn bits ordinary 4000 | depth drop drop_conv epochs kernel lr mean norm wd width
+4 0.6 0.1 120 5 0.01 1 1 0.3 128 | d50s1:11 d50s2:11.1 d50s3:10.9 d53s1:10.9 d53s2:11.25 d53s3:11.05 | 152s
+## cnn bits ordinary 16000 | depth drop drop_conv epochs kernel lr mean norm wd width
+4 0.6 0.1 120 5 0.01 1 1 0.3 128 | d50s1:8.7/0.85 d50s2:8.55/1.181 d50s3:8.95/1.044 d53s1:6.6/1 d53s2:6.9/0.994 d53s3:6.75/0.713 | 614s
+## cnn bits shuffled 4000 | depth drop drop_conv epochs kernel lr mean norm wd width
+6 0.6 0.1 120 7 0.003 1 1 0.3 64 | d50s1:52.6 d50s2:51.7 d50s3:50.6 d53s1:50.9 d53s2:52.5 d53s3:51.35 | 80s
+## cnn numbers half-mirrored 4000 | depth drop drop_conv epochs kernel lr mean norm wd width
+4 0.6 0.1 120 5 0.01 1 1 0.3 128 | d50s1:3.15 d50s2:2.85 d50s3:2.85 d53s1:3 d53s2:2.95 d53s3:2.55 | 137s
+## cnn numbers ordinary 1000 | depth drop drop_conv epochs kernel lr mean norm wd width
+4 0.6 0.1 120 5 0.01 1 1 0.3 128 | d50s1:2.4 d50s2:2.8 d50s3:2.55 d53s1:2.1 d53s2:2.35 d53s3:2.5 | 33s
+## cnn numbers ordinary 4000 | depth drop drop_conv epochs kernel lr mean norm wd width
+4 0.3 0.2 50 5 0.003 1 1 1 64 | d50s1:0.95/0.05 d50s2:1.1/0.05 d50s3:0.85/0.05 d53s1:0.9/0.025 d53s2:1.25/0.025 d53s3:1.1/0.025 | 24s
+## cnn numbers ordinary 16000 | depth drop drop_conv epochs kernel lr mean norm wd width
+4 0.6 0.1 120 5 0.01 1 1 0.3 128 | d50s1:0.75/0.056 d50s2:0.8/0.056 d50s3:0.85/0.062 d53s1:0.6/0.037 d53s2:0.65/0.069 d53s3:0.7/0.031 | 664s
+## cnn numbers shuffled 4000 | depth drop drop_conv epochs kernel lr mean norm wd width
+6 0 0.1 120 7 0.01 1 0 0.3 128 | d50s1:20.05 d50s2:19.05 d50s3:20.5 d53s1:19.65 d53s2:21.3 d53s3:20.4 | 190s
+## cnn+ bits ordinary 1000 | depth drop drop_conv epochs kernel lr mean noise norm shift wd width
+4 0.6 0.1 120 5 0.01 1 0 1 2 0.3 128 | d50s1:13.95 d50s2:13.95 d50s3:14.45 d53s1:12.3 d53s2:12.7 d53s3:13.4 | 37s
+## cnn+ bits ordinary 4000 | depth drop drop_conv epochs kernel lr mean noise norm shift wd width
+4 0.6 0.1 120 5 0.01 1 0 1 2 0.3 128 | d50s1:9.55/0.125 d50s2:9.5/0.175 d50s3:9.8/0.25 d53s1:8.15/0.225 d53s2:8.9/0.35 d53s3:8/0.175 | 142s
+## cnn+ bits ordinary 16000 | depth drop drop_conv epochs kernel lr mean noise norm shift wd width
+4 0.6 0.1 120 5 0.01 1 0 1 2 0.3 128 | d50s1:7.95/4.256 d50s2:8.3/4.612 d50s3:8.7/4.319 d53s1:6/4.106 d53s2:6.35/3.881 d53s3:6.2/3.831 | 742s
+## cnn+ numbers ordinary 1000 | depth drop drop_conv epochs kernel lr mean noise norm shift wd width
+4 0.6 0.1 120 5 0.01 1 0 1 2 0.3 128 | d50s1:1.35 d50s2:1.7 d50s3:1.75 d53s1:1.55 d53s2:1.3 d53s3:1.55 | 34s
+## cnn+ numbers ordinary 4000 | depth drop drop_conv epochs kernel lr mean noise norm shift wd width
+4 0.3 0.2 50 5 0.003 1 0 1 2 1 64 | d50s1:1/0.275 d50s2:1.3/0.3 d50s3:0.8/0.275 d53s1:1.25/0.275 d53s2:1.1/0.2 d53s3:1.25/0.325 | 24s
+## cnn+ numbers ordinary 16000 | depth drop drop_conv epochs kernel lr mean noise norm shift wd width
+4 0.6 0.1 120 5 0.01 1 0 1 2 0.3 128 | d50s1:0.75/0.45 d50s2:0.95/0.356 d50s3:0.85/0.356 d53s1:0.8/0.312 d53s2:0.65/0.312 d53s3:0.65/0.287 | 758s
+## forest bits half-mirrored 4000 | feat minleaf trees
+0.7 1 1000 | d50s1:33.55 d50s2:32.85 d50s3:33.55 d53s1:33 d53s2:32.3 d53s3:31.7 | 58s
+## forest bits ordinary 1000 | feat minleaf trees
+0.4 2 1000 | d50s1:59.55 d50s2:59.05 d50s3:60.85 d53s1:57 d53s2:58.15 d53s3:57 | 8s
+## forest bits ordinary 4000 | feat minleaf trees
+0.4 1 1000 | d50s1:32 d50s2:31.95 d50s3:32 d53s1:32.1 d53s2:32.5 d53s3:32 | 36s
+## forest bits ordinary 16000 | feat minleaf trees
+0.4 1 1000 | d50s1:23 d50s2:23.05 d50s3:22.75 d53s1:22.3 d53s2:22 d53s3:22 | 240s
+## forest bits shuffled 4000 | feat minleaf trees
+0.4 1 1000 | d50s1:31.95 d50s2:32.45 d50s3:32.3 d53s1:32.65 d53s2:32.15 d53s3:32.05 | 33s
+## forest numbers half-mirrored 4000 | feat minleaf trees
+0.7 1 1000 | d50s1:19.75 d50s2:19.7 d50s3:19.55 d53s1:20 d53s2:20.2 d53s3:20.1 | 104s
+## forest numbers ordinary 1000 | feat minleaf trees
+0.2 1 1000 | d50s1:46.75 d50s2:47.75 d50s3:47.8 d53s1:44.6 d53s2:44.35 d53s3:43.65 | 6s
+## forest numbers ordinary 4000 | feat minleaf trees
+0.7 1 1000 | d50s1:19.45 d50s2:19.9 d50s3:19.6 d53s1:19.85 d53s2:19.65 d53s3:19.8 | 114s
+## forest numbers ordinary 16000 | feat minleaf trees
+0.4 1 1000 | d50s1:10.65 d50s2:11.05 d50s3:10.95 d53s1:10.1 d53s2:10.2 d53s3:10.15 | 350s
+## forest numbers shuffled 4000 | feat minleaf trees
+0.4 1 1000 | d50s1:20.2 d50s2:19.85 d50s3:19.7 d53s1:20.05 d53s2:19.75 d53s3:20.15 | 61s
+## gates bits half-mirrored 4000 | batch channels head lr steps tau wd z
+64 256 8000-4000 0.03 8000 0.6 0.02 5 | d50s1:29.9/5.025/r28.8/u100962,48639,16862 d50s2:31.85/4.375/r30.6/u101477,48304,16790 d50s3:30.9/5.225/r29.9/u99298,46069,16642 d53s1:32.05/5.375/r30.1/u101135,48176,16830 d53s2:32.45/4.9/r31.6/u99786,46745,16840 d53s3:31.9/5.375/r30.8/u100198,46766,16787 | 314s built 165600,24544
+## gates bits ordinary 1000 | batch channels head lr steps tau wd z
+64 256 8000-4000 0.03 8000 0.6 0.1 5 | d50s1:41.35/1.2/r38/u96736,55117,16919 d50s2:39.95/0.8/r37.35/u96444,54699,16884 d50s3:38.2/0.4/r36/u92374,52711,16746 d53s1:40.75/0.4/r38.15/u98131,56437,17062 d53s2:39.65/1.4/r36.75/u95725,54126,16768 d53s3:39.95/0.5/r38.05/u96924,56208,16858 | 336s built 165600,24544
+## gates bits ordinary 4000 | batch channels head lr steps tau wd z
+64 256 8000-4000 0.03 14000 0.6 0.05 5 | d50s1:24.6/4.575/r22.9/u106985,63301,17757 d50s2:24.55/4.675/r23.1/u105812,63725,17623 d50s3:24.95/5.5/r23.15/u99395,57281,17325 d53s1:23/4.775/r22.2/u107397,63428,17830 d53s2:22.65/5/r22.5/u103986,62647,17561 d53s3:22.6/4.75/r21.2/u104034,61953,17425 | 564s built 165600,24544
+64 32 4000-2000 0.03 60000 0.6 0.05 5 | d50s1:34.85/16.55/r32.1/u19435,13003,5982 d50s2:32.8/16.625/r31/u19210,11942,5993 d50s3:37/18.2/r32.5/u18708,11880,5985 d53s1:33.5/16.375/r29.9/u18537,11223,5939 d53s2:33.55/16.775/r30.2/u19174,11862,5992 d53s3:36.95/19.675/r33.3/u18978,11640,6017 | 262s built 25200,7568
+## gates bits ordinary 16000 | batch channels head lr steps tau wd z
+64 512 8000-4000 0.03 8000 0.6 0.02 5 | d50s1:19.3/12.762/r17.35/u163851,78449,21658 d50s2:18.4/11.812/r16.45/u164406,79575,21797 d50s3:19.35/12.062/r17.05/u162173,76892,21678 d53s1:17.6/12.656/r15.55/u163361,78557,21773 d53s2:17.15/12.419/r16.1/u162477,78224,21708 d53s3:16.4/12.275/r15.35/u162592,79102,21675 | 631s built 319200,37088
+## gates bits shuffled 4000 | batch depth lr shared steps tau width window z
+64 6 0.03 1 8000 0.6 16000 40 2 | d50s1:53.85/r53.45/u74414,23913,74414 d50s2:53.8/r53.9/u73827,23552,73827 d50s3:53.45/r52.9/u73601,23629,73601 d53s1:51.65/r51.05/u74005,23685,74005 d53s2:52.95/r52.3/u73367,23115,73367 d53s3:54.9/r54.4/u73557,23372,73557 | 402s built 96000,96000
+## mlp bits half-mirrored 4000 | depth drop epochs lr norm wd width
+3 0 30 0.003 1 0.0001 1024 | d50s1:51.9 d50s2:50.65 d50s3:50.5 d53s1:50 d53s2:50.5 d53s3:51.4 | 27s
+## mlp bits ordinary 1000 | depth drop epochs lr norm wd width
+3 0 30 0.003 1 3 256 | d50s1:70.55 d50s2:68.75 d50s3:69.85 d53s1:69.2 d53s2:69.85 d53s3:70.25 | 1s
+## mlp bits ordinary 4000 | depth drop epochs lr norm wd width
+3 0 30 0.003 1 3 256 | d50s1:49.75 d50s2:51.05/0.025 d50s3:50.6 d53s1:49.55 d53s2:51 d53s3:50.15 | 3s
+## mlp bits ordinary 16000 | depth drop epochs lr norm wd width
+3 0 30 0.003 1 3 256 | d50s1:38.75/21.669 d50s2:42/25.144 d50s3:38.65/19.075 d53s1:39.75/25.444 d53s2:36.65/20.175 d53s3:36.05/21.244 | 24s
+## mlp bits shuffled 4000 | depth drop epochs lr norm wd width
+3 0 30 0.003 1 0.0001 1024 | d50s1:49.45 d50s2:50.3 d50s3:50.2 d53s1:51.45 d53s2:49.45 d53s3:51.65 | 24s
+## mlp numbers half-mirrored 4000 | depth drop epochs lr norm wd width
+3 0.2 100 0.003 0 3 1024 | d50s1:23.55/1.425 d50s2:22.6/1.2 d50s3:23.05/1.225 d53s1:24.9/1.825 d53s2:24.35/1.325 d53s3:24.1/1.425 | 138s
+## mlp numbers ordinary 1000 | depth drop epochs lr norm wd width
+3 0.2 100 0.003 0 3 1024 | d50s1:46.05 d50s2:45.8 d50s3:45.7 d53s1:44.95 d53s2:44.6 d53s3:45.3 | 25s
+## mlp numbers ordinary 4000 | depth drop epochs lr norm wd width
+3 0.2 100 0.003 0 3 1024 | d50s1:23.4/1.25 d50s2:23.5/1.275 d50s3:23.3/1.225 d53s1:24.65/1.5 d53s2:24.65/1.5 d53s3:24.45/1.35 | 130s
+## mlp numbers ordinary 16000 | depth drop epochs lr norm wd width
+3 0 30 0.003 1 3 256 | d50s1:19.4/15.919 d50s2:19.2/14.744 d50s3:21.35/17.081 d53s1:19.95/15.1 d53s2:20.85/17.219 d53s3:20.9/16.587 | 16s
+## mlp numbers shuffled 4000 | depth drop epochs lr norm wd width
+3 0.2 100 0.003 0 3 1024 | d50s1:22.4/1.225 d50s2:22.75/1.15 d50s3:23/1.625 d53s1:24.95/1.525 d53s2:25.1/1.8 d53s3:24.4/1.6 | 119s
