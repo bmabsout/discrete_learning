@@ -108,11 +108,13 @@ class Shared:
         return float(total)
 
 
-def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1., ramp=False, together=False, release=None, watch=None):
+def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1., ramp=False, together=False, release=None, pull=None, watch=None):
     """
     ramp: the price grows in step with how sharply votes count, so that loss and price keep the same unit.
     release: a control, after this share of the steps every position is on its own, at no price. Before that
     gates split off at the price, or not at all if it is 0.
+    pull: the price only counts after this share of the steps. With an earlier release: all positions start
+    together, then each goes its own way, then differences that don't pay for themselves are pulled back.
     m.may[p, g]: whether gate g may split off at position p; another control chooses these places at random.
     """
     full = price
@@ -129,9 +131,11 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
         f = step / steps
         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / (c.votes * P) ** .5)
         if release is not None:
-            m.may[:] = f >= release or full > 0
+            m.may[:] = f >= release or (full > 0 and pull is None)
             if f >= release and together:
                 together, m.who[:], price = False, -1, 0.
+        if pull is not None:
+            price = full if f >= pull else 0.
         if ramp:
             price = full * (sharp0 / sharp) ** (1 - min(1., f / .8))
         for p in range(P):
@@ -139,7 +143,7 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
         dead = np.flatnonzero(~live[:, d:].any(0))  # free trial structure, half of it shared, half not
         size = (P + 1 + m.extra, len(dead))
         m.A[:, dead], m.B[:, dead], m.T[:, dead] = rng.integers(0, c.below[dead], size), rng.integers(0, c.below[dead], size), rng.integers(1, 15, size)
-        same = rng.random(len(dead)) < (1 if together else .5 if release is None else 0)
+        same = rng.random(len(dead)) < (1 if together else .5 if release is None or (pull is not None and f >= pull) else 0)
         m.who[:, dead] = np.where(same, 0, -1)
         for w in (m.A, m.B, m.T):
             w[:P, dead[same]] = w[P, dead[same]]
@@ -271,6 +275,7 @@ if __name__ == '__main__':
     p.add_argument('--steps', type=int, default=3000)
     p.add_argument('--pick', type=int, default=4)
     p.add_argument('--price', type=float, default=1., help='1: the real length of the description')
+    p.add_argument('--pull', type=float, help='the price only counts after this share of the steps')
     p.add_argument('--ramp', action='store_true', help='raise the price in step with the sharpness of the votes')
     p.add_argument('--release', type=float, help='control: share of the steps after which every position is on its own')
     p.add_argument('--chance', type=float, help='control: gates may split off only at this share of the places, chosen at random')
@@ -308,9 +313,9 @@ if __name__ == '__main__':
             m.free, m.types = a.free_pattern, a.types
             if a.chance is not None:
                 m.may[:] = np.random.default_rng(1000 + seed).random(m.may.shape) < a.chance
-            live = learn(m, W, y, rng, a.steps, a.pick, price=a.price, ramp=a.ramp, together=a.together, release=a.release, watch=lambda s, live: track.append(shared_part(m, live)) if s % max(1, a.steps // 8) == 0 else None)
+            live = learn(m, W, y, rng, a.steps, a.pick, price=a.price, ramp=a.ramp, together=a.together, release=a.release, pull=a.pull, watch=lambda s, live: track.append(shared_part(m, live)) if s % max(1, a.steps // 8) == 0 else None)
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((W, y), (Wt, yt)))
             loss = softmax(m.run(W), y, np.float32(1 / (m.c.votes * P) ** .5), np.zeros((10, len(y)), np.float32))
             each = [100 * float((live[p, m.c.d:] & (m.who[p] == 0)).sum() / live[p, m.c.d:].sum()) for p in range(P)]
             group = [100 * float((live[p, m.c.d:] & (m.who[p] > 0)).sum() / live[p, m.c.d:].sum()) for p in range(P)]
-            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "half shuffled" if a.half_shuffled else "in order"}{f", {100 * a.flip:g}% of bits flipped" if a.flip else ""} | price {a.price:g}{' ramp' if a.ramp else ''}{', pattern free' if a.free_pattern else ''}{', starts together' if a.together else ''}{', types' if a.types else ''}{f', all released at {a.release:g}' if a.release is not None else ''}{f', splits at a random {a.chance:g}' if a.chance is not None else ''} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}; per position {" ".join(f"{t:.0f}" for t in each)}{"; in an extra pattern " + " ".join(f"{t:.0f}" for t in group) if a.groups else ""}; same version within ends {agreement(m, live)[0]:.0f}, across {agreement(m, live)[1]:.0f}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f}, objective {a.price * m.description(live) + loss:.0f} | {time.perf_counter() - start:.0f} s', flush=True)
+            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "half shuffled" if a.half_shuffled else "in order"}{f", {100 * a.flip:g}% of bits flipped" if a.flip else ""} | price {a.price:g}{' ramp' if a.ramp else ''}{', pattern free' if a.free_pattern else ''}{', starts together' if a.together else ''}{', types' if a.types else ''}{f', all released at {a.release:g}' if a.release is not None else ''}{f', price from {a.pull:g}' if a.pull is not None else ''}{f', splits at a random {a.chance:g}' if a.chance is not None else ''} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}; per position {" ".join(f"{t:.0f}" for t in each)}{"; in an extra pattern " + " ".join(f"{t:.0f}" for t in group) if a.groups else ""}; same version within ends {agreement(m, live)[0]:.0f}, across {agreement(m, live)[1]:.0f}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f}, objective {a.price * m.description(live) + loss:.0f} | {time.perf_counter() - start:.0f} s', flush=True)

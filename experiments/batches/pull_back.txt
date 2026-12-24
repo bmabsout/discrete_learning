@@ -1,0 +1,14 @@
+# All positions start together, each goes its own way from --release on, then a price from --pull on brings back
+# differences that do not pay for themselves. Does that decide by itself what to share? Tuning data (seed 7).
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0.3 --release 0.5 --pull 0.75 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --together --price 0.3 --release 0.5 --pull 0.75 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --shuffled --together --price 0.3 --release 0.5 --pull 0.75 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0.3 --release 0.25 --pull 0.5 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --together --price 0.3 --release 0.25 --pull 0.5 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --shuffled --together --price 0.3 --release 0.25 --pull 0.5 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0.1 --release 0.5 --pull 0.75 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --together --price 0.1 --release 0.5 --pull 0.75 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --shuffled --together --price 0.1 --release 0.5 --pull 0.75 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --half-mirrored --together --price 0.1 --release 0.25 --pull 0.5 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --together --price 0.1 --release 0.25 --pull 0.5 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --shuffled --together --price 0.1 --release 0.25 --pull 0.5 --seeds 1
