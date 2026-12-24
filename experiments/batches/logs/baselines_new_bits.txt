@@ -1,0 +1,66 @@
+# baselines_new_bits, report of the batch session
+
+STEP 2 IS DONE: my learners on your new bits, 4000 examples. The code follows in a second message.
+
+**Result: the relaxed gate network does not win. With the same bits your circuits make far fewer errors than it does on both kinds, even when it has almost 5 times as many places. The CNN still beats your circuits clearly on both kinds.**
+
+Bits: levels:16+slope:16:1,2,3+compare:16:2,3,4 for all rows. Test error in %, mean of 6 runs (data 50 and 53, seeds 1 to 3); ± is the standard deviation over 3 seeds.
+
+ORDINARY CURVES
+
+| learner | test error | data 50 | data 53 | training error | places built | distinct built | in use: places / distinct | both inputs: places / distinct |
+|---|---|---|---|---|---|---|---|---|
+| your circuits | **3.3** | 3.5 ± 0.5 | 3.1 ± 0.2 | 0.1 | 67,584 | learned | 45,188 / 1,369 | 44,358 / 1,344 |
+| relaxed network, large | 10.5 (9.0 before it is made discrete) | 11.2 ± 0.4 | 9.9 ± 1.0 | 0.8 | 319,200 | 40,672 | 157,576 / 25,224 | 82,863 / 11,722 |
+| relaxed network, your size | 17.2 (14.4 before) | 18.1 ± 1.4 | 16.4 ± 0.3 | 2.0 | 67,200 | 11,712 | 44,900 / 8,870 | 27,320 / 5,429 |
+| CNN | **1.3** | 1.4 ± 0.1 | 1.2 ± 0.2 | 0.0 | 320,266 weights | | | |
+
+HALF-MIRRORED CURVES
+
+| learner | test error | data 50 | data 53 | training error | places built | distinct built | in use: places / distinct | both inputs: places / distinct |
+|---|---|---|---|---|---|---|---|---|
+| your circuits | **11.6** | 12.0 ± 0.3 | 11.3 ± 0.4 | 2.7 | 67,584 | learned | 43,142 / 1,346 | 41,873 / 1,307 |
+| relaxed network, large | 17.8 (15.6 before it is made discrete) | 17.9 ± 1.7 | 17.8 ± 2.2 | 1.8 | 319,200 | 40,672 | 161,142 / 25,466 | 83,761 / 12,271 |
+| relaxed network, your size | 26.1 (21.8 before) | 26.1 ± 1.9 | 26.1 ± 2.9 | 4.1 | 67,200 | 11,712 | 45,366 / 8,969 | 26,970 / 5,596 |
+| CNN | **2.3** | 2.4 ± 0.1 | 2.1 ± 0.4 | 0.0 | 320,266 weights | | | |
+
+Every run of yours is better than every run of the relaxed network: your worst runs are 3.8 and 12.3, its best are 8.95 and 15.3. On average it is also worse than yours before it is made discrete.
+
+Single runs, seeds 1, 2, 3:
+- yours, ordinary: data 50: 3.8 3.8 3.0; data 53: 2.9 3.1 3.2 (seeds 1 and 2 on data 50 repeat your log exactly)
+- yours, half-mirrored: data 50: 11.8 12.3 11.8; data 53: 10.9 11.6 11.5
+- large, ordinary: 10.75 11.35 11.4; 8.95 9.8 10.85
+- large, half-mirrored: 16.2 19.65 17.95; 15.3 19.3 18.65
+- your size, ordinary: 16.5 19.25 18.45; 16.75 16.35 16.2
+- your size, half-mirrored: 24.0 27.65 26.6; 23.1 28.85 26.2
+- CNN, ordinary: 1.4 1.5 1.35; 1.1 1.4 0.95
+- CNN, half-mirrored: 2.45 2.4 2.35; 2.5 1.8 2.1
+
+OLD BITS AGAINST NEW BITS (test error)
+
+| | ordinary old | ordinary new | half-mirrored old | half-mirrored new |
+|---|---|---|---|---|
+| your circuits | 15.8 | 3.3 | 26.0 | 11.6 |
+| relaxed network, free size | 23.7 | 10.5 | 31.5 | 17.8 |
+| CNN | 11.0 | 1.3 | 16.1 | 2.3 |
+
+The new bits help every learner a lot, so much of your recent progress comes from the bits. My free-size network was also larger on the new bits (319,200 places against 165,600). With these bits the CNN is about as good as on the raw numbers (1.0 and 2.9), so they lose little that it needs.
+
+TUNING (data 7 only, validation on parts of its training set)
+- Gate network: 12 settings per kind, 6 for each size, on one fold; the best 2 per size and kind on three folds. CNN: 6 settings per kind, best 2 on three folds.
+- Chosen, the same for both kinds. Large: 512 channels, last layers 8000 and 4000, 8000 steps, tau .6, weight decay .05. Your size: 102 channels, last layers 4000 and 2000, 25,000 steps, tau .4, weight decay .05. Both: learning rate .03, batch 64, start 5.
+- Validation error (ordinary / half-mirrored): large 10.8 / 16.8, your size 17.8 / 26.5, CNN 1.6 / 2.9.
+
+WHAT SPEAKS AGAINST THE COMPARISON
+1. The relaxed network could probably still improve. The largest size I tried won, and so did the smallest tau at your size, so both choices lie at the edge of my search. It trained for 8000 steps when large. More size and time may narrow the gap; I can't say whether they would close it.
+2. The bits were chosen on data 7 for YOUR learner. Other bits might suit the relaxed network better.
+3. You have tuned your learner over many more experiments than my 12 settings per kind.
+4. "Your size" is equal in places, not in distinct gates: my network has 11,712 distinct gates built, about 6 times what yours uses or more. It also follows the paper's design: windows with fixed random wires, OR gates that join neighbouring positions, then two layers without sharing. Your wires are learned. So the comparison is between whole methods and does not show which part makes the difference.
+5. My places include the OR gates, and many gates in use only pass on or invert one input. That is why I list the gates needing both inputs separately. By that count the network of your size does less real work (about 27,000 places against your 42,000 to 44,000).
+6. Time per run, 4 at a time: yours about 15 minutes, large 12, your size 7 to 8. The relaxed network got somewhat less computing time.
+7. Only two data seeds. The ± values show the spread between training runs, not between data sets.
+8. I did not run forest, boosting or MLP on the new bits, nor shuffled curves; you had not asked for them.
+
+A FAIR SENTENCE FOR THE README could be: "On the same input bits, circuits learned directly make fewer errors than logic gate networks trained by relaxation (3.3% against 10.5% on ordinary curves, 11.6% against 17.8% on half-mirrored ones) with far fewer gates, but a CNN on the same bits is still much better (1.3% and 2.3%)." On shuffled curves with the old bits the relaxed network was slightly better (53.4 against 55.3), and that belongs next to it.
+
+Nothing was committed, pushed or posted.
