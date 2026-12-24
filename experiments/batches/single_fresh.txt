@@ -1,0 +1,13 @@
+# Prediction wasted_steps_68, data never used before: with --single the mean test error is lower for both learners, and lower in at least 5 of the 6 pairs of runs with the same seed. All 12 runs once
+counting.py learn --data 68 --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --seeds 1
+counting.py learn --data 68 --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --single --seeds 1
+discover_sharing.py learn --free-pattern --data 68 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --window 8 --stride 1 --pick 8 --steps 5000 --seeds 1
+discover_sharing.py learn --free-pattern --data 68 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --window 8 --stride 1 --pick 8 --steps 5000 --single --seeds 1
+counting.py learn --data 68 --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --seeds 2
+counting.py learn --data 68 --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --single --seeds 2
+discover_sharing.py learn --free-pattern --data 68 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --window 8 --stride 1 --pick 8 --steps 5000 --seeds 2
+discover_sharing.py learn --free-pattern --data 68 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --window 8 --stride 1 --pick 8 --steps 5000 --single --seeds 2
+counting.py learn --data 68 --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --seeds 3
+counting.py learn --data 68 --wires 4 --layers 512:8:1 --votes 32 --steps 4000 --single --seeds 3
+discover_sharing.py learn --free-pattern --data 68 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --window 8 --stride 1 --pick 8 --steps 5000 --seeds 3
+discover_sharing.py learn --free-pattern --data 68 --examples 4000 --gates 2048 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --window 8 --stride 1 --pick 8 --steps 5000 --single --seeds 3
