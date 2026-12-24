@@ -6,20 +6,22 @@ that alone picks circuits.
             as good uses fewer. cap0 = 0: no cap (plain fixed K).
   starts > 1: successive halving. `starts` independent runs share the time in rounds; after each round the better
             half on the common set (energy = loss + price * description) goes on, until one is left.
+  module=N: every N steps also one module move (demand_module.py); mrand=1: the module drawn at random (control).
   python wide_grow.py NAME K=96 votes=5 cap0=16 starts=6 seconds=360 seed=900 save=x.npz
 """
 import sys, time
 import numpy as np
 import root_data as rdat
 from wide_descent import Wide, step
+import demand_module as dm
 O = dict(seed=1, K=96, votes=5, pick=16, wires=32, heat=1., ratio=.5, price=.2, seconds=360., top=6, per=64, cper=512,
-         every=30., judge=10., inputs=.5, fresh=64, both=4, cap0=0, grow=4, wait=30., starts=1, save='', say=0)
+         every=30., judge=10., inputs=.5, fresh=64, both=4, cap0=0, grow=4, wait=30., starts=1, module=0, mrand=0, beam=12, save='', say=0)
 
 
 class Member:
     def __init__(m, s, c, rng):
         m.c, m.rng, m.best, m.kept, m.e_at = c, rng, np.inf, [w.copy() for w in c], 0.
-        m.steps = m.changes = 0; m.cap = 0; m.caps = []
+        m.steps = m.changes = 0; m.cap = 0; m.caps = []; m.stats = {}
 
 
 def run(name, p):
@@ -46,6 +48,8 @@ def run(name, p):
                 spent = clock + (time.time() - t) * live  # progress of the whole run
                 h = p['heat'] * max(0., 1 - spent / p['seconds'] / .8)
                 _, k = step(m.s, m.c, m.rng, p['pick'], p['wires'], h, p['ratio'], 0, p['fresh'], p['both'], 0., m.cap); m.steps += 1; m.changes += k
+                if p['module'] and m.steps % p['module'] == 0:  # a module built from the demand (or drawn at random)
+                    m.changes += dm.try_module(m.s, m.c, m.rng, h, m.cap, 'random' if p['mrand'] else 'demand', m.stats, p['beam'])
                 now = time.time() - t
                 if now - judged > p['judge'] / live or now >= budget:
                     judged = now; e = energy(m.c); u = int(c0.used(m.c).sum())
@@ -62,7 +66,8 @@ def run(name, p):
         members.sort(key=lambda m: m.best)
     m = members[0]
     info = dict(total=m.best, used=int(c0.used(m.kept).sum()), wrong_common=c0.wrong(m.kept), steps=m.steps, changes=m.changes,
-                cap_last=m.cap, cap_max=max(m.caps) if m.caps else 0, rounds=rounds)
+                cap_last=m.cap, cap_max=max(m.caps) if m.caps else 0, rounds=rounds,
+                modules=dict(proposed=m.stats.get('proposed'), accepted=m.stats.get('accepted'), alive_end=dm.alive(c0, m.kept, m.stats)) if p['module'] else None)
     if p['save']: np.savez(p['save'], A=m.kept[0], B=m.kept[1], T=m.kept[2], votes=votes, own=0, top=p['top'])
     return m.kept, info
 
