@@ -1,4 +1,4 @@
-# Splits judged on examples the versions were not chosen on, instead of a price. Tuning data (seed 7).
+# Splits judged on examples the versions were not chosen on, instead of a price. It ends at the level of separate circuits. Tuning data (seed 7).
 discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 512 --pick 2 --price 0 --together --judge --seeds 1
 discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 512 --pick 2 --price 0 --together --judge --seeds 2
 discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 512 --pick 2 --half-mirrored --price 0 --together --judge --seeds 1
