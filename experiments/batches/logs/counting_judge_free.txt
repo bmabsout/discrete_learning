@@ -1,0 +1,45 @@
+# counting_judge_free, report of the batch session
+
+counting_judge_free.txt at 2d0b553: 4 of 4 runs finished ("left: 0"), none failed, 23 minutes. Check passed first (exit 0). No code changed, no commits.
+
+Answer: no, judging on all examples does not beat the two-stage schedule here: 3.25 (4000 steps) and 3.45 (8000 steps) against 2.65. It is much faster: 11 and 22 minutes against 75. Twice the steps did not help.
+
+Mean of seeds 1 and 2, percent wrong. All: --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64; 4000 training examples, so the judge uses all 4000.
+
+| stages | held % (seeds 1, 2) | train % | seconds | comparators | two-input gates per place |
+|---|---|---|---|---|---|
+| 1000:3000 4000:1700 (earlier) | 2.65 (2.8 2.5) | 0.00 | 4489 | 350 | 4274 |
+| 1000:3000 4000:1350 (earlier) | 2.75 (3.0 2.5) | 0.00 | 3043 | 352 | 4279 |
+| 1000:4000, judge all, tries 8 | 3.25 (3.0 3.5) | 0.00 | 635 | 360 | 4321 |
+| 1000:10000 (earlier) | 3.25 (3.4 3.1) | 0.95 | 2813 | 351 | 4268 |
+| 1000:8000, judge all, tries 8 | 3.45 (3.4 3.5) | 0.00 | 1302 | 350 | 4256 |
+
+Difference seed by seed (points held, negative = better than the reference):
+
+| new runs | reference | seed 1 | seed 2 |
+|---|---|---|---|
+| 1000:4000 judge | 1000:3000 4000:1700 | +0.2 | +1.0 |
+| 1000:8000 judge | 1000:3000 4000:1700 | +0.6 | +1.0 |
+| 1000:4000 judge | 1000:10000 | -0.4 | +0.4 |
+| 1000:8000 judge | 1000:10000 | 0.0 | +0.4 |
+
+Predictions (sent before the start):
+1. Train 0.0 everywhere: right.
+2. Held 2.9 (2.6 to 3.3) for 4000 steps: 3.25, inside the range but at its edge. 2.7 (2.4 to 3.1) for 8000: 3.45, wrong. I was too optimistic on both, and expected more steps to help.
+3. Does not clearly beat 2.65: right.
+4. Below 25 and 50 minutes: right.
+
+Reading:
+- Training error is 0.0 with the judge as with large batches, but held error is higher. So reaching 0 on the training examples is not what makes the two-stage schedule good. A guess, not tested: the judge fits the 4000 examples more closely, while the noise of the batches helps early on.
+- The judge and --tries 8 were changed together, and the proposals still come from 1000 examples; these runs can't tell which of the three matters.
+- Not equal in time: the judge had a seventh to a third of the seconds. But 8000 steps were no better than 4000, so more steps alone don't look promising.
+- Two seeds, one set of 2000 kept-out examples; the difference between 3.25 and 3.45 is within the noise, that to 2.65 (12 and 16 examples) is worse in all 4 pairs, but by only 0.2 in one.
+
+Complete log (part 1 of 1), in order of finishing:
+
+```
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:4000 --judge 16000 --tries 8 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   0.0% held   3.0% | 1664 shared gates with 4 wires | 553 s | 360 comparators on 3364 wires, 4349 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:4000 --judge 16000 --tries 8 --seeds 2 || positions [36, 36] | seed 2 | wrong: train   0.0% held   3.5% | 1664 shared gates with 4 wires | 716 s | 360 comparators on 3310 wires, 4293 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:8000 --judge 16000 --tries 8 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   0.0% held   3.4% | 1664 shared gates with 4 wires | 1234 s | 352 comparators on 3059 wires, 4283 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:8000 --judge 16000 --tries 8 --seeds 2 || positions [36, 36] | seed 2 | wrong: train   0.0% held   3.5% | 1664 shared gates with 4 wires | 1369 s | 347 comparators on 3024 wires, 4229 two-input gates per place | 0 prepared bits on 0 wires
+```
