@@ -303,6 +303,8 @@ if __name__ == '__main__':
     p.add_argument('--batch', type=int, default=1000)
     p.add_argument('--candidates', type=int, default=64)
     p.add_argument('--inputs', type=float, default=.1, help='share of the candidate wires that come from the inputs')
+    p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start')
+    p.add_argument('--sharp', type=float, default=1., help='and from 80%% of the steps on. Equal to --sharp0: no schedule')
     p.add_argument('--verbose', action='store_true')
     p.add_argument('--seeds', type=int, nargs='*', default=[1])
     a = p.parse_args()
@@ -316,5 +318,5 @@ if __name__ == '__main__':
             m = Counting(len(X), LENGTH, [tuple(int(v) for v in l.split(':')) for l in a.layers], a.votes, 10, np.random.default_rng(seed), a.wires)
             wrong = lambda x, z: 100 * float((m.run(x).argmax(0) != z).mean())
             say = lambda s, loss, kept: print(f'  step {s}: loss {loss:.3f}, kept {kept}, test {wrong(Xt, yt):.1f}%, {time.perf_counter() - start:.0f} s', flush=True) if a.verbose and s % (a.steps // 10) == 0 else None
-            learn(m, X, y, a.steps, a.pick, a.candidates, a.batch, a.inputs, watch=say)
+            learn(m, X, y, a.steps, a.pick, a.candidates, a.batch, a.inputs, a.sharp0, a.sharp, watch=say)
             print(f'positions {m.P[1:]} | seed {seed} | wrong: train {wrong(X, y):5.1f}% test {wrong(Xt, yt):5.1f}% | {len(m.t)} shared gates with {a.wires} wires | {time.perf_counter() - start:.0f} s', flush=True)
