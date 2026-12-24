@@ -26,6 +26,7 @@ separate circuits bring beyond a common one, and if none does, separate circuits
   python weigh_evidence.py learn --half-mirrored --groups --window 8 --stride 1 --sharp0 1.4 --sharp 1.4 --begin 0.3
 """
 import argparse
+import os
 import time
 
 import numpy as np
@@ -33,7 +34,7 @@ from numba import get_num_threads, njit
 from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.optimize import nnls
 
-from discover_sharing import TABLES, prepare, swap
+from discover_sharing import TABLES, counted, prepare, swap
 from scaling import Circuit, forward, liveness
 from shared_scaling import effects, softmax
 from structure_descent import gate
@@ -348,6 +349,8 @@ if __name__ == '__main__':
     p.add_argument('--own', type=float, help='control: fixed weight of a position on itself')
     p.add_argument('--half-mirrored', action='store_true')
     p.add_argument('--verbose', action='store_true', help='also print the groups that were considered over time')
+    p.add_argument('--place', action='store_true', help='a circuit can also read where its window is, one bit per threshold')
+    p.add_argument('--save', help='folder for the circuit and for what each way of weighing was worth at every step')
     p.add_argument('--shuffled', action='store_true')
     p.add_argument('--seeds', type=int, nargs='*', default=[1])
     a = p.parse_args()
@@ -359,8 +362,11 @@ if __name__ == '__main__':
         X, P = np.ascontiguousarray(X), X.shape[2]
         for seed in a.seeds:
             rng, start, track = np.random.default_rng(seed), time.perf_counter(), []
+            worths = []  # after every step until the decision
 
             def watch(step, W, live, R, worth, ways):
+                if step < a.begin * a.steps:
+                    worths.append(worth.copy())
                 if step % max(1, a.steps // 10) == a.steps // 10 - 1:
                     ends = R[:4, :4].sum(1).mean() + R[-4:, -4:].sum(1).mean()
                     track.append(f'{100 * np.diag(R).mean():.0f}/{50 * ends:.0f}/{alike(m, live):.0f}[' + ' '.join(f'{x:.0f}' for x in 100 * worth / max(1e-9, np.abs(worth).max())) + ']')
@@ -372,6 +378,9 @@ if __name__ == '__main__':
             if a.own is None:  # which position belongs where
                 chosen += ' ' + ' '.join(map(str, np.unique(W, axis=0, return_inverse=True)[1].ravel()))
             took = time.perf_counter() - start
+            if a.save:
+                name = f'{a.data}_{"M" if a.half_mirrored else "S" if a.shuffled else "O"}{"_place" if a.place else ""}{"_stay" if a.stay else ""}_{a.gates}_{seed}.npz'
+                np.savez_compressed(os.path.join(a.save, name), A=m.A, B=m.B, T=m.T, live=live, W=W, worths=worths, memory=a.memory)
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((X, y), (Xt, yt)))
             loss = softmax(m.run(X), y, np.float32(1 / (m.c.votes * P) ** .5), np.zeros((10, len(y)), np.float32))
-            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "in order"} | {f"own weight {a.own:g}" if a.own is not None else f"held {a.held:g}, memory {a.memory:g}, ridge {a.ridge:g}, {"stay" if a.stay else "blind" if a.blind else f"enough {a.enough:g}" if a.groups else f"loyal {a.loyal:g}"}"}, begin {a.begin:g}, sharpness {a.sharp0:g} to {a.sharp:g}{chosen} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | loss {loss:.0f} | regression: weight on itself / on the first or last four from there / gates alike [worth of each way, last the regression], over time: {" ".join(track)} | {took:.0f} s', flush=True)
+            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "in order"}{", place as input" if a.place else ""} | {f"own weight {a.own:g}" if a.own is not None else f"held {a.held:g}, memory {a.memory:g}, ridge {a.ridge:g}, {"stay" if a.stay else "blind" if a.blind else f"enough {a.enough:g}" if a.groups else f"loyal {a.loyal:g}"}"}, begin {a.begin:g}, sharpness {a.sharp0:g} to {a.sharp:g}{chosen} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | loss {loss:.0f} | regression: weight on itself / on the first or last four from there / gates alike [worth of each way, last the regression], over time: {" ".join(track)} | {"at work per position %.0f, different gates %d" % counted(m, live)} | {took:.0f} s', flush=True)

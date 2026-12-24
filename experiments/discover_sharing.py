@@ -345,6 +345,13 @@ def shared_part(m, live):
     return 100 * float((use & (m.who == 0)).sum() / use.sum())
 
 
+def counted(m, live):
+    """Gates at work per position (mean), and different gates: versions (wires, table) in use, summed over the gates"""
+    use = live[:, m.c.d:]
+    rows = [np.stack([w[:m.P, g][use[:, g]] for w in (m.A, m.B, m.T)], 1) for g in np.flatnonzero(use.any(0))]
+    return float(use.sum(1).mean()), sum(len(np.unique(r, axis=0)) for r in rows)
+
+
 def agreement(m, live):
     """
     How often two positions use the same version of a gate that is at work in both, in percent:

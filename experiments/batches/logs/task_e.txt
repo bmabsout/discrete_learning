@@ -1,0 +1,86 @@
+# task_e, report of the batch session
+
+TASK E, REPORT (part 1 of 2; the code is in part 2)
+
+SHORT ANSWER
+- At about 3800-4000 different gates the rule is slightly better than place (5.9 against 6.5) and has a third as many gates at work. At about 1350 different gates place is far better (9.35 against 18.3). So the 5.9 is not a general advantage per different gate; per gate at work the rule is better.
+- With 704 gates the rule itself FAILED in both seeds: it chose separate circuits (26.2).
+- The combination is not the best on half-mirrored curves: 7.45, between the rule (5.9) and place (9.35). One seed took 2 groups instead of 3.
+- Error bars would NOT have avoided the wrong decision on ordinary curves of data 71 (4.1 standard errors in the wrong direction). None of the 20 decisions changes.
+
+All on data 7 (tuning data), 4000 examples, 5000 steps, 2 seeds. Percent wrong on test.
+
+1+2. HALF-MIRRORED, sorted by error
+arm                               | wrong s1, s2 | mean  | at work per position | different gates s1, s2
+rule 2048 (3 groups, both)        | 5.9, 5.9     | 5.9   | 1353, 1339           | 3815, 3797
+place 6144                        | 6.6, 6.4     | 6.5   | 4018, 4037           | 4018, 4037
+rule + place 2048 (2; 3 groups)   | 8.2, 6.7     | 7.45  | 1354, 1341           | 2662, 3942
+place 2048                        | 9.7, 9.0     | 9.35  | 1306, 1325           | 1306, 1325
+learned splits 2048               | 12.3, 11.4   | 11.85 | 1298, 1295           | 1336, 1337
+released at 75%                   | 15.7, 16.2   | 15.95 | 1309, 1302           | 34786, 33551
+rule 704, forced to 3 groups (*)  | 19.1, 17.5   | 18.3  | 468 or 474           | 1356 or 1399
+separate 2048                     | 21.0, 20.5   | 20.75 | 1283, 1333           | 42283, 43984
+rule 704 as it is (separate)      | 23.8, 28.5   | 26.15 | 476, 473             | 14798, 13787
+fixed 2048                        | 28.8, 28.9   | 28.85 | 1359, 1371           | 1359, 1371
+(*) DIAGNOSTIC added after seeing the table without it, because 704 gates with separate circuits do not answer your question 2. I set --enough 0.34 from the logged worths only, so that 3 groups are taken; prediction written before (9 to 13). The two counts were printed without their seed, hence "or".
+
+Per DIFFERENT gate: place clearly better at ~1350 (9.35 against 18.3), rule slightly better at ~3800-4000 (5.9 against 6.5, both seeds, with 5% fewer different gates). The curves cross in between; I did not measure where.
+Per gate AT WORK: rule better at ~1340 (5.9 against 9.35), and with a third of the work better than place with 4028. I did not run place with 704 gates, so there is no comparison at ~470 at work.
+Reading (not tested): a group's circuit needs enough gates to do the whole task for its positions; with ~470 at work it does not fit even the training examples (3.1 and 4.4% wrong there).
+
+Why the rule fails at 704: worth at the decision (one / 2 / 3 / 4 groups / separate, regression = 100): 46 58 63 65 93 and 34 53 57 61 96. Three groups bring 36% and 37% of what separate circuits bring; the line is 60%. At 2048 it is 80% and more. When the circuit is small, separate circuits look better on the kept-out examples during the shared phase, but end worse. So "enough = 0.6" depends on size, which is a real weakness of the rule. The forced 3 groups are better (18.3 against 26.15) but the rule would not have found them.
+
+3. THE COMBINATION (position bits as inputs in the rule)
+curves         | rule alone: wrong, decision         | rule + place: wrong, decision
+half-mirrored  | 5.9, 5.9; 3 groups, 3 groups        | 8.2, 6.7; 2 groups, 3 groups
+ordinary       | 3.7, 3.6; one, one                  | 3.5, 3.0; 2 groups (WRONG), one
+scrambled      | 37.9, 38.2; separate, separate      | 37.0, 37.5; separate, separate
+References from before: place 2048 ordinary 3.5, 3.5, scrambled 52.8, 53.6; separate scrambled 39.0.
+- Half-mirrored groups: seed 1 only {positions 15, 16} against all others, so both mirrored ends share one circuit (which can read its position). Seed 2 {0-14 and 20-32}, {15, 16}, {17, 18, 19}: again the ends are together. So even the "3 groups" are not the 3 groups of the rule alone (0-12, 13-19, 20-32 in seed 1).
+- The error falls below place, not below the rule. The one circuit with position bits is worth 56% instead of 19-32% at the decision, so the ways are close together and the decision is less certain.
+- Ordinary and scrambled: 0.4 and 0.8 points better than the rule alone, in both seeds each. Two seeds on one tuning data set; not evidence yet.
+
+4. ERROR BARS (from logged quantities; test fixed before the runs: split only if separate is ahead of one circuit by more than 2 standard errors, blocks of 50 steps, weighted as the rule weighs)
+t = lead of separate over one circuit in standard errors, with blocks of 50 / 100 / 150 steps
+run                    | t                  | decision, unchanged with the test (blocks of 50)
+data 71 ordinary 1     | 4.1 / 3.1 / 3.7    | 2 groups, WRONG
+data 71 ordinary 2     | -1.7 / -1.8 / -1.4 | one
+data 71 half-mirr. 1   | 58 / 60 / 49       | 3
+data 71 half-mirr. 2   | 44 / 35 / 29       | 3
+data 71 scrambled 1    | 26 / 30 / 21       | separate
+data 71 scrambled 2    | 10 / 8 / 10        | separate
+data 7 ordinary 1      | -3.0 / -2.4 / -2.4 | one
+data 7 ordinary 2      | -2.2 / -2.5 / -2.1 | one
+data 7 half-mirr. 1    | 35 / 26 / 22       | 3
+data 7 half-mirr. 2    | 30 / 32 / 25       | 3
+data 7 scrambled 1     | 12 / 14 / 14       | separate
+data 7 scrambled 2     | 2.5 / 1.9 / 2.2    | separate
+704 half-mirr. 1, 2    | 29 / 21 / 23, 43 / 44 / 47 | separate, separate
++place half-mirr. 1    | 2.2 / 1.7 / 1.4    | 2
++place half-mirr. 2    | 5.2 / 3.8 / 4.0    | 3
++place ordinary 1      | 2.6 / 2.0 / 1.8    | 2, WRONG
++place ordinary 2      | -1.5 / -1.1 / -1.2 | one
++place scrambled 1     | 7.8 / 5.7 / 5.4    | separate
++place scrambled 2     | 3.6 / 4.6 / 3.4    | separate
+A stricter line does not help: one above 4.1 would correct data 71 ordinary 1 but turn data 7 scrambled 2 (2.5) into one circuit. With blocks of 100 the 2-error line would already do that harm. Standard errors over steps also leave out what all steps share (the same 400 kept-out examples, the same circuit), so the true uncertainty is larger than shown.
+Seen afterwards, NOT a result, only a candidate to register: in all 4 ordinary runs of the rule alone some group way is worth more than separate circuits (data 71 seed 1: 65 against 54); in none of its 8 half-mirrored or scrambled runs at 2048, nor in the two at 704, is it. "One circuit if groups beat separate" would make those 12 runs at 2048 right. It was found on exactly these runs, and with position bits it would be wrong on half-mirrored curves (80 against 66 and 70).
+
+PREDICTIONS AGAINST RESULTS
+- Counts: fixed and place "about 1900" wrong (1306-1371); rule "4000-5000" slightly too high (3806); learned "2000-3000" wrong (1337, hardly more than one circuit); released "20000-40000" right; separate "about 60000" wrong (43000).
+- Rule 704 "9 to 12" WRONG (26.15), and the diagnostic "9 to 13" also WRONG (18.3). Place 6144 "6.5 to 7.5" right (6.5); rule better "by about 1": right direction, 0.6.
+- Combination: half-mirrored "3 groups in both, 5.5 to 6.5" WRONG (2 and 3 groups, 7.45). Ordinary "one circuit, 3.5 to 4": wrong in one decision, 3.0 lower than predicted. Scrambled "separate, 37 to 39" right. Rule alone scrambled seed 2 "separate, about 38" right.
+- Error bars do not save data 71 ordinary 1: right. "May harm scrambled 2 on data 7": not with the fixed blocks of 50, but it is close.
+
+WHAT SPEAKS AGAINST THE RESULT
+- One data set, the one the settings were tuned on; 2 seeds. The 0.6 lead over place 6144 is small and could vanish on unused data; its two seeds share data and test examples.
+- The rule's advantage per different gate is measured at one size only. Below, the opposite holds.
+- Place at 6144 got the same 5000 steps with 8 gates per step, so each gate was reconsidered a third as often. More steps might help it more than the rule; not tested.
+- "Different gates" counts versions (wires, table) in use per gate slot, summed. It does not count the cost of saying which position uses which version, nor merge equal gates in different slots.
+
+DISCLOSURES
+- Three short smoke runs on data 7 before the list (256 gates, 60 steps, 1000 examples) to test counting and saving.
+- Data 71: the first 1500 steps of the six rule runs were repeated only to log worths per step. No error was computed. They reproduce the logged percentages of Task D exactly.
+- The two diagnostic runs with --enough 0.34, as described above. All other arms were fixed beforehand; 32 of 32 finished, none failed; code unchanged throughout.
+- Nothing committed, pushed or posted.
+
+SUGGESTION: what I would register is rule 2048 against place 6144 on half-mirrored curves of an unused data set (prediction: rule better by 0 to 1.5 points, 3 groups). I would not register the combination. The next thing to repair is the decision for small circuits, since the 0.6 line depends on size.
