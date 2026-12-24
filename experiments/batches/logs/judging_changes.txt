@@ -1,0 +1,67 @@
+# judging_changes, report of the batch session
+
+REPORT, part 1 of 2: HOW SHOULD A CHANGE BE JUDGED? Part 2 is the diff.
+
+RESULT
+- Your reading is right: near the floor the present rule accepts luck. What it accepts is worth nothing or less on all 16000 examples.
+- Best remedy: judge on ALL training examples, and judge 8 candidates per gate instead of 1. That is not dearer. The circuit's state on all examples is kept, a change needs only its own copies and their readers computed again (`follow`), and the batch is a part of that state, so the step needs no forward pass of its own.
+- The training floor is gone: data 73, 3 seeds, 0.4-0.6 % wrong in training against 1.6-1.8 for batch 4000 / 4000 steps, in about 60 % of the time.
+- The TEST error did not follow there: 2.8, 2.8, 2.8 against 2.8, 2.7, 3.1. That is no measurable gain. What limits now is the step from training to test, not the fitting.
+
+1. MEASURED: present rule (runs of their own, the batch decides, the 16000 only watch). Last fifth of the steps. mnats per example.
+| batch, steps, seed | singly accepted: promised / true, mean | harmful | sets accepted together: promised / true | harmful | sum promised | sum true | rejected singly although good | train wrong at the end |
+|---|---|---|---|---|---|---|---|---|
+| 300, 12000, 1 | 1.884 / 0.215 | 38 % | 10.33 / -2.69 | 56 % | 20979 | -92 | 6.0 % | 12.2 |
+| 1000, 4000, 1 | 0.436 / 0.027 | 39 % | 2.03 / -1.00 | 72 % | 1346 | -17 | 2.8 % | 4.2 |
+| 1000, 12000, 2 | 0.387 / 0.027 | 39 % | 1.79 / -0.90 | 68 % | 3698 | -17 | 2.7 % | 3.6 |
+| 4000, 2000, 1 | 0.115 / 0.012 | 37 % | 0.36 / -0.37 | 65 % | 153 | 5 | 2.7 % | 2.5 |
+So it is an equilibrium: the good singles are paid back by the harmful ones and by sets that pass together. In the first fifth with batch 4000 hardly anything is harmful (0.8 %) and 82 % of the promise is true. "True" includes the batch itself; for batch 4000 that is a quarter of the 16000, and on the other 12000 the singly accepted changes are slightly harmful on average (about -0.02).
+Prediction: right that the sum is near 0 and that under 10 % of the rejected were good. Too mild on the promise (I said 5, 2.5 and 1.5 times the truth; it is 9, 16 and 10) and on batch 4000 (20 % harmful predicted, 37 % found).
+
+2. VARIANTS, data 50, train / test %, seconds here. THIS MACHINE IS SLOWER than yours: the present rule needs 938 s, yours about 640. Always 4 runs at a time, 1 thread each.
+| batch | judge | margin z | tries per gate | steps | seed 1 | s | seed 2 | s |
+|---|---|---|---|---|---|---|---|---|
+| 1000 | batch (present) | | 1 | 4000 | 4.2 / 5.0 | 938 | 4.2 / 4.8 | 950 |
+| 1000 | 1000 others | 0 | 1 | 2700 | 4.1 / 4.8 | 397 | | |
+| 1000 | 4000 others | 0 | 1 | 1800 | 4.9 / 5.7 | 843 * | | |
+| 1000 | 4000 others | 1 | 1 | 1800 | 6.5 / 7.5 | 529 | | |
+| 1000 | 4000 others | 2 | 1 | 1800 | 9.2 / 9.2 | 600 | | |
+| 1000 | all | 0 | 1 | 4000 | 3.0 / 3.5 | 625 * | | |
+| 1000 | all, --alone | 0 | 1 | 4000 | 2.9 / 4.0 | 536 * | | |
+| 1000 | all | 1 | 1 | 4000 | 4.1 / 4.7 | 766 * | | |
+| 1000 | all | 2 | 1 | 4000 | 4.7 / 5.8 | 484 | | |
+| 300 | all | 0 | 1 | 8000 | 3.2 / 4.5 | 892 * | | |
+| 1000 | all | 0 | 4 | 3200 | 2.5 / 3.8 | 769 * | | |
+| 1000 | all | 0 | 8 | 3000 | 2.4 / 3.6 | 785 | | |
+| 1000 | all | 0 | 16 | 2400 | 2.3 / 3.6 | 825 | | |
+| 2000 | all | 0 | 8 | 1700 (seed 2: 1900) | 2.5 / 4.0 | 537 | 2.2 / 3.6 | 427 |
+| 4000 | all | 0 | 8 | 900 | 3.7 / 5.1 | 403 | | |
+| 2000 | all | 0 | 1 | 10000 | 1.5 / 2.8 | 1914 | | |
+| 2000 | all | 0 | 8 | 10000 | 0.7 / 2.3 | 2514 | 0.6 / 2.1 | 2922 |
+Your references for the last line: 4000 / 4000 steps 1.9 / 2.9 and 2.0 / 2.4 (3480 and 3371 s on your machine), 4000 / 12000 steps 1.5 / 2.5 (9553 s).
+* before a speed-up of about a quarter (views instead of copies of the state), which concerns "all" only. Times also vary with the load by some 20 %.
+- A (other examples): J = 1000 equals the present rule in less than half the time; J = 4000 came out worse at the steps it had. A fresh jury needs a full forward pass in every step, and that buys less than keeping all of them.
+- B (margin): worse every time, the more the larger z. With all examples there is no luck left to guard against (with respect to the training set), and a margin only rejects small true gains. With J = 4000 it hurt as well, against my prediction.
+- C: correcting the gain for the number of candidates I did not try; the exact judgement was cheaper than expected.
+- From tries: the same time buys more. The long runs separate the two parts: judging on all gives 1.5, 8 candidates 0.7 (one seed).
+
+3. FINAL, data seed 73, untouched before. Choice by training error on data 50, seed 1, before any run on 73.
+| | seed 1 | seed 2 | seed 3 | mean train | mean test | s here |
+|---|---|---|---|---|---|---|
+| --batch 4000 --steps 4000 | 1.6 / 2.8 | 1.8 / 2.7 | 1.8 / 3.1 | 1.73 | 2.87 | 4513-4843 |
+| --batch 2000 --steps 10000 --judge 16000 --tries 8 | 0.5 / 2.8 | 0.6 / 2.8 | 0.4 / 2.8 | 0.50 | 2.80 | 2564-3050 |
+Prediction (written first): reference 1.9 / 2.8, chosen 1.2 / 2.6, training clearly lower in 3 of 3, test lower on average by less than 0.4 and not in every seed. Training: right in direction, stronger than predicted. Test: the mean differs by 0.07 in the predicted direction, which is within the noise (2000 test curves: one standard error is about 0.37).
+
+WHAT SPEAKS AGAINST IT
+- One size, one task, plenty of data. The test gain on data 50 (2.3 and 2.1 against 2.9 and 2.4) did not repeat on 73. I saw the test errors of data 50 while choosing, though I chose by training error.
+- Judging on all examples fits the training set, so with 1000 or 4000 examples it may overfit more. Not tested, and I would not make it a default before that. The gap here grows from 1.1 to 2.3 points.
+- The final comparison is at unequal time, in the reference's favour, but also at unequal steps (10000 against 4000).
+- Variants at the short time: mostly one seed, and steps guessed so that times are only roughly equal (397 to 938 s).
+- Memory: the state takes (nodes) x (examples) x 2 bytes, 1.9 GB for 59432 nodes and 16000 examples. For much more data, a large part that is changed now and then would be the way; I did not test that.
+- With --judge all, batches are neighbouring parts of ONE random order, not a new draw every time.
+
+WORTH TRYING NEXT: since fitting is no longer the limit, use --held to stop or to choose, more gates or a price per gate with this judge, or several circuits voting.
+
+TESTS: `counting.py check` ends with a new part, check_judge: seven settings (all / part, tries, alone, margin, free comparators, probe). After every step the kept state must equal a full evaluation, also after changes that were taken back, and 5189 gains must equal the difference of losses computed from nothing. It caught a real mistake of mine while I was making the code faster. Without the options, old and new code give identical wires, thresholds, losses and state of the random numbers (three settings: prepared bits, free comparators, rounded numbers; 90 steps each, 180 for the two without comparators).
+The measurement itself uses the new argument `probe` of learn and is not on the command line; my script for it is 20 lines, tell me if you want it.
+One queue of mine waited on itself and was stopped and restarted before it had begun a run. Nothing committed, pushed or posted.
