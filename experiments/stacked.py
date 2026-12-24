@@ -268,23 +268,23 @@ def progress(steps, seconds=0):
 def options(way, tries, est, num):
     """
     Changes (candidate wire, table) in the order in which they are tried. est (wires, 16): estimated gains,
-    num: how many cases change that matter, more than now.
+    num(): how many cases change that matter, more than now. It costs as much as est, so it is only asked for if the first fails.
     first, best, votes: the best table of each of the `tries` best wires
     small: the best estimate, then the best with at most half as many changed cases, a quarter, ...
     """
     if way != 'small':
         t = est.argmax(1)
         order = np.argsort(-est[np.arange(len(est)), t])[:tries]
-        return [(i, t[i]) for i in order if est[i, t[i]] > 1e-3]
-    out, cap = [], np.inf
-    for _ in range(tries):
-        e = np.where(num <= cap, est, 0)
-        i, t = np.unravel_index(e.argmax(), e.shape)
-        if e[i, t] <= 1e-3:
-            break
-        out.append((i, t))
-        cap = max(num[i, t], 1) / 2
-    return out
+        yield from ((i, t[i]) for i in order if est[i, t[i]] > 1e-3)
+        return
+    e = est
+    for k in range(tries):
+        w = np.unravel_index(e.argmax(), e.shape)
+        if e[w] <= 1e-3:
+            return
+        yield w
+        many = num() if k == 0 else many
+        e = np.where(many <= max(many[w], 1) / 2, est, 0)
 
 
 def one_by_one(m, gates, way, tries, wires, inputs, state, y, scale, prob, loss, D, moved, queue, shift):
@@ -310,14 +310,15 @@ def one_by_one(m, gates, way, tries, wires, inputs, state, y, scale, prob, loss,
         side = m.rng.integers(2)
         cand = np.concatenate([m.src[g, side][None], m.draw(l, wires, inputs)])
         rows, other, told = m.rows(l, cand), m.rows(l, m.src[g, 1 - side][None])[0], m.T[g] if side == 0 else swap(m.T[g])
-        est, num = quadrants(V, rows, other, q) @ TABLES, None
+        est = quadrants(V, rows, other, q) @ TABLES
         est -= est[0, told]
-        if way == 'small':
-            num = quadrants(V, rows, other, (1 - 2 * V[c].astype(np.float32)) * (q != 0)) @ TABLES
-            num -= num[0, told]
+
+        def num():
+            n = quadrants(V, rows, other, (1 - 2 * V[c].astype(np.float32)) * (q != 0)) @ TABLES
+            return n - n[0, told]
         some = options(way, tries, est, num)
         if way == 'votes':
-            score = []
+            some, score = list(some), []
             for i, t in some:
                 changes(V, rows[i], other, t, c, C)
                 add_votes(C, z, sh)

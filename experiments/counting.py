@@ -245,16 +245,16 @@ def options(way, tries, Q, num):
         best = Q.transpose(1, 0, 2).reshape(Q.shape[1], -1)  # one option per candidate
         k = best.argmax(1)
         order = np.argsort(-best[np.arange(len(best)), k])[:tries]
-        return [(k[j] // 3, j, k[j] % 3) for j in order if best[j, k[j]] > 1e-3]
-    out, cap = [], np.inf
-    for _ in range(tries):
-        e = np.where(num <= cap, Q, 0)
+        yield from ((k[j] // 3, j, k[j] % 3) for j in order if best[j, k[j]] > 1e-3)
+        return
+    e = Q
+    for n in range(tries):
         w = np.unravel_index(e.argmax(), e.shape)
         if e[w] <= 1e-3:
-            break
-        out.append(w)
-        cap = max(num[w], 1) / 2
-    return out
+            return
+        yield w
+        many = num() if n == 0 else many
+        e = np.where(many <= max(many[w], 1) / 2, Q, 0)
 
 
 def one_by_one(m, gates, way, tries, wires, inputs, state, y, scale, prob, loss, H, M, seen, queue, shift):
@@ -273,16 +273,14 @@ def one_by_one(m, gates, way, tries, wires, inputs, state, y, scale, prob, loss,
         cand = np.concatenate([[[0, m.width[0] - 1, 0]], m.src[g], m.draw(l, wires, inputs)])
         I, J = V[m.rows(l, m.src[g])] ^ m.N[g].astype(np.uint8)[:, None, None], V[m.rows(l, cand)]
         data = I.reshape(m.k, -1), J.reshape(len(cand), -1), U[c - d].ravel(), int(m.t[g])
-        Q, num = swaps(*data, q.ravel()), None
-        if way == 'small':
-            num = swaps(*data, ((1 - 2 * V[c].astype(np.float32)) * (q != 0)).ravel())
+        Q, num = swaps(*data, q.ravel()), lambda: swaps(*data, ((1 - 2 * V[c].astype(np.float32)) * (q != 0)).ravel())
 
         def change(i, j, a):
             u = U[c - d] - I[i].view(np.int8) + (J[j % len(cand)] ^ np.uint8(j // len(cand))).view(np.int8)
             return (u >= m.t[g] + a - 1).view(np.int8) - V[c].view(np.int8)
         some = options(way, tries, Q, num)
         if way == 'votes':
-            score = []
+            some, score = list(some), []
             for o in some:
                 add_votes(change(*o), z, sh)
                 score.append(shifted(S, sh, y, scale))
