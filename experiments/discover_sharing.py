@@ -132,7 +132,7 @@ def judged(m, q, half, g, side, W, O, cand, at_work, held=False):
     return g, side, P, wire, table, at_work, np.where((common >= mine) | ~m.may[at_work, g], 0, -1), own
 
 
-def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1., ramp=False, together=False, release=None, pull=None, judge=False, held=0., watch=None):
+def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1., ramp=False, together=False, release=None, pull=None, judge=False, held=0., inputs=None, watch=None):
     """
     ramp: the price grows in step with how sharply votes count, so that loss and price keep the same unit.
     release: a control, after this share of the steps every position is on its own, at no price. Before that
@@ -142,6 +142,7 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
     judge: evidence decides instead of a price. Every step deals the examples into two random halves. The best
     common version and the best version for each position are chosen on one half, and compared on the other.
     held: instead, the last examples (this share) are kept out for good. They only decide between the two versions.
+    inputs: share of the candidate wires that come from the inputs, the rest from gates. None: all signals alike.
     m.may[p, g]: whether gate g may split off at position p; another control chooses these places at random.
     """
     full = price
@@ -156,6 +157,12 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
     fit = E - int(held * E)  # examples that choose the versions
     part = np.zeros((J, fit), np.float32)
     m.run(X)
+
+    def draw(below, size):
+        if inputs is None:
+            return rng.integers(0, below, size)
+        from_gates = (rng.random(size) >= inputs) & (np.asarray(below) > d)
+        return np.where(from_gates, rng.integers(d, np.maximum(below, d + 1), size), rng.integers(0, d, size))
     for step in range(steps):
         f = step / steps
         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / (c.votes * P) ** .5)
@@ -171,7 +178,7 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
             liveness(d, at, m.A[p], m.B[p], m.T[p], live[p])
         dead = np.flatnonzero(~live[:, d:].any(0))  # free trial structure, half of it shared, half not
         size = (P + 1 + m.extra, len(dead))
-        m.A[:, dead], m.B[:, dead], m.T[:, dead] = rng.integers(0, c.below[dead], size), rng.integers(0, c.below[dead], size), rng.integers(1, 15, size)
+        m.A[:, dead], m.B[:, dead], m.T[:, dead] = draw(c.below[dead], size), draw(c.below[dead], size), rng.integers(1, 15, size)
         same = rng.random(len(dead)) < (1 if together else .5 if release is None or (pull is not None and f >= pull) else 0)
         m.who[:, dead] = np.where(same, 0, -1)
         for w in (m.A, m.B, m.T):
@@ -195,7 +202,7 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
             if r > P and not (live[:, d + g] & (m.who[:, g] == r - P)).any():  # unused: start as a copy of the common one
                 m.who[m.who[:, g] == r - P, g] = -1  # gates not at work that still followed it keep what they have
                 m.A[r, g], m.B[r, g], m.T[r, g] = m.A[P, g], m.B[P, g], m.T[P, g]
-            cand = np.concatenate([[W[r, g]], rng.integers(0, c.below[g], wires)])
+            cand = np.concatenate([[W[r, g]], draw(c.below[g], wires)])
             at_work = np.flatnonzero(live[:, d + g])
             if judge:
                 plans.append(judged(m, q[:, g], half, g, side, W, O, cand, at_work, held > 0))
@@ -315,6 +322,8 @@ if __name__ == '__main__':
     p.add_argument('--judge', action='store_true', help='a gate splits off if that helps on examples it was not chosen on; use with --price 0')
     p.add_argument('--held', type=float, default=0., help='as --judge, but on this share of the examples, kept out for good')
     p.add_argument('--keep', type=float, default=0., help='share of the examples that take no part in learning, to choose between runs')
+    p.add_argument('--encoding', help='how numbers become bits, see input_bits.py. Scrambling and mirroring then act on the numbers')
+    p.add_argument('--inputs', type=float, help='share of the candidate wires that come from the inputs')
     p.add_argument('--ramp', action='store_true', help='raise the price in step with the sharpness of the votes')
     p.add_argument('--release', type=float, help='control: share of the steps after which every position is on its own')
     p.add_argument('--chance', type=float, help='control: gates may split off only at this share of the places, chosen at random')
@@ -345,6 +354,14 @@ if __name__ == '__main__':
             noise = np.random.default_rng(1)
             X, Xt = (x ^ (noise.random(x.shape) < a.flip).astype(np.uint8) for x in (X, Xt))
         (W, P), (Wt, _) = windows(X, 8, a.window, a.stride), windows(Xt, 8, a.window, a.stride)
+        if a.encoding:
+            from input_bits import curves, encode, window_bits
+            x, _, xt, _ = curves(a.examples, a.data)
+            if a.shuffled or a.half_shuffled:
+                x, xt = x[:, order], xt[:, order]
+            if a.half_mirrored:
+                x[:, 20:], xt[:, 20:] = -x[:, 20:], -xt[:, 20:]
+            (W, P), (Wt, _) = (window_bits(b, a.window, a.stride) for b in encode(a.encoding, x, (x, xt)))
         W, Wt = W.reshape(len(W), -1, P), Wt.reshape(len(Wt), -1, P)
         k = len(y) - int(a.keep * len(y))  # the examples after k take no part in learning
         W, y, Wv, yv = np.ascontiguousarray(W[:, :k]), y[:k], np.ascontiguousarray(W[:, k:]), y[k:]
@@ -354,10 +371,10 @@ if __name__ == '__main__':
             m.free, m.types = a.free_pattern, a.types
             if a.chance is not None:
                 m.may[:] = np.random.default_rng(1000 + seed).random(m.may.shape) < a.chance
-            live = learn(m, W, y, rng, a.steps, a.pick, price=a.price, ramp=a.ramp, together=a.together, release=a.release, pull=a.pull, judge=a.judge or a.held > 0, held=a.held, watch=lambda s, live: track.append(shared_part(m, live)) if s % max(1, a.steps // 8) == 0 else None)
+            live = learn(m, W, y, rng, a.steps, a.pick, price=a.price, ramp=a.ramp, together=a.together, release=a.release, pull=a.pull, judge=a.judge or a.held > 0, held=a.held, inputs=a.inputs, watch=lambda s, live: track.append(shared_part(m, live)) if s % max(1, a.steps // 8) == 0 else None)
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((W, y), (Wt, yt)))
             kept = 100 * float((m.run(Wv).argmax(0) != yv).mean()) if a.keep else 0
             loss = softmax(m.run(W), y, np.float32(1 / (m.c.votes * P) ** .5), np.zeros((10, len(y)), np.float32))
             each = [100 * float((live[p, m.c.d:] & (m.who[p] == 0)).sum() / live[p, m.c.d:].sum()) for p in range(P)]
             group = [100 * float((live[p, m.c.d:] & (m.who[p] > 0)).sum() / live[p, m.c.d:].sum()) for p in range(P)]
-            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "half shuffled" if a.half_shuffled else "in order"}{f", {100 * a.flip:g}% of bits flipped" if a.flip else ""} | price {a.price:g}{' ramp' if a.ramp else ''}{', pattern free' if a.free_pattern else ''}{', starts together' if a.together else ''}{', types' if a.types else ''}{f', all released at {a.release:g}' if a.release is not None else ''}{f', price from {a.pull:g}' if a.pull is not None else ''}{f', judged on {a.held:g} held out' if a.held else ', judged on other examples' if a.judge else ''}{f', splits at a random {a.chance:g}' if a.chance is not None else ''} | seed {seed} | wrong: train {train:5.1f}%{f' kept out {kept:5.1f}%' if a.keep else ''} test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}; per position {" ".join(f"{t:.0f}" for t in each)}{"; in an extra pattern " + " ".join(f"{t:.0f}" for t in group) if a.groups else ""}; same version within ends {agreement(m, live)[0]:.0f}, across {agreement(m, live)[1]:.0f}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f}, objective {a.price * m.description(live) + loss:.0f} | {time.perf_counter() - start:.0f} s', flush=True)
+            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "half shuffled" if a.half_shuffled else "in order"}{f", {100 * a.flip:g}% of bits flipped" if a.flip else ""}{f", {a.encoding}" if a.encoding else ""} | price {a.price:g}{' ramp' if a.ramp else ''}{', pattern free' if a.free_pattern else ''}{', starts together' if a.together else ''}{', types' if a.types else ''}{f', all released at {a.release:g}' if a.release is not None else ''}{f', price from {a.pull:g}' if a.pull is not None else ''}{f', judged on {a.held:g} held out' if a.held else ', judged on other examples' if a.judge else ''}{f', splits at a random {a.chance:g}' if a.chance is not None else ''} | seed {seed} | wrong: train {train:5.1f}%{f' kept out {kept:5.1f}%' if a.keep else ''} test {test:5.1f}% | shared {shared_part(m, live):.0f}% of gates (over time {" ".join(f"{t:.0f}" for t in track)}; per position {" ".join(f"{t:.0f}" for t in each)}{"; in an extra pattern " + " ".join(f"{t:.0f}" for t in group) if a.groups else ""}; same version within ends {agreement(m, live)[0]:.0f}, across {agreement(m, live)[1]:.0f}) | description {m.description(live):.0f} nats + loss {loss:.0f}, by chance {len(y) * np.log(10):.0f}, objective {a.price * m.description(live) + loss:.0f} | {time.perf_counter() - start:.0f} s', flush=True)

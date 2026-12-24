@@ -1,0 +1,13 @@
+# The ways of sharing with better input bits (fixed bank of thresholds, slopes and comparisons). Tuning data (seed 7).
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0.3 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --half-mirrored --price 0.3 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --shuffled --price 0.3 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 1000 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --half-mirrored --price 1000 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --shuffled --price 1000 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --half-mirrored --price 0 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --shuffled --price 0 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 0 --together --release 0.75 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --half-mirrored --price 0 --together --release 0.75 --seeds 1
+discover_sharing.py learn --free-pattern --data 7 --examples 4000 --steps 5000 --gates 2048 --pick 8 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --shuffled --price 0 --together --release 0.75 --seeds 1
