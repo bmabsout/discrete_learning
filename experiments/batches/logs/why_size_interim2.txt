@@ -1,0 +1,18 @@
+# why_size_interim2, report of the batch session
+
+why_size, second interim report: 26 of 48 circuits done (the 44 plus the four with --pick 32). The rest (three 2048 seeds and all of 1024) should take about 90 minutes. Test % wrong:
+
+A, votes added | in order | half mirrored
+2048 alone, 5 seeds so far | 3.57 | 9.24
+4 x 2048, one of two repeats | 2.95 | 6.60
+4096 alone, 4 seeds | 3.09 | 7.67
+2 x 4096 | 2.67 (2.60, 2.75) | 6.78 (6.65, 6.90)
+8192 alone | 2.50 (2.40, 2.60) | 6.58 (6.20, 6.95)
+2 x 8192, one repeat | 2.35 | 5.90
+
+B, 8192 gates with 4 times the changes (--pick 32) | 2.45 (2.30, 2.60) | 5.38 (5.55, 5.20)
+In order, the extra changes stop helping after about 2000 steps. Half mirrored they still help, and one such circuit beats 4 x 2048 (6.60), which had the same total number of changes.
+
+C, already clear: my prediction for half of the votes (2.6 / 7.0) was badly wrong. With a random half of the last gates, the 8192 circuits are 38 to 41% wrong in order and 63 to 66% half mirrored. Most of that comes from upsetting the balance between the classes: some gates are nearly constant and set the level of their class. I therefore added a second version that keeps each class's average vote (measured on the training curves) and thins only the varying part. That still gives 4.1 to 4.3 and 13.3 to 13.4 for half of the votes, clearly worse than separately trained circuits of half the size. So the votes inside one circuit are not interchangeable; they complement each other. The second version was added after I saw the first result.
+
+So far: separately trained circuits recover most of what size gives, but one large circuit is not internally a set of small independent voters. Final report with the file when the last pass is done.
