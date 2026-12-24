@@ -1,0 +1,1 @@
+Change(genesis='6bd675ff3480cda3896b9eb60b488bc667dc4bfae3e252155bb6a8d520b95378', deps=(), event=Observed(name='steady_small_windows', at=datetime(2026, 12, 24, 11, 17, 57, 906831), actor='assistant', claim='steady_votes', cell='old_bits', group='small_windows', seeds=2, ratio='1/5', concerns=()))
