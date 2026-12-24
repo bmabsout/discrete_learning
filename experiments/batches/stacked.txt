@@ -1,0 +1,17 @@
+# Several shared layers against one (first line), better input bits, tuning data (seed 7).
+stacked.py learn --data 7 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --pick 8 --seeds 1
+stacked.py learn --data 7 --layers 256:8:1 256:1:1 256:5:2 256:1:1 256:5:2 --votes 32 --pick 8 --seeds 1
+stacked.py learn --data 7 --layers 256:5:2 256:1:1 256:5:2 256:1:1 256:5:2 256:1:1 --votes 32 --pick 8 --seeds 1
+stacked.py learn --data 7 --layers 256:3:1 256:3:1 256:3:2 256:3:2 256:3:2 256:3:1 --votes 32 --pick 8 --seeds 1
+stacked.py learn --data 7 --layers 256:8:1 256:1:1 256:5:2 256:1:1 256:5:2 --votes 32 --pick 8 --inputs 0.1 --seeds 1
+stacked.py learn --data 7 --layers 256:8:1 256:1:1 256:5:2 256:1:1 256:5:2 --votes 32 --pick 8 --inputs 0.6 --seeds 1
+stacked.py learn --data 7 --layers 256:8:1 256:1:1 256:5:2 256:1:1 256:5:2 --votes 32 --pick 8 --heat 0.3 --seeds 1
+stacked.py learn --data 7 --layers 512:8:1 512:1:1 512:5:2 512:1:1 512:5:2 --votes 64 --pick 16 --seeds 1
+stacked.py learn --data 7 --layers 512:16:2 512:1:1 512:1:1 --votes 51 --pick 8 --seeds 2
+stacked.py learn --data 7 --layers 256:8:1 256:1:1 256:5:2 256:1:1 256:5:2 --votes 32 --pick 8 --seeds 2
+stacked.py learn --data 7 --layers 256:5:2 256:1:1 256:5:2 256:1:1 256:5:2 256:1:1 --votes 32 --pick 8 --seeds 2
+stacked.py learn --data 7 --layers 256:3:1 256:3:1 256:3:2 256:3:2 256:3:2 256:3:1 --votes 32 --pick 8 --seeds 2
+stacked.py learn --data 7 --layers 256:8:1 256:1:1 256:5:2 256:1:1 256:5:2 --votes 32 --pick 8 --inputs 0.1 --seeds 2
+stacked.py learn --data 7 --layers 256:8:1 256:1:1 256:5:2 256:1:1 256:5:2 --votes 32 --pick 8 --inputs 0.6 --seeds 2
+stacked.py learn --data 7 --layers 256:8:1 256:1:1 256:5:2 256:1:1 256:5:2 --votes 32 --pick 8 --heat 0.3 --seeds 2
+stacked.py learn --data 7 --layers 512:8:1 512:1:1 512:5:2 512:1:1 512:5:2 --votes 64 --pick 16 --seeds 2

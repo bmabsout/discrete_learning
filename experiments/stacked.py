@@ -1,0 +1,282 @@
+"""
+Circuits with several shared layers, like a convolutional network made of two-input gates.
+
+Every layer is a list of shared gates (channels), each with one copy per position. A copy reads two bits
+of earlier layers, at the same offsets from its own position everywhere. A layer is written
+width:window:stride. window and stride refer to the layer before; a gate may also read earlier layers and the
+inputs, as far as its copy could see them through the layers between. The last layer votes for
+the classes, summed over its positions.
+
+The descent works on the unrolled circuit, where every copy is a gate of its own: the effect of flipping a
+copy is exact, through everything above it. A shared gate adds up the evidence of its copies, and the four
+counts then score all 16 tables for every candidate wire at once. A step stays only if the loss goes down.
+
+  python stacked.py check
+  python stacked.py learn --layers 256:8:1 256:1:1 256:5:2 256:1:1 256:5:2 --votes 32 --data 7
+"""
+import argparse
+import time
+
+import numpy as np
+from numba import get_num_threads, get_thread_id, njit, prange
+
+from discover_sharing import TABLES, swap
+from input_bits import LENGTH, curves, encode
+from scaling import follow, forward, liveness, readers
+from shared_scaling import softmax
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def effects(gates, d, at, A, B, T, V, live, votes, prob, y, scale, D, moved, queue, shift, q):
+    """q[i, e]: loss with output 0 minus loss with output 1, by flipping signal gates[i] in example e for real"""
+    start, who = readers(d, A, B, T, live, len(V))
+    J, E, m = len(prob), V.shape[1], 2 * votes
+    G = np.exp(np.arange(-m, m + 1).astype(np.float32) * scale) - 1
+    for i in prange(len(gates)):
+        r, v = q[i], V[gates[i]]
+        r[:] = 0
+        if not live[gates[i]]:
+            continue
+        n, touched = get_thread_id(), np.zeros(J, np.bool_)
+        follow(d, at, A, B, T, V, start, who, gates[i], votes, D[n], moved[n], queue[n], shift[n], touched)
+        gold = np.zeros(E, np.float32)
+        for j in range(J):
+            if touched[j]:
+                for e in range(E):
+                    z = shift[n, j, e]
+                    r[e] += prob[j, e] * G[z + m]
+                    if y[e] == j:
+                        gold[e] = scale * np.float32(z)
+        for e in range(E):
+            r[e] = np.log1p(r[e]) - gold[e]
+            if not v[e]:
+                r[e] = -r[e]
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def quadrants(V, rows, other, q):
+    """Sum of q over all copies and examples with wire = i and other = j, as columns i + 2 j. rows (candidates, copies)"""
+    P, E, out = rows.shape[1], V.shape[1], np.zeros((len(rows), 4), np.float32)
+    q1, all0, all1 = np.empty_like(q), np.float32(0), np.float32(0)
+    for p in range(P):
+        o = V[other[p]]
+        for e in range(E):
+            q1[p, e] = q[p, e] * o[e]
+            all0 += q[p, e]
+            all1 += q1[p, e]
+    for s in prange(len(rows)):
+        x, y = np.float32(0), np.float32(0)
+        for p in range(P):
+            v, a, b = V[rows[s, p]], q[p], q1[p]
+            for e in range(E):
+                m = np.float32(v[e])
+                x += a[e] * m
+                y += b[e] * m
+        out[s, 3], out[s, 1], out[s, 2], out[s, 0] = y, x - y, all1 - y, all0 - all1 - (x - y)
+    return out
+
+
+class Stack:
+    def __init__(self, channels, places, layers, votes, J, rng):
+        layers = [*layers, (votes * J, 1, 1)]
+        self.J, self.rng, self.L = J, rng, len(layers)
+        self.width, self.P = [channels] + [w for w, _, _ in layers], [places]
+        self.R, self.W = {}, {}  # copy p of layer l may read positions p * R to p * R + W - 1 of layer s
+        for l, (_, k, stride) in enumerate(layers, 1):
+            self.P.append((self.P[-1] - k) // stride + 1)
+            assert self.P[-1] > 0, 'the windows leave no position'
+            self.R[l, l - 1], self.W[l, l - 1] = stride, k
+            for s in range(l - 2, -1, -1):
+                r, w = self.R[l - 1, s], self.W[l - 1, s]
+                self.R[l, s], self.W[l, s] = stride * r, w + (k - 1) * r
+        self.at = np.concatenate([[0], np.cumsum(np.array(self.width) * self.P)])
+        self.d, self.votes = int(self.at[1]), votes * self.P[-1]
+        self.first = np.concatenate([[0, 0], np.cumsum(self.width[1:])])  # first shared gate of each layer
+        self.layer = np.repeat(np.arange(1, self.L + 1), self.width[1:])
+        n = len(self.layer)
+        self.src, self.T = np.zeros((n, 2, 3), np.int64), rng.integers(1, 15, n)  # (layer, channel, offset) of both wires
+
+    def draw(self, l, n, inputs):
+        """n random wires for a gate of layer l: this share from the inputs, half of the rest from the layer before"""
+        r = self.rng
+        s = np.where(r.random(n) < .5, l - 1, r.integers(1, max(2, l), n)) if l > 1 else np.zeros(n, int)
+        s[r.random(n) < inputs] = 0
+        w, k = np.array(self.width)[s], np.array([self.W[l, x] for x in range(l)])[s]
+        return np.stack([s, r.integers(0, w), r.integers(0, k)], 1)
+
+    def rows(self, l, wires):
+        """The signals that the copies of a gate in layer l read: (wires, copies)"""
+        s, c, o = wires.T
+        R = np.array([self.R[l, x] for x in range(l)])[s]
+        return (self.at[s] + c * np.array(self.P)[s] + o)[:, None] + R[:, None] * np.arange(self.P[l])
+
+    def copies(self, g):
+        l = self.layer[g]
+        return self.at[l] + (g - self.first[l]) * self.P[l] + np.arange(self.P[l])
+
+    def unroll(self):
+        A, B = (np.concatenate([self.rows(l, self.src[self.first[l]:self.first[l] + self.width[l], i]).ravel() for l in range(1, self.L + 1)]) for i in (0, 1))
+        return A, B, np.repeat(self.T, np.array(self.P)[self.layer])
+
+    def run(self, X):
+        """Counts for the bits X (channels, examples, places)"""
+        V, S = np.zeros((self.at[-1], X.shape[1]), np.uint8), np.zeros((self.J, X.shape[1]), np.int16)
+        V[:self.d] = X.transpose(0, 2, 1).reshape(self.d, -1)
+        forward(self.d, self.at, *self.unroll(), V, self.votes, S)
+        return S.astype(np.int64)
+
+
+def learn(m, X, y, steps, pick=8, wires=128, inputs=.3, sharp0=.03, sharp=1., heat=0., watch=None):
+    rng, d, at, E, n = m.rng, m.d, m.at, X.shape[1], get_num_threads()
+    V, S, live = np.zeros((at[-1], E), np.uint8), np.zeros((m.J, E), np.int16), np.zeros(at[-1], bool)
+    V[:d] = X.transpose(0, 2, 1).reshape(d, E)
+    D, moved, queue, shift = np.zeros((n, at[-1], E), np.uint8), np.zeros((n, at[-1]), np.uint8), np.zeros((n, at[-1]), np.int64), np.zeros((n, m.J, E), np.int16)
+    prob = np.zeros((m.J, E), np.float32)
+    for g, l in enumerate(m.layer):
+        m.src[g] = m.draw(l, 2, inputs)
+    owner = np.repeat(np.arange(len(m.T)), np.array(m.P)[m.layer])
+    for step in range(steps):
+        f = step / steps
+        scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / m.votes ** .5)
+        h = heat * 2 * scale * max(0., 1 - f / .8)
+        A, B, T = m.unroll()
+        liveness(d, at, A, B, T, live)
+        used = np.zeros(len(m.T), bool)
+        used[owner[live[d:]]] = True
+        for g in np.flatnonzero(~used):  # free trial structure
+            m.src[g], m.T[g] = m.draw(m.layer[g], 2, inputs), rng.integers(1, 15)
+        A, B, T = m.unroll()
+        forward(d, at, A, B, T, V, m.votes, S)
+        before = softmax(S.astype(np.int64), y, scale, prob)
+        plans = []
+        for g in rng.choice(np.flatnonzero(used), min(pick, used.sum()), replace=False):
+            l, q = m.layer[g], np.zeros((m.P[m.layer[g]], E), np.float32)
+            effects(m.copies(g), d, at, A, B, T, V, live, m.votes, prob, y, scale, D, moved, queue, shift, q)
+            side = rng.integers(2)
+            cand = np.concatenate([m.src[g, side][None], m.draw(l, wires, inputs)])
+            Q = quadrants(V, m.rows(l, cand), m.rows(l, m.src[g, 1 - side][None])[0], q)
+            now = (Q[0] @ TABLES)[m.T[g] if side == 0 else swap(m.T[g])]
+            value = np.maximum(Q, 0).sum(1) + (h * rng.gumbel(size=len(cand)) if h else 0)
+            w = value.argmax()
+            table = int((Q[w] > 0) @ [1, 2, 4, 8])
+            if value[w] > now:
+                plans.append((value[w] - now, g, side, cand[w], table if side == 0 else swap(table)))
+        plans.sort(key=lambda p: -p[0])
+        old = m.src.copy(), m.T.copy()
+        while plans:
+            for _, g, side, wire, table in plans:
+                m.src[g, side], m.T[g] = wire, table
+            forward(d, at, *m.unroll(), V, m.votes, S)
+            if softmax(S.astype(np.int64), y, scale, prob) <= before + h + 1e-3:
+                break
+            m.src[:], m.T[:] = old
+            plans = plans[:len(plans) // 2]
+        if watch:
+            watch(step, before)
+    liveness(d, at, *m.unroll(), live)
+    used[:] = False
+    used[owner[live[d:]]] = True
+    return used
+
+
+def load(encoding, examples, data, change=lambda x: x):
+    """Bits (channels, examples, places), classes. Units that don't fit at the end of the curve are 0 there"""
+    x, y, xt, yt = curves(examples, data)
+    x, xt = change(x), change(xt)
+    X, Xt = (np.ascontiguousarray(np.concatenate([np.pad(g, ((0, 0), (0, 0), (0, LENGTH - g.shape[2]))) for g in gs])) for gs in encode(encoding, x, (x, xt)))
+    return X, y, Xt, yt
+
+
+def check():
+    rng = np.random.default_rng(0)
+    m = Stack(3, 11, [(6, 3, 2), (5, 1, 1), (6, 2, 1), (4, 1, 1)], 2, 3, rng)
+    X, y = rng.integers(0, 2, (3, 40, 11)).astype(np.uint8), rng.integers(0, 3, 40)
+    for g, l in enumerate(m.layer):
+        m.src[g] = m.draw(l, 2, .3)
+
+    def direct(e, forced=None):
+        """The counts of one example straight from the definition; one copy (layer, channel, position) can be forced"""
+        out = [X[:, e]]
+        for l in range(1, m.L + 1):
+            v = np.zeros((m.width[l], m.P[l]), int)
+            for c in range(m.width[l]):
+                g = m.first[l] + c
+                for p in range(m.P[l]):
+                    a, b = (out[s][k, p * m.R[l, s] + o] for s, k, o in m.src[g])
+                    v[c, p] = m.T[g] >> (a + 2 * b) & 1
+                    if forced and forced[:3] == (l, c, p):
+                        v[c, p] = forced[3]
+            out.append(v)
+        return (2 * out[-1] - 1).reshape(3, -1).sum(1)
+    assert all((m.run(X)[:, e] == direct(e)).all() for e in range(40))
+    # what a gate can see through the layers between is what it could see step by step
+    for l in range(1, m.L + 1):
+        seen = {(l, p): {(l, p)} for p in range(m.P[l])}
+        for p in range(m.P[l]):
+            reach = {p}
+            for s in range(l - 1, -1, -1):
+                reach = {q * m.R[s + 1, s] + o for q in reach for o in range(m.W[s + 1, s])}
+                assert reach <= set(range(p * m.R[l, s], p * m.R[l, s] + m.W[l, s])) <= set(range(m.P[s]))
+    print('the unrolled circuit equals the definition, and no copy reads beyond the edge')
+    A, B, T = m.unroll()
+    N, E, scale = m.at[-1], 40, np.float32(.4)
+    V, S, live = np.zeros((N, E), np.uint8), np.zeros((3, E), np.int16), np.zeros(N, bool)
+    V[:m.d] = X.transpose(0, 2, 1).reshape(m.d, E)
+    forward(m.d, m.at, A, B, T, V, m.votes, S)
+    liveness(m.d, m.at, A, B, T, live)
+    prob, t = np.zeros((3, E), np.float32), get_num_threads()
+    softmax(S.astype(np.int64), y, scale, prob)
+    loss = lambda z, e: np.log(np.exp(scale * z).sum()) - scale * z[y[e]]
+    tried = 0
+    for g in range(len(m.T)):
+        l, copies = m.layer[g], m.copies(g)
+        q = np.zeros((m.P[l], E), np.float32)
+        effects(copies, m.d, m.at, A, B, T, V, live, m.votes, prob, y, scale, np.zeros((t, N, E), np.uint8), np.zeros((t, N), np.uint8), np.zeros((t, N), np.int64), np.zeros((t, 3, E), np.int16), q)
+        for p in range(m.P[l]):
+            for e in range(0, E, 9):
+                c = g - m.first[l]
+                true = loss(direct(e, (l, c, p, 0)), e) - loss(direct(e, (l, c, p, 1)), e)
+                assert abs(q[p, e] - true) < 1e-4, (g, p, e, q[p, e], true)
+                tried += abs(true) > 1e-6
+        cand = m.draw(l, 5, .3)
+        Q = quadrants(V, m.rows(l, cand), m.rows(l, m.src[g, 1][None])[0], q)
+        for i, (s, c, o) in enumerate(cand):
+            for table in (1, 6, 11):
+                total = 0.
+                for p in range(m.P[l]):
+                    a, (s2, c2, o2) = V[m.at[s] + c * m.P[s] + p * m.R[l, s] + o], m.src[g, 1]
+                    b = V[m.at[s2] + c2 * m.P[s2] + p * m.R[l, s2] + o2]
+                    total += q[p][(table >> (a + 2 * b.astype(int)) & 1) == 1].sum()
+                assert abs((Q[i] @ TABLES)[table] - total) < 1e-3
+    print(f'effects of single copies ({tried} that matter) and the scores of new wires are right')
+    seen = []
+    learn(m, X, y, 150, 3, 20, watch=lambda s, loss: seen.append(loss))
+    print(f'learning: {100 * (m.run(X).argmax(0) != y).mean():.0f}% wrong on 40 random examples')
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser()
+    p.add_argument('mode', choices=['check', 'learn'])
+    p.add_argument('--data', type=int, default=7)
+    p.add_argument('--examples', type=int, default=4000)
+    p.add_argument('--encoding', default='levels:16+slope:16:1,2,3+compare:16:2,3,4')
+    p.add_argument('--layers', nargs='*', default=['256:8:1', '256:1:1', '256:5:2', '256:1:1', '256:5:2'], help='width:window:stride')
+    p.add_argument('--votes', type=int, default=32, help='per class and position')
+    p.add_argument('--steps', type=int, default=5000)
+    p.add_argument('--pick', type=int, default=8)
+    p.add_argument('--wires', type=int, default=128)
+    p.add_argument('--inputs', type=float, default=.3, help='share of the candidate wires that come from the inputs')
+    p.add_argument('--heat', type=float, default=0.)
+    p.add_argument('--seeds', type=int, nargs='*', default=[1])
+    a = p.parse_args()
+    if a.mode == 'check':
+        check()
+    else:
+        X, y, Xt, yt = load(a.encoding, a.examples, a.data)
+        for seed in a.seeds:
+            start = time.perf_counter()
+            m = Stack(len(X), LENGTH, [tuple(int(v) for v in l.split(':')) for l in a.layers], a.votes, 10, np.random.default_rng(seed))
+            used = learn(m, X, y, a.steps, a.pick, a.wires, a.inputs, heat=a.heat)
+            train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((X, y), (Xt, yt)))
+            each = [int(used[m.layer == l].sum()) for l in range(1, m.L + 1)]
+            print(f'positions {m.P[1:]} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | shared gates {sum(each)} of {len(used)}, per layer {each} | {time.perf_counter() - start:.0f} s', flush=True)
