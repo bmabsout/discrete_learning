@@ -6,6 +6,7 @@ that alone picks circuits.
             as good uses fewer. cap0 = 0: no cap (plain fixed K).
   starts > 1: successive halving. `starts` independent runs share the time in rounds; after each round the better
             half on the common set (energy = loss + price * description) goes on, until one is left.
+  init=circuit.npz: every start begins from this circuit (same K and votes).
   module=N: every N steps also one module move (demand_module.py); mrand=1: the module drawn at random (control).
   python wide_grow.py NAME K=96 votes=5 cap0=16 starts=6 seconds=360 seed=900 save=x.npz
 """
@@ -15,7 +16,7 @@ import root_data as rdat
 from wide_descent import Wide, step
 import demand_module as dm
 O = dict(seed=1, K=96, votes=5, pick=16, wires=32, heat=1., ratio=.5, price=.2, seconds=360., top=6, per=64, cper=512,
-         every=30., judge=10., inputs=.5, fresh=64, both=4, cap0=0, grow=4, wait=30., starts=1, module=0, mrand=0, beam=12, save='', say=0)
+         every=30., judge=10., inputs=.5, fresh=64, both=4, cap0=0, grow=4, wait=30., starts=1, module=0, mrand=0, beam=12, init='', save='', say=0)
 
 
 class Member:
@@ -32,7 +33,8 @@ def run(name, p):
     n = p['starts']; members = []
     for z in range(n):
         rng = np.random.default_rng([p['seed'], z]); s = Wide(name, rdat.draw(name, p['top'], p['per'], rng), K, votes); s.inputs = p['inputs']
-        m = Member(s, s.random(rng), rng); m.s = s; m.cap = p['cap0']; m.last = 0.; members.append(m)
+        start = [np.atleast_2d(np.load(p['init'])[q]).astype(np.int64).copy() for q in 'ABT'] if p['init'] else s.random(rng)
+        m = Member(s, start, rng); m.s = s; m.cap = p['cap0']; m.last = 0.; members.append(m)
     # rounds of successive halving: equal time per round, so a round with fewer members gives each more time
     rounds = []; k = n
     while True:

@@ -59,3 +59,6 @@ On C_abc_902 the demand stays zero because the votes form a chain. At a wrong ca
 2. Copy exemption, if you still want it: price-free copies for N steps. The descent result says the copies themselves are not the bottleneck.
 
 Files (scratch, untracked): duplicate.py, product_tally.py, and wide_grow.py with init=; logs and circuits in r10/. Code text on request.
+
+Correction sent with the code: wide_grow already anneals (the threshold falls from `heat` to 0 at 80% of the time), so
+the descent tests did not "end low" but heated again: a second anneal from 0.2 down to 0 over 300 s, from the end state.
