@@ -1,0 +1,1 @@
+Change(genesis='6bd675ff3480cda3896b9eb60b488bc667dc4bfae3e252155bb6a8d520b95378', deps=('daf658500fa9591377842624b42909cbec864aea8fc2c0db29f40a97dc1b53bd',), event=Settled(name='place_ordinary', at=datetime(2026, 12, 24, 16, 26, 49, 257929), actor='assistant', phase='held', concerns=()))
