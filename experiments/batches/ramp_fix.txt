@@ -1,0 +1,5 @@
+# The first comparison of merging and splitting gave --ramp only to merging. The same without that difference (data seed 7).
+discover_sharing.py learn --data 7 --examples 16000 --steps 5000 --gates 512 --price 0.3 --free-pattern --seeds 1
+discover_sharing.py learn --data 7 --examples 16000 --steps 5000 --gates 512 --price 0.3 --free-pattern --shuffled --seeds 1
+discover_sharing.py learn --data 7 --examples 16000 --steps 5000 --gates 512 --price 0.3 --free-pattern --ramp --together --seeds 1
+discover_sharing.py learn --data 7 --examples 16000 --steps 5000 --gates 512 --price 0.3 --free-pattern --ramp --together --shuffled --seeds 1
