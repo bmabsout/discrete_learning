@@ -1,0 +1,20 @@
+# discrete_choice, report of the batch session
+
+discrete_choice.txt: all 6 runs done ("left: 0"). The held-out errors do not separate the three circuits: means 2.9, 2.95 and 3.05%. Prepared 2048 has the lowest mean and the fewest gates for its inputs.
+
+| circuit (means of seeds 1 and 2) | train | held (each) | size | inputs used | gates for the inputs | seconds |
+|---|---|---|---|---|---|---|
+| 2048 gates, prepared, 6000 steps | 0.0 | 2.90 (2.8, 3.0) | 1376 | 416 | 4855 | 5230 |
+| 2048 gates, own comparisons, 6000 steps | 0.05 | 2.95 (2.9, 3.0) | 1058.5 | 1018.5 | 9530.5 | 6873.5 |
+| 4096 gates, prepared, 2500 steps, batch 2000 | 0.3 | 3.05 (3.2, 2.9) | 2141 | 479 | 5348.5 | 8174.5 |
+
+The largest gap between means is 0.15 points, or 3 of the 2000 held-out curves; two seeds of one circuit differ by up to 0.3. So the error alone does not decide it. For comparison, your 1000-step runs with 4096 gates on the same kept-out examples: 3.1 (prepared) and 3.25 (own).
+
+The three lines not yet sent, verbatim:
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --gates 4096 --pick 32 --steps 2500 --batch 2000 --encoding whole:4+pairs:2:1,2,3,4 --seeds 1 || train 0.3% held 3.2% (each 3.2) | size 2134 | inputs 507, used 481 | 8271 s | gates for the inputs 5350
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --gates 2048 --pick 8 --steps 6000 --encoding whole:4+pairs:2:1,2,3,4 --seeds 2 || train 0.0% held 3.0% (each 3.0) | size 1381 | inputs 507, used 416 | 5152 s | gates for the inputs 4880
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --gates 4096 --pick 32 --steps 2500 --batch 2000 --encoding whole:4+pairs:2:1,2,3,4 --seeds 2 || train 0.3% held 2.9% (each 2.9) | size 2148 | inputs 507, used 477 | 8078 s | gates for the inputs 5347
+
+How they ran: both 4096 runs were interrupted by the 2-hour limit and continued from their saved states (seed 1 once, seed 2 twice). The 2048 runs each finished in one piece. Prepared 2048 seed 1 ran on 6e97e1d, the other five on 4d64a9a. Data seed 7 only.
+
+The working tree is clean and nothing is running. The full log is at /root/work/discrete_choice.txt on this machine, outside the repository, and goes away with this container; all six lines are in my messages. Ready for another list.

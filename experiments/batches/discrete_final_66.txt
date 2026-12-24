@@ -1,0 +1,10 @@
+# FINAL TEST on data 66 (reserved, never used): the chosen purely discrete circuit (prepared bits, 2048 gates, 6000 steps) against the window network on the same bits, and on the real numbers. 3 seeds each. Registered as discrete_final_66
+input_bits.py circuit --data 66 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --gates 2048 --pick 8 --steps 6000 --encoding whole:4+pairs:2:1,2,3,4 --seeds 1
+input_bits.py circuit --data 66 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --gates 2048 --pick 8 --steps 6000 --encoding whole:4+pairs:2:1,2,3,4 --seeds 2
+input_bits.py circuit --data 66 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --gates 2048 --pick 8 --steps 6000 --encoding whole:4+pairs:2:1,2,3,4 --seeds 3
+input_bits.py window --data 66 --held 2000 --pool 16000 --round 6 --encoding whole:4+pairs:2:1,2,3,4 --width 256 --stride 1 --rate 1e-3 --epochs 100 --seeds 1
+input_bits.py window --data 66 --held 2000 --pool 16000 --round 6 --encoding whole:4+pairs:2:1,2,3,4 --width 256 --stride 1 --rate 1e-3 --epochs 100 --seeds 2
+input_bits.py window --data 66 --held 2000 --pool 16000 --round 6 --encoding whole:4+pairs:2:1,2,3,4 --width 256 --stride 1 --rate 1e-3 --epochs 100 --seeds 3
+input_bits.py window --data 66 --held 2000 --pool 16000 --encoding real --width 256 --stride 1 --rate 3e-3 --epochs 100 --seeds 1
+input_bits.py window --data 66 --held 2000 --pool 16000 --encoding real --width 256 --stride 1 --rate 3e-3 --epochs 100 --seeds 2
+input_bits.py window --data 66 --held 2000 --pool 16000 --encoding real --width 256 --stride 1 --rate 3e-3 --epochs 100 --seeds 3
