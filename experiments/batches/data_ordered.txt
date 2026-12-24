@@ -1,0 +1,17 @@
+# How the ways of sharing compare with fewer and more examples (4000: scale_ordered.txt).
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 1000 --price 0.3 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 1000 --price 1000 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 1000 --price 0 --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 1000 --price 0 --together --release 0.75 --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 2000 --price 0.3 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 2000 --price 1000 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 2000 --price 0 --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 2000 --price 0 --together --release 0.75 --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 8000 --price 0.3 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 8000 --price 1000 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 8000 --price 0 --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 8000 --price 0 --together --release 0.75 --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 16000 --price 0.3 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 16000 --price 1000 --together --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 16000 --price 0 --seeds 1
+discover_sharing.py learn --free-pattern --data 50 --steps 5000 --gates 2048 --pick 8 --examples 16000 --price 0 --together --release 0.75 --seeds 1
