@@ -1,0 +1,13 @@
+# Growing batch against a fixed batch given about the same clock time (4900 steps, 23% more). Data 77, seeds 4-9. Pairs run side by side
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 4
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4900 --seeds 4
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 5
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4900 --seeds 5
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 6
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4900 --seeds 6
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 7
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4900 --seeds 7
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 8
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4900 --seeds 8
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 9
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4900 --seeds 9
