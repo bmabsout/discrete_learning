@@ -292,7 +292,7 @@ def circuit(a, seed):
         from shared_scaling import learn as learn_old
         size = learn_old(c, W, y, P, rng, a.steps, a.wires, pick=a.pick)
     else:
-        size = learn(c, W, y, P, rng, a.steps, a.pick, a.wires, a.inputs, free)
+        size = learn(c, W, y, P, rng, a.steps, a.pick, a.wires, a.inputs, free, sharp0=a.sharp0, sharp=a.sharp)
     seconds = time.perf_counter() - start
     if free:
         for s in range(first, len(W)):
@@ -416,6 +416,8 @@ if __name__ == '__main__':
     p.add_argument('--pick', type=int, default=4)
     p.add_argument('--wires', type=int, default=128)
     p.add_argument('--inputs', type=float, default=-1., help='share of candidate wires from the inputs; negative: uniform')
+    p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start')
+    p.add_argument('--sharp', type=float, default=1., help='and from 80%% of the steps on. Equal to --sharp0: no schedule')
     p.add_argument('--free', default='', help='draws per gate : width : most numbers per unit')
     p.add_argument('--change', type=float, default=0., help='share of fresh units that are small changes of units in use')
     p.add_argument('--slots', type=int, default=1024, help='places for free units')
