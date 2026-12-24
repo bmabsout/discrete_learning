@@ -338,11 +338,16 @@ class Wide:
         return q, lv
 
 
-def step(s, c, rng, pick, wires, h, ratio, single, fresh=0, both=0, unit=0.):
+def step(s, c, rng, pick, wires, h, ratio, single, fresh=0, both=0, unit=0., cap=0):
     """one step; returns (loss after, changes kept). fresh: so many fresh gates per slot as candidates (written into
     an unused slot below it when one wins); both: pairs of the `both` best wires of each side.
-    unit: price of a used slot; changes are judged by loss + unit * used slots"""
-    E = lambda: s.loss(c) + (unit * s.used(c).sum() if unit else 0.)
+    unit: price of a used slot; changes are judged by loss + unit * used slots. cap > 0: every used slot over cap
+    costs 1000 (so a circuit over the cap only shrinks)"""
+    def E():
+        e = s.loss(c)
+        if unit or cap:
+            u = int(s.used(c).sum()); e += unit * u + (1e3 * max(0, u - cap) if cap else 0.)
+        return e
     P = c[0].shape[0]
     lv = s.live(c); use = lv[s.d:].reshape(s.M, s.K)
     up = np.zeros((P, s.K), bool)
