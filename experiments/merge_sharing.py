@@ -28,7 +28,7 @@ import argparse
 import time
 
 import numpy as np
-from numba import njit
+from numba import get_num_threads, njit
 from scipy.optimize import linear_sum_assignment
 
 from discover_sharing import TABLES, Shared, learn, prepare, shared_part, swap
@@ -153,7 +153,7 @@ def sweep_layer(m, X, y, rng, layer, price, scale, live, block=8):
     """Merges the gates of one layer, `block` names at a time, each accepted only if the objective falls. Returns names tried"""
     c, P, E = m.c, m.P, X.shape[1]
     d, at, prob = c.d, c.at, np.zeros((c.J, E), np.float32)
-    D, moved, queue, shift = np.zeros((1, at[-1], E), np.uint8), np.zeros((1, at[-1]), np.uint8), np.zeros((1, at[-1]), np.int64), np.zeros((1, c.J, E), np.int16)
+    D, moved, queue, shift = np.zeros((get_num_threads(), at[-1], E), np.uint8), np.zeros((get_num_threads(), at[-1]), np.uint8), np.zeros((get_num_threads(), at[-1]), np.int64), np.zeros((get_num_threads(), c.J, E), np.int16)
     q = np.zeros((c.K, E), np.float32)
     names = np.arange(at[layer], at[layer + 1]) - d
     names = rng.permutation(names[live[:, d + names].any(0)])

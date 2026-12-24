@@ -1,0 +1,322 @@
+"""
+One rule that finds how much positions should share: each position weighs the evidence of all others.
+
+All positions start with the same circuit. When a gate is reconsidered at position p, every candidate (wire, table)
+gets the gain it has at p and the gains the same change would have at every other position q, each measured by exact
+flips. Position p takes the candidate with the largest  sum over q of w[p, q] * gain_q.  Equal weights keep all
+positions identical, which is a circuit shared by all. A weight only on itself is a circuit of its own.
+
+One decision for the whole run sets the weights. Until --begin there is one circuit for all, so the positions can be
+compared, and a few examples (--held) take no part in learning. At every step each way of weighing says what it would
+choose at each position, and what that is worth on the examples kept out is added up. The ways are: equal weights,
+some extra weight of a position on itself, only itself, and a regression without negative weights of the gains at p on
+the examples kept out on the gains of all positions on the others, which finds groups of positions that are alike.
+At --begin the way that was worth most is taken, or one circuit if that was worth --loyal of it. Then all examples
+take part. All this is a by-product of the steps of the shared circuit: nothing is branched and no run is chosen
+afterwards.
+
+  python weigh_evidence.py check
+  python weigh_evidence.py learn --half-mirrored
+"""
+import argparse
+import time
+
+import numpy as np
+from numba import get_num_threads, njit
+from scipy.optimize import nnls
+
+from discover_sharing import TABLES, prepare, swap
+from scaling import Circuit, forward, liveness
+from shared_scaling import effects, softmax
+from structure_descent import gate
+
+SELF = 0., .05, .1, .2, .4, 1.  # extra weight of a position on itself
+SWAP = np.array([swap(t) for t in range(16)])
+
+
+@njit(cache=True, fastmath=True)
+def refresh(d, at, A, B, T, V, votes, S, changed):
+    """Brings the signals and counts of one circuit up to date after some gates changed (True in `changed`, which is reset)"""
+    last, new = at[-2], np.empty(V.shape[1], np.uint8)
+    moved = np.zeros(len(V), np.bool_)
+    for k in range(d, len(V)):
+        g = k - d
+        if changed[g] or moved[A[g]] or moved[B[g]]:
+            changed[g] = False
+            gate(T[g], V[A[g]], V[B[g]], new)
+            v, some = V[k], np.uint8(0)
+            for c in range(len(new)):
+                some |= new[c] ^ v[c]
+            if some:
+                moved[k] = True
+                if k >= last:
+                    j = (k - last) // votes
+                    for c in range(len(new)):
+                        S[j, c] += 2 * (np.int16(new[c]) - np.int16(v[c]))
+                v[:] = new
+
+
+class Positions:
+    """A circuit for every position: rows of A, B, T"""
+
+    def __init__(self, d, J, width, depth, P, rng):
+        self.c, self.P = Circuit(d, J, width, depth, rng), P
+        self.A, self.B, self.T = (np.tile(w, (P, 1)) for w in (self.c.A, self.c.B, self.c.T))
+        self.V, self.S = None, None
+
+    def run(self, X):
+        """X (inputs, examples, positions). Returns the counts"""
+        c = self.c
+        self.V, self.S = np.zeros((self.P, c.at[-1], X.shape[1]), np.uint8), np.zeros((self.P, c.J, X.shape[1]), np.int16)
+        for p in range(self.P):
+            self.V[p, :c.d] = X[:, :, p]
+        return self.rerun()
+
+    def rerun(self):
+        c = self.c
+        for p in range(self.P):
+            forward(c.d, c.at, self.A[p], self.B[p], self.T[p], self.V[p], c.votes, self.S[p])
+        return self.S.sum(0, dtype=np.int64)
+
+    def update(self, changed):
+        """The same if only the gates marked in `changed` (positions, gates) are new. Resets the marks"""
+        c = self.c
+        for p in np.flatnonzero(changed.any(1)):
+            refresh(c.d, c.at, self.A[p], self.B[p], self.T[p], self.V[p], c.votes, self.S[p], changed[p])
+        return self.S.sum(0, dtype=np.int64)
+
+
+def gains(V, cand, others, e, parts):
+    """
+    Gain of every other wire, candidate and table at one position, for each part of the examples:
+    (parts, others, candidates, 16). e: loss with output 0 minus loss with output 1
+    """
+    U, out = len(others), np.empty((len(parts), len(others), len(cand), 4), np.float32)
+    for i, part in enumerate(parts):
+        q = e[part]
+        R = np.empty((len(q), U + 1), np.float32)
+        R[:, 0] = q
+        R[:, 1:] = (V[others, part] * q).T
+        G, total = V[cand, part].astype(np.float32) @ R, R.sum(0)
+        x, y = G[:, :1].T, G[:, 1:].T
+        out[i, :, :, 3], out[i, :, :, 1], out[i, :, :, 2] = y, x - y, total[1:, None] - y
+        out[i, :, :, 0] = total[0] - total[1:, None] - (x - y)
+    return out @ TABLES
+
+
+def regress(M, b, ridge):
+    """Weights w >= 0 for the best forecast. ridge pulls towards the best equal weights"""
+    P, W = len(b), np.zeros_like(b)
+    for p in range(P):
+        size = np.trace(M[p]) / P
+        if size <= 0:
+            W[p] = 1
+            continue
+        equal = max(0., b[p].sum() / M[p].sum())
+        L = np.linalg.cholesky(M[p] + (ridge + 1e-6) * size * np.eye(P))
+        W[p] = nnls(L.T, np.linalg.solve(L, b[p] + ridge * size * equal))[0]
+        if W[p].sum() <= 0:
+            W[p] = 1
+        W[p] /= W[p].sum()
+    return W
+
+
+def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.5, held=.1, begin=.7, memory=500, ridge=.1, loyal=.33, own=None, blind=False, watch=None):
+    """
+    begin: before this share of the steps the evidence counts equally, so there is one circuit. Then the decision is
+    made, and the examples kept out take part too.
+    memory: steps after which old evidence counts 1/e. ridge: pull of the regression towards equal weights.
+    loyal: stay with one circuit if that is worth at least this share of the best way.
+    Controls: own is a fixed weight of a position on itself, with no examples kept out. blind always takes the regression
+    """
+    c, P, E = m.c, m.P, X.shape[1]
+    d, at, K, J = c.d, c.at, c.K, c.J
+    n = 0 if own is not None else int(held * E)
+    keep, out, everyone = slice(0, E - n), slice(E - n, E), slice(0, E)
+    live, prob = np.zeros((P, at[-1]), bool), np.zeros((J, E), np.float32)
+    threads = get_num_threads()
+    D, moved, queue, shift = np.zeros((threads, at[-1], E), np.uint8), np.zeros((threads, at[-1]), np.uint8), np.zeros((threads, at[-1]), np.int64), np.zeros((threads, J, E), np.int16)
+    q = np.zeros((P, K, E), np.float32)
+    M, b, W = np.zeros((P, P, P)), np.zeros((P, P)), np.full((P, P), 1. / P)
+    R = W.copy()  # the regression so far
+    ways = [(1 - z) / P + z * np.eye(P) for z in SELF]  # from fully shared to separate
+    worth, picked = np.zeros(len(SELF) + 1), None  # gain on the examples kept out if a way made the choices; last: the regression
+
+    def draw(below, size):
+        gate = (rng.random(size) >= inputs) & (np.asarray(below) > d)
+        return np.where(gate, rng.integers(d, np.maximum(below, d + 1), size), rng.integers(0, d, size))
+    m.run(X)
+    new = np.zeros((P, K), bool)
+    for step in range(steps):
+        f = step / steps
+        scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / (c.votes * P) ** .5)
+        asking = n and f < begin
+        used = keep if asking else everyone
+        if asking and step % 10 == 0:
+            R = regress(M, b, ridge)
+        if f >= begin and picked is None:
+            if own is not None:
+                picked, W = -1, np.where(np.eye(P) > 0, own, (1 - own) / (P - 1))
+            else:
+                picked = len(ways) if blind else 0 if worth[0] >= loyal * worth.max() else int(worth.argmax())
+                W = (ways + [R])[picked]
+        for p in range(P):
+            liveness(d, at, m.A[p], m.B[p], m.T[p], live[p])
+        dead = np.flatnonzero(~live[:, d:].any(0))  # free trial structure, the same at all positions
+        m.A[:, dead], m.B[:, dead], m.T[:, dead] = draw(c.below[dead], len(dead)), draw(c.below[dead], len(dead)), rng.integers(1, 15, len(dead))
+        new[:, dead] = True
+        Z = m.update(new)
+        softmax(Z, y, scale, prob)
+        value = lambda Z: softmax(np.ascontiguousarray(Z[:, used]), y[used], scale, np.empty((J, len(y[used])), np.float32))
+        before = value(Z)
+        names = np.flatnonzero(live[:, d:].any(0))
+        gates = rng.choice(names, min(pick, len(names)), replace=False)
+        for p in range(P):
+            todo = np.zeros(at[-1], bool)
+            todo[d + gates] = live[p, d + gates]
+            q[p, gates] = 0
+            effects(d, at, m.A[p], m.B[p], m.T[p], m.V[p], live[p], todo, c.votes, 1, prob, y, scale, D, moved, queue, shift, q[p])
+        plans = []
+        M *= np.exp(-1 / memory)
+        b *= np.exp(-1 / memory)
+        if asking:
+            worth *= np.exp(-1 / memory)
+        for g in gates:
+            side = rng.integers(2)
+            A, B = (m.A, m.B) if side == 0 else (m.B, m.A)
+            now = m.T[:, g] if side == 0 else SWAP[m.T[:, g]]
+            present, at_wire = np.unique(A[:, g], return_inverse=True)
+            others, at_other = np.unique(B[:, g], return_inverse=True)
+            cand = np.concatenate([present, draw(c.below[g], wires)])
+            F = np.zeros((P, 2 if asking else 1, len(others), len(cand), 16), np.float32)
+            for z in np.flatnonzero(live[:, d + g]):
+                F[z] = gains(m.V[z], cand, others, q[z, g], (keep, out) if asking else (everyone,))
+            done = {}  # positions with the same version of the gate and the same weights need one computation
+            for p in np.flatnonzero(live[:, d + g]):
+                key = at_other[p], at_wire[p], now[p]
+                if key not in done:
+                    G = F[:, 0, at_other[p]].reshape(P, -1)
+                    G = G - G[:, at_wire[p] * 16 + now[p]][:, None]
+                    done[key] = G, (G.astype(np.float64) @ G.T if asking else None)
+                G, square = done[key]
+                if asking:
+                    H = F[p, 1, at_other[p]].ravel()
+                    M[p] += square
+                    H = H - H[at_wire[p] * 16 + now[p]]
+                    b[p] += G @ H
+                    worth += H[(np.array([w[p] for w in ways] + [R[p]], np.float32) @ G).argmax(1)]
+                best = int((W[p].astype(np.float32) @ G).argmax())
+                if best != at_wire[p] * 16 + now[p]:
+                    plans.append((p, g, side, cand[best // 16], best % 16))
+        rows = [r for r in gates if any(x[1] == r for x in plans)]
+        tries = [rows] if rows else []  # all together, and if that fails one gate after the other
+        while tries:
+            rows = tries.pop(0)
+            old = m.A[:, rows], m.B[:, rows], m.T[:, rows]
+            for p, g, side, wire, table in plans:
+                if g in rows:
+                    new[p, g] = True
+                    (m.A if side == 0 else m.B)[p, g] = wire
+                    m.T[p, g] = table if side == 0 else SWAP[table]
+            some = new.copy()
+            after = value(m.update(new))
+            if after <= before + 1e-3:
+                before = after
+                continue
+            m.A[:, rows], m.B[:, rows], m.T[:, rows] = old
+            m.update(some)
+            if len(rows) > 1:
+                tries = [[g] for g in rows]
+        if watch:
+            watch(step, W, live, R, worth)
+    return live, W, picked
+
+
+def alike(m, live):
+    """Share of the pairs of positions that have the same version of a gate, among gates at work in both, in percent"""
+    use, d = live[:, m.c.d:], m.c.d
+    same = both = 0
+    for p in range(m.P):
+        for r in range(p):
+            u = use[p] & use[r]
+            both += u.sum()
+            same += (u & (m.A[p] == m.A[r]) & (m.B[p] == m.B[r]) & (m.T[p] == m.T[r])).sum()
+    return 100 * float(same / max(1, both))
+
+
+def check():
+    rng = np.random.default_rng(0)
+    V, e = rng.integers(0, 2, (9, 50)).astype(np.uint8), rng.normal(size=50).astype(np.float32)
+    F = gains(V, np.arange(5), np.array([6, 8]), e, (slice(0, 30), slice(30, 50)))
+    for i, part in enumerate((np.arange(30), np.arange(30, 50))):
+        for o, w in enumerate((6, 8)):
+            for s in range(5):
+                for t in range(16):
+                    assert abs(F[i, o, s, t] - (e[part] * (t >> (V[s, part] + 2 * V[w, part].astype(int)) & 1)).sum()) < 1e-4
+    X, y = rng.integers(0, 2, (10, 80, 5)).astype(np.uint8), rng.integers(0, 4, 80)
+    for own in (.2, None, 1.):  # equal weights must keep one circuit for all
+        m = Positions(10, 4, 20, 4, 5, rng)
+        live, W, picked = learn(m, X, y, rng, 150, 3, 30, own=own, begin=.1)
+        if own == .2:
+            assert (m.A == m.A[0]).all() and (m.B == m.B[0]).all() and (m.T == m.T[0]).all()
+        for p in range(5):
+            Z = list(X[:, :, p].astype(int))
+            for a, b, t in zip(m.A[p], m.B[p], m.T[p]):
+                Z.append(t >> (Z[a] + 2 * Z[b]) & 1)
+            assert (np.array(Z) == m.V[p]).all()  # kept up to date step by step
+        S = m.S.copy()
+        m.rerun()
+        assert (S == m.S).all()
+        assert (W >= 0).all() and np.allclose(W.sum(1), 1)
+    G = rng.normal(size=(5, 4000))  # the regression finds hidden weights
+    hidden = np.array([.5, .3, 0, .2, 0])
+    W = regress((G @ G.T)[None].repeat(5, 0), (G @ (hidden @ G + rng.normal(size=4000)))[None].repeat(5, 0), 0.)
+    assert np.abs(W - hidden).max() < .05
+    print('gains are right, equal weights keep one circuit, signals equal a separate evaluation, the regression finds hidden weights')
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser()
+    p.add_argument('mode', choices=['check', 'learn'])
+    p.add_argument('--data', type=int, default=7, help='settings were chosen on 7')
+    p.add_argument('--examples', type=int, default=4000)
+    p.add_argument('--window', type=int, default=16)
+    p.add_argument('--stride', type=int, default=2)
+    p.add_argument('--gates', type=int, default=2048, help='per position')
+    p.add_argument('--depth', type=int, default=4)
+    p.add_argument('--steps', type=int, default=5000)
+    p.add_argument('--pick', type=int, default=8)
+    p.add_argument('--encoding', default='levels:16+slope:16:1,2,3+compare:16:2,3,4')
+    p.add_argument('--inputs', type=float, default=.5)
+    p.add_argument('--held', type=float, default=.1, help='share of the examples kept out to learn the weights')
+    p.add_argument('--begin', type=float, default=.7, help='share of the steps with one circuit, then the decision')
+    p.add_argument('--memory', type=float, default=500.)
+    p.add_argument('--ridge', type=float, default=.1)
+    p.add_argument('--blind', action='store_true', help='control: always take the regression')
+    p.add_argument('--loyal', type=float, default=.33, help='stay with one circuit if that is worth this share of the best way')
+    p.add_argument('--own', type=float, help='control: fixed weight of a position on itself')
+    p.add_argument('--half-mirrored', action='store_true')
+    p.add_argument('--shuffled', action='store_true')
+    p.add_argument('--seeds', type=int, nargs='*', default=[1])
+    a = p.parse_args()
+    if a.mode == 'check':
+        check()
+    else:
+        a.half_shuffled, a.flip = False, 0.
+        X, y, Xt, yt = prepare(a)
+        X, P = np.ascontiguousarray(X), X.shape[2]
+        for seed in a.seeds:
+            rng, start, track = np.random.default_rng(seed), time.perf_counter(), []
+
+            def watch(step, W, live, R, worth):
+                if step % max(1, a.steps // 10) == a.steps // 10 - 1:
+                    near = np.abs(np.subtract.outer(np.arange(P), np.arange(P)))
+                    ends = R[:4, :4].sum(1).mean() + R[-4:, -4:].sum(1).mean()
+                    track.append(f'{100 * np.diag(R).mean():.0f}/{50 * ends:.0f}/{alike(m, live):.0f}[' + ' '.join(f'{x:.0f}' for x in 100 * worth / max(1e-9, np.abs(worth).max())) + ']')
+            m = Positions(len(X), 10, a.gates // a.depth, a.depth, P, rng)
+            live, W, picked = learn(m, X, y, rng, a.steps, a.pick, inputs=a.inputs, held=a.held, begin=a.begin, memory=a.memory, ridge=a.ridge, loyal=a.loyal, own=a.own, blind=a.blind, watch=watch)
+            chosen = '' if a.own is not None else f', decided {[*SELF, "regression"][picked]}'
+            took = time.perf_counter() - start
+            train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((X, y), (Xt, yt)))
+            loss = softmax(m.run(X), y, np.float32(1 / (m.c.votes * P) ** .5), np.zeros((10, len(y)), np.float32))
+            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "in order"} | {f"own weight {a.own:g}" if a.own is not None else f"held {a.held:g}, memory {a.memory:g}, ridge {a.ridge:g}, {"blind" if a.blind else f"loyal {a.loyal:g}"}"}, begin {a.begin:g}{chosen} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | loss {loss:.0f} | regression: weight on itself / on the first or last four from there / gates alike [worth of each way, last the regression], over time: {" ".join(track)} | {took:.0f} s', flush=True)

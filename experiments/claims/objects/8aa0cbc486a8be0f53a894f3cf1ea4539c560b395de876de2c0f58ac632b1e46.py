@@ -1,0 +1,1 @@
+Change(genesis='6bd675ff3480cda3896b9eb60b488bc667dc4bfae3e252155bb6a8d520b95378', deps=(), event=Observed(name='rule_on_65', at=datetime(2026, 12, 24, 14, 23, 35, 617483), actor='assistant', claim='one_rule', cell='windows_16_schedule', group='rule_65', seeds=3, ratio='5', concerns=()))
