@@ -1,0 +1,26 @@
+# judging_fresh_88_90, report of the batch session
+
+REPORT: CONFIRMATION ON DATA 88, 89, 90 (judging_fresh_88_90)
+
+RESULT: the mean difference is exactly 0.5 points (30 curves of 6000: 127 against 97). By the letter of the registered rule, "at least 0.5 lower", it HELD, with nothing to spare: one curve less and it would have failed. In substance I would not call the gain confirmed: all of it comes from data 89, the other two pairs are ties, and the paired test gives p = 0.052.
+
+Runs from d4a0aaa (counting.py 021d7d36...): --single --wires 4 --layers 1024:8:1 --votes 64 --held 2000 --pool 16000 --examples 4000 --batch 1000 --seeds 1. Present: 4000 steps. Judge: --judge 16000 --tries 8, 9000 steps. % wrong.
+
+| data | present: train / held | s | judge: train / held | s | held difference | only present wrong | only judge wrong | sign test, two-sided |
+|---|---|---|---|---|---|---|---|---|
+| 88 | 2.0 / 4.55 | 972 | 0.0 / 4.50 | 1018 | 0.05 | 36 | 35 | 1.0 |
+| 89 | 2.4 / 5.80 | 976 | 0.0 / 4.15 | 902 | 1.65 | 57 | 24 | 0.0003 |
+| 90 | 2.1 / 4.45 | 802 | 0.0 / 4.65 | 735 | -0.20 | 34 | 38 | 0.72 |
+| mean / sum | 2.2 / 4.93 | | 0.0 / 4.43 | | 0.50 | 127 | 97 | 0.052 |
+
+- "Test error" is the error on the 2000 held curves of each data seed, as in the earlier table. The data seeds were unused and nothing was chosen on these curves.
+- The exact sign test over all 6000 curves was fixed before the runs. It treats curves as independent and so ignores that the two circuits of a pair are one draw each. Over the 3 data seeds as units, the 95 % t interval of the mean difference is -2.0 to 3.0.
+- Data 89 looks real for those two circuits (p = 0.0003), but whether it is the data seed or an unlucky present run cannot be told with one learning seed.
+- Time is about equal here: the judge took 5 % more on 88 and 8 % less on 89 and 90.
+
+PREDICTION, written before: 4.7 against 3.9, difference 0.8, lower in 3 of 3, 70 % for at least 0.5. Found: 4.93 against 4.43, 0.5, lower in 2 of 3 (one of them by a single curve). Too optimistic.
+
+WHAT I WOULD WRITE DOWN: with 4000 examples judging on all brings the training error from 2.2 to 0 at equal time and does not harm the test error; a test gain of about 0.5 is plausible but not shown. The 1.1 points on data 7 were probably too high, partly the luck of its held curves. It fits data 73, where training error fell and test error stayed. The recommendation (use it for time and training error, off by default) does not change.
+To settle a gain of 0.5 one would need more data seeds, not more curves: the differences scatter by about 1.0 between data seeds, so roughly 30 to 35 of them for 80 % power. I do not think it is worth that; what lowers the test error more is likely elsewhere.
+
+All 6 runs finished, none left out or repeated. Nothing committed, pushed or posted; nothing is running. The votes are saved in my scratchpad if you want another test on them.
