@@ -41,3 +41,13 @@ plain splitting in 12 of 12 pairs. Pooling several times (--cycles 2 or 3, tunin
 | apart | 12521 | 20446 | 18288 | 22745 |
 
 Like with like, starting shared is 5 to 6% better with a constant price and 28 and 17% with a growing one.
+
+## With 2048 gates and better input bits the gain from pooling is gone (tuning data, 2 seeds, objective / percent wrong)
+
+| | split | pool, learned apart | pool, 3 shared starts |
+|---|---|---|---|
+| ordinary | 494 / 10.2 | 479 / 9.0 | 515 / 9.5 |
+| half mirrored | 1400 / 22.3 | 1623 / 22.1 | 1455 / 21.4 |
+| scrambled | 2792 / 48.0 | 2871 / 47.8 | 2935 / 48.9 |
+
+So pooling helps small circuits (512 gates). Size and inputs changed together here, so which of them matters is open.
