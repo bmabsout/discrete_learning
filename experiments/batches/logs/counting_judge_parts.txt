@@ -1,0 +1,48 @@
+# counting_judge_parts, report of the batch session
+
+counting_judge_parts.txt at 7250f78: 4 of 4 runs finished ("left: 0"), none failed, 22 minutes. Check passed first (exit 0). No code changed, no commits.
+
+Answers:
+- The 8 tries were not the problem, they helped: with one try the judge gets 4.00, with eight 3.25.
+- On top of the two-stage schedule, judge and 8 tries neither clearly help nor hurt (2.80 against 2.65, one seed better, one worse), but the run takes 21 minutes instead of 75.
+
+Mean of seeds 1 and 2, percent wrong. All: --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64; 4000 training examples.
+
+| stages | held % (seeds 1, 2) | train % | seconds | comparators | two-input gates per place |
+|---|---|---|---|---|---|
+| 1000:3000 4000:1700 (earlier) | 2.65 (2.8 2.5) | 0.00 | 4489 | 350 | 4274 |
+| 1000:3000 4000:1350 (earlier) | 2.75 (3.0 2.5) | 0.00 | 3043 | 352 | 4279 |
+| 1000:3000 4000:1700, judge, tries 8 (new) | 2.80 (2.6 3.0) | 0.00 | 1287 | 348 | 4237 |
+| 1000:4000, judge, tries 8 (earlier) | 3.25 (3.0 3.5) | 0.00 | 635 | 360 | 4321 |
+| 1000:10000 (earlier) | 3.25 (3.4 3.1) | 0.95 | 2813 | 351 | 4268 |
+| 1000:4000, judge, tries 1 (new) | 4.00 (4.0 4.0) | 0.50 | 511 | 356 | 4320 |
+
+Difference seed by seed (points held, negative = better than the reference):
+
+| new runs | reference | seed 1 | seed 2 |
+|---|---|---|---|
+| two-stage, judge, tries 8 | two-stage without judge | -0.2 | +0.5 |
+| two-stage, judge, tries 8 | 1000:4000, judge, tries 8 | -0.4 | -0.5 |
+| 1000:4000, judge, tries 1 | 1000:4000, judge, tries 8 | +1.0 | +0.5 |
+| 1000:4000, judge, tries 1 | 1000:10000 without judge | +0.6 | +0.9 |
+
+Predictions (sent before the start):
+1. Train 0.0 in all 4: wrong, 0.4 and 0.6 with one try.
+2. --tries 1 at 3.2 (2.8 to 3.6): wrong, 4.0; I expected the tries not to matter. Two-stage with judge 3.1 (2.7 to 3.5): 2.80, inside the range, better than my point.
+3. Judging hurts on top of two stages: not confirmed. The mean is above 2.65, but by 3 examples of 2000, and the seeds disagree.
+4. Times: right (at most 10 minutes; 21 and 22 minutes).
+
+Reading:
+- With the judge fixed at 8 tries, large late batches still help (-0.4, -0.5). So the batch that PROPOSES changes matters, not only the examples that accept them. These two runs also differ in steps (4700 against 4000) and seconds (1287 against 635); the earlier 8000-step judge runs (3.45) speak against more steps as the reason.
+- The time gained is 3.5 times. The likely reason is that the judge recomputes only what a change touches, but I did not profile it.
+- That speed could be spent on more seeds, which these comparisons need most: with two seeds, 2.65, 2.75 and 2.80 can't be told apart.
+- 1000:4000 without the judge was not run, so I can't say what the judge alone does at equal steps.
+
+Complete log (part 1 of 1), in order of finishing:
+
+```
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:4000 --judge 16000 --tries 1 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   0.4% held   4.0% | 1664 shared gates with 4 wires | 441 s | 360 comparators on 3375 wires, 4338 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:4000 --judge 16000 --tries 1 --seeds 2 || positions [36, 36] | seed 2 | wrong: train   0.6% held   4.0% | 1664 shared gates with 4 wires | 580 s | 352 comparators on 3326 wires, 4302 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --judge 16000 --tries 8 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   0.0% held   2.6% | 1664 shared gates with 4 wires | 1240 s | 347 comparators on 3250 wires, 4232 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --judge 16000 --tries 8 --seeds 2 || positions [36, 36] | seed 2 | wrong: train   0.0% held   3.0% | 1664 shared gates with 4 wires | 1334 s | 348 comparators on 3171 wires, 4242 two-input gates per place | 0 prepared bits on 0 wires
+```
