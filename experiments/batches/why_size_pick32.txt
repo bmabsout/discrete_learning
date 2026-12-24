@@ -1,0 +1,9 @@
+# Do small circuits also gain from 32 changes a step? 2048 gates, pick 32, 5000 steps, 4 seeds, both tasks; ensembles of 4 then compare with 8192 pick 32 (5.38 mirrored). Data 50, tuning curves
+why_size.py train --out runs --gates 2048 --pick 32 --seed 1
+why_size.py train --out runs --gates 2048 --pick 32 --half-mirrored --seed 1
+why_size.py train --out runs --gates 2048 --pick 32 --seed 2
+why_size.py train --out runs --gates 2048 --pick 32 --half-mirrored --seed 2
+why_size.py train --out runs --gates 2048 --pick 32 --seed 3
+why_size.py train --out runs --gates 2048 --pick 32 --half-mirrored --seed 3
+why_size.py train --out runs --gates 2048 --pick 32 --seed 4
+why_size.py train --out runs --gates 2048 --pick 32 --half-mirrored --seed 4

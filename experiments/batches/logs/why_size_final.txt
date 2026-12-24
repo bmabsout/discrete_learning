@@ -1,0 +1,93 @@
+# why_size_final, report of the batch session
+
+WHY DOES SIZE HELP: final report (48 of 48 circuits; replaces the two interim reports). The file follows in a separate message.
+
+RESULT
+Half mirrored, size is nearly all averaging: 4 circuits of 2048 gates trained apart are as good as one of 8192. In order, averaging gives about 60% of the gain, and one large circuit still looks a little better. More changes help only half mirrored, and there they help more than averaging at the same number of tried changes.
+
+Data 50, 4000 examples, --place --price 1000, tuning data, 2000 test curves, % wrong. Number of repeats in brackets; ensembles use disjoint members.
+
+A. AVERAGING (pick 8, 5000 steps per member)
+                      in order                  half mirrored
+1024 alone            5.03 (8)                  13.43 (8)
+2 x 1024              3.88 (4)                   9.91 (4)
+4 x 1024              3.33 (3.15 3.50)           8.43 (8.60 8.25)
+8 x 1024              3.35 (1)                   7.25 (1)
+2048 alone            3.51 (8)                   9.34 (8)
+2 x 2048              2.96 (4)                   7.59 (4)
+4 x 2048              2.92 (2.95 2.90)           6.70 (6.60 6.80)
+8 x 2048              2.85 (1)                   5.75 (1)
+4096 alone            3.09 (4)                   7.67 (4)
+2 x 4096              2.67 (2.60 2.75)           6.78 (6.65 6.90)
+4 x 4096              2.75 (1)                   5.75 (1)
+8192 alone            2.50 (2.40 2.60)           6.58 (6.20 6.95)
+2 x 8192              2.35 (1)                   5.90 (1)
+
+Single members:
+1024 in order 4.80 4.55 5.05 5.40 4.70 5.75 4.70 5.30; mirrored 12.65 15.45 12.85 13.85 14.45 13.35 12.50 12.35
+2048 in order 3.90 3.50 3.70 3.80 2.95 3.45 3.25 3.55; mirrored 9.00 10.15 9.55 9.65 7.85 10.70 8.25 9.55
+4096 in order 3.10 3.05 3.15 3.05; mirrored 7.25 8.25 7.90 7.30
+
+Curves that only 8192 gets wrong against curves that only the ensemble gets wrong, per repeat:
+8 x 1024: in order 11:30; mirrored 38:59
+4 x 2048: in order 13:24, 16:22; mirrored 41:49, 56:53
+2 x 4096: in order 16:20, 19:22; mirrored 35:44, 54:53
+
+Share of the gain from small to 8192 that the ensemble recovers: 4 x 2048 58% in order, 96% mirrored; 8 x 1024 66% and 90%.
+
+B. CONVERGENCE (8192 gates; seeds 1, 2)
+steps              1000         2000         3000         4000         5000
+in order, pick 8   4.75 4.95    3.30 3.60    3.05 3.40    2.85 2.85    2.40 2.60
+in order, pick 32  3.10 3.30    2.50 2.45    2.70 2.30    2.55 2.75    2.30 2.60
+mirrored, pick 8   15.90 15.65  9.50 9.35    7.70 8.70    7.20 7.60    6.20 6.95
+mirrored, pick 32  7.45 7.50    6.55 6.10    5.85 5.80    5.75 5.30    5.55 5.20
+I chose pick 32 over 20000 steps because it was cheaper: 0.71-0.79 s a step against 0.37-0.46 for pick 8. The changes still succeed: 17-18.5 of 32, against 3.9-4.6 of 8 (timed on trained circuits).
+
+C. INSIDE THE CIRCUITS (seeds 1, 2, given as a range)
+                              1024       2048       4096       8192       8192 pick 32
+gates in use                  63-66%     65-68%     66%        66-67%     67-70%
+start gates, in order         2.2-2.7%   4.7-4.9%   8.0-8.2%   14.5-15.5% 4.6-4.7%
+start gates, mirrored         4.2-6.1%   6.2-7.3%   12.8-13.8% 18.9-19.2% 7.2%
+recruits, both tasks          1.4-2.8%   2.4-3.5%   2.9-3.9%   4.5-4.9%   1.8-2.4%
+changes per learned gate      5.1-5.4    3.8-4.1    2.8-3.0    2.1-2.3    3.6-4.5
+half of the votes, in order   8.9-10.0   6.6-6.8    5.3-5.6    4.1-4.3    3.1
+half of the votes, mirrored   29-33      21-22      17-19      13.3-13.4  8.9
+quarter, in order             16-18      12-13      9.8-10.3   7.5-8.2    4.9
+quarter, mirrored             44-48      35-36      28-34      26-28      15-18
+Origins are percentages of the gates in use. "Start" is unchanged since the first draw. "Recruit" was drawn at random while unused, then picked up, and never changed. "Half" and "quarter" are % wrong over 10 draws with the average vote of every class restored. That correction is mine, added AFTER I saw the first raw result. Raw, half the votes at 8192 give 38-41% wrong in order and 63-66% mirrored, because nearly constant gates set the level of each class.
+At 8192 (pick 8), a quarter of the votes uses 43% of the lower gates. Half of a class's signal comes from 58 of its 205 votes in order and 50-51 mirrored; the best tenth gives 22% and 24-25%.
+
+READING
+1. A: Training in parallel works. Half mirrored, 4 x 2048 cannot be told from 8192. In order 8192 is ahead in all the pairs, but by only 6-11 curves of 2000 against 4 x 2048.
+2. Members can be too small. In order, 1024 stops gaining at 4 members (3.33, then 3.35), and 8 x 1024 is behind 8192 on both tasks. 2048 also levels off in order (2.92 for 4, 2.85 for 8). Mirrored, both sizes were still improving at 8 members.
+3. B: In order, 4 times the changes do nothing measurable (2.45 against 2.50); pick 32 is flat from step 2000. Mirrored they help: 6.58 to 5.38. That also beats 4 x 2048 (6.70), which has the same total gates and tried changes. It is at least level with 8 x 2048 and 4 x 4096 (5.75 each), which have twice the gates.
+4. Convergence alone does not explain size: 2048 with pick 8 and 8192 with pick 32 try the same number of changes per gate, yet 3.51 against 2.45 and 9.34 against 5.38.
+5. C: One circuit is not a set of independent small voters. Half the votes of an 8192 circuit (4.2 / 13.4) are worse than a whole circuit of 2048 (3.51 / 9.34). The votes were learned to complement each other, so averaging works between circuits, not between arbitrary parts of one.
+6. Selection has only indirect support: more start gates survive in larger circuits, but pick 32 cuts them to a third without loss in order and with a gain mirrored. So surviving random gates are not what makes size work. I did not test selection separately.
+
+AGAINST MY PREDICTIONS (in order / half mirrored)
+                  predicted    found
+2 x 4096          2.6 / 6.7    2.67 / 6.78
+4 x 2048          2.7 / 7.2    2.92 / 6.70
+8 x 1024          3.1 / 9.0    3.35 / 7.25
+4x changes        2.4 / 6.0    2.45 / 5.38
+half of votes     2.6 / 7.0    4.2 / 13.4 (WRONG)
+quarter           2.9 / 7.8    7.5-8.2 / 26-28 (WRONG)
+start gates 8192  &lt; 2%         14.5-19% (WRONG)
+start gates 2048  none         5-7% (WRONG)
+recruits          about 10%    2-5% (too high)
+The overall guess (mostly averaging in order; averaging plus convergence mirrored) was partly right: averaging explains more of the mirrored gain than of the in-order gain.
+
+WHAT SPEAKS AGAINST IT
+- One data set (50), tuning data, and the same 2000 curves throughout. The repeats share those curves, so they are not independent evidence.
+- 8192 has only 2 seeds per setting. 8 x 1024, 8 x 2048, 4 x 4096 and 2 x 8192 are single repeats. In order, 0.1 points is 2 curves.
+- The smaller ensembles reuse the members of the larger ones, so the rows of table A are not independent.
+- In B, pick 32 is not the same as 20000 steps: more changes are made at once from the same votes. I did not run 20000 steps.
+- Pick 8 at 8192 was still improving at step 5000, so part of the size comparison is at unequal convergence.
+- NOT TESTED: whether small circuits also gain from pick 32. If they do mirrored, 4 x 2048 with pick 32 could catch up with 5.38. That is the run I would do next (2048, pick 32, 4 seeds).
+
+CHECKS
+- Training in pieces gives the same circuit, bit for bit, as in one go and as discover_sharing alone (small test circuit, 60 steps).
+- Votes of single gates add up to discover_sharing's votes, and the report recomputes and compares the saved votes for every circuit in C.
+- Seeds 1 and 2 at all four sizes reproduce place_size's printed errors on both tasks.
+- Only change in the repository: the new untracked experiments/why_size.py. Nothing committed, pushed or posted. The circuits are in my scratchpad (work/why/runs), which goes away with this container.
