@@ -30,7 +30,7 @@ import argparse
 import time
 
 import numpy as np
-from numba import njit
+from numba import get_num_threads, njit
 
 from discover_sharing import TABLES, quadrants, swap
 from scaling import Circuit, forward, liveness, mnist1d
@@ -211,7 +211,8 @@ def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.
     V, S, live = np.zeros((at[-1], C), np.uint8), np.zeros((J, C), np.int16), np.zeros(at[-1], bool)
     V[:d] = X
     Z, prob, q = np.zeros((J, C // P), np.int64), np.zeros((J, C // P), np.float32), np.zeros((K, C), np.float32)
-    D, moved, queue, shift = np.zeros((1, at[-1], C), np.uint8), np.zeros((1, at[-1]), np.uint8), np.zeros((1, at[-1]), np.int64), np.zeros((1, J, C), np.int16)
+    n = get_num_threads()
+    D, moved, queue, shift = np.zeros((n, at[-1], C), np.uint8), np.zeros((n, at[-1]), np.uint8), np.zeros((n, at[-1]), np.int64), np.zeros((n, J, C), np.int16)
 
     def draw(n, below):
         if inputs < 0 or below == d:
