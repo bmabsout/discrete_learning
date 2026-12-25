@@ -1,0 +1,58 @@
+# growing_which_stage, report of the batch session
+
+"Which stage matters" is done: 12 of 12 runs, no failure, data 7, seeds 1-3, code at e07daeb.
+
+RESULT: the large last stage looks like the part that matters, and the small start does not. Without the large stage (A) the test error is 0.37 points worse than growing, about as bad as the fixed batch. Without the small start (B) it is not worse, but 0.13 lower. This is a screening on one tuning data set with 3 seeds: neither difference against growing excludes 0.
+
+| schedule | test % by seed 1, 2, 3 | mean test % | train % by seed | mean train % | seconds by seed | time against G |
+|---|---|---|---|---|---|---|
+| G growing 1000:4000 4000:1500 16000:350 | 2.4, 2.2, 2.2 | 2.27 | 1.3, 1.3, 1.3 | 1.30 | 4193, 4387, 4043 | 1.000 |
+| A no large stage 1000:4000 4000:3265 | 2.6, 2.5, 2.8 | 2.63 | 1.6, 1.5, 1.7 | 1.60 | 4125, 4393, 4121 | 1.001 |
+| B no small start 4000:4350 16000:130 | 2.1, 2.1, 2.2 | 2.13 | 1.5, 1.5, 1.6 | 1.53 | 4241, 4551, 4146 | 1.025 |
+| F fixed 4000:4900 | 2.5, 2.4, 3.1 | 2.67 | 1.8, 1.8, 1.7 | 1.77 | 4123, 4417, 4009 | 0.994 |
+
+Paired test differences against growing:
+
+| | seed 1 | seed 2 | seed 3 | mean | 95% t interval (2 df) |
+|---|---|---|---|---|---|
+| A - G | +0.2 | +0.3 | +0.6 | +0.37 | -0.15 to +0.88 |
+| B - G | -0.3 | -0.1 | 0.0 | -0.13 | -0.51 to +0.25 |
+| F - G | +0.1 | +0.2 | +0.9 | +0.40 | -0.68 to +1.48 |
+
+Checked afterwards, not asked for:
+- Both schedules that end with 16000 (G, B) beat both that do not (A, F) in every seed, 12 of 12 comparisons. These are not independent: 3 seeds, one data set.
+- A - B is +0.5, +0.4, +0.6: mean +0.50, interval +0.25 to +0.75. It is the only one of the six test comparisons that excludes 0, picked after looking, and its narrow interval rests on a spread estimated from 3 values.
+- A - F is -0.03: the small start alone gives no visible gain in test error.
+- Train and test disagree: G has the lowest train error in every seed, but B has the lower or equal test error in every seed.
+
+MY PREDICTIONS (sent before any run):
+1. A - G +0.25, between -0.1 and +0.6: right, +0.37.
+2. B - G +0.25, between -0.1 and +0.6: WRONG, -0.13. I expected the small start to help.
+3. F - G +0.4, between +0.1 and +0.8: right, +0.40.
+4. G lowest test error, F highest: HALF WRONG. B is lowest; F is highest, but only by 0.03 over A.
+5. Train: G lowest in all seeds: right. B lower than A in all seeds: WRONG, a tie in seed 2.
+6. Both intervals against G contain 0: right. "It will not separate A from B": WRONG as far as the comparison picked afterwards goes.
+7. Seconds within 5% of G: right on average. B was the slowest in every seed (+1.1%, +3.7%, +2.5%).
+
+WHAT THIS DOES NOT SHOW:
+- B has a shorter large stage than G (130 steps, not 350), because time is fixed. So I can't say how long that stage should be.
+- Sharpness follows the share of steps, so in B the large stage is the last 2.9% of the steps and in G the last 6%, both fully sharp. Whether it is the size of the batch or the timing in the sharp phase that helps is not separated.
+- I did not tune the 130 steps. B - G is not evidence that B is better.
+
+NEXT, if you want to settle it: the question worth registering is B against F on unused data, because B is F with only its last 550 steps traded for 130 large ones. 12 pairs as before. B against G needs many more pairs if the true gap is only about 0.1.
+
+HOW IT WAS RUN: `counting.py check` passed first. The four schedules of a seed always ran side by side, 4 jobs, one thread each, 3 tracked tasks, KEEP_STATE set, nothing had to be continued. Test errors were looked at only after all 12 runs. Nothing detached; no code change, commit, push or post. The list is my own file outside the repository.
+
+LINES, verbatim (log sha256 e73fa812ffc35c3b7de37512b2973a0ffb9dad4db1fb3e31980d333a98fdd452):
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 7 --stages 4000:4900 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.8% test   2.5% | 1664 shared gates with 4 wires | 4123 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 7 --stages 1000:4000 4000:3265 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.6% test   2.6% | 1664 shared gates with 4 wires | 4125 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 7 --stages 1000:4000 4000:1500 16000:350 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.3% test   2.4% | 1664 shared gates with 4 wires | 4193 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 7 --stages 4000:4350 16000:130 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.5% test   2.1% | 1664 shared gates with 4 wires | 4241 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 7 --stages 1000:4000 4000:1500 16000:350 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.3% test   2.2% | 1664 shared gates with 4 wires | 4387 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 7 --stages 1000:4000 4000:3265 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.5% test   2.5% | 1664 shared gates with 4 wires | 4393 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 7 --stages 4000:4900 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.8% test   2.4% | 1664 shared gates with 4 wires | 4417 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 7 --stages 4000:4350 16000:130 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.5% test   2.1% | 1664 shared gates with 4 wires | 4551 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 7 --stages 4000:4900 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.7% test   3.1% | 1664 shared gates with 4 wires | 4009 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 7 --stages 1000:4000 4000:1500 16000:350 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.3% test   2.2% | 1664 shared gates with 4 wires | 4043 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 7 --stages 1000:4000 4000:3265 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.7% test   2.8% | 1664 shared gates with 4 wires | 4121 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 7 --stages 4000:4350 16000:130 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.6% test   2.2% | 1664 shared gates with 4 wires | 4146 s
