@@ -9,6 +9,10 @@ Two more take the differences between them apart:
   cnn_bits     the cnn on the bits of the circuit instead of the numbers: 112 bits at each of the 40 places, a filter
                stands at its middle and is 0 where it does not fit (as in baselines.good_bits), and the same channel for the place
   window_wide  the window network with windows of 16 numbers instead of 8, so 25 of them, with all bits that fit inside
+Four more, on half-mirrored curves only, take apart what is left:
+  cnn_bits_plain   cnn_bits without batch norm and dropout
+  cnn_bits_2, _1   the first 2 convolutions (strides 1, 2) or the first one alone, instead of 4; they see 9 and 5 numbers, 4 see 33
+  window_one       the window network with one hidden layer instead of two
 
 Data come from discover_sharing.prepare, which fast_place.main calls, and input_bits.curves, which prepare calls.
 `check` runs lines of fast_place.py up to the point where the data are ready and compares every array.
@@ -18,7 +22,7 @@ Run from experiments/ (needs torch):
   python real_net.py tune LOG STAGE [NETS] data 50, 14000 examples to learn, judged on the last 2000 of the 16000
   python real_net.py choose LOG [NETS]     the chosen settings
   python real_net.py final LOG FINAL_LOG [NETS]   the chosen settings on all 16000 examples of data 105 and 106, test curves
-Without NETS: all four. Runs that are in the log are not repeated.
+Without NETS: all of them. Runs that are in the log are not repeated.
 """
 import argparse
 import hashlib
@@ -45,6 +49,15 @@ KINDS = ('ordinary', 'half-mirrored')
 GRID = {'cnn': dict(width=(64, 128), rate=(.003, .01), epochs=(30, 100)),
         'window': dict(width=(256, 512), rate=(.001, .003), epochs=(30, 100))}
 GRID.update(cnn_bits=GRID['cnn'], window_wide=GRID['window'])
+# Without batch norm the rates are those of the window network, which has none either. With fewer layers one width is that of
+# cnn_bits and the other gives about as many weights as its 4 layers have, or more.
+GRID.update(cnn_bits_plain=dict(GRID['cnn'], rate=(.001, .003)), cnn_bits_2=dict(GRID['cnn'], width=(128, 256)),
+            cnn_bits_1=dict(GRID['cnn'], width=(128, 512)), window_one=GRID['window'])
+HALF_ONLY = ('cnn_bits_plain', 'cnn_bits_2', 'cnn_bits_1', 'window_one')
+
+
+def kinds(net):
+    return KINDS[1:] if net in HALF_ONLY else KINDS
 
 
 def options(kind, data, window=8):
@@ -61,7 +74,7 @@ def load(net, kind, data):
     if kind == 'half-mirrored':  # as in prepare
         x[:, 20:], xt[:, 20:] = -x[:, 20:], -xt[:, 20:]
     m, s, where = x.mean(), x.std(), np.linspace(-1, 1, 40, dtype=np.float32)
-    if net == 'cnn_bits':
+    if net.startswith('cnn_bits'):
         out = []
         for groups in encode(ENCODING, x, (x, xt)):
             full = [np.pad(g, ((0, 0), (0, 0), ((40 - g.shape[2]) // 2, (41 - g.shape[2]) // 2))) for g in groups]
@@ -79,17 +92,18 @@ def make(net, channels, width):
     class Votes(nn.Module):
         def __init__(self):
             super().__init__()
-            self.net = nn.Sequential(nn.Linear(channels, width), nn.ReLU(), nn.Linear(width, width), nn.ReLU(), nn.Linear(width, 10))
+            self.net = nn.Sequential(nn.Linear(channels, width), nn.ReLU(), *(() if net == 'window_one' else (nn.Linear(width, width), nn.ReLU())), nn.Linear(width, 10))
 
         def forward(self, z):
             return self.net(z.transpose(1, 2)).sum(1) / z.shape[2] ** .5
 
     if net.startswith('window'):
         return Votes()
-    layers = []
-    for l, stride in enumerate((1, 2, 2, 2)):
+    layers, depth = [], {'cnn_bits_1': 1, 'cnn_bits_2': 2}.get(net, 4)
+    for l, stride in enumerate((1, 2, 2, 2)[:depth]):
         layers += [nn.Conv1d(width if l else channels, width, 5, stride, 2), nn.BatchNorm1d(width), nn.ReLU(), nn.Dropout(.1)]
-    return nn.Sequential(*layers, nn.AdaptiveAvgPool1d(1), nn.Flatten(), nn.Dropout(.6), nn.Linear(width, 10))
+    layers += [nn.AdaptiveAvgPool1d(1), nn.Flatten(), nn.Dropout(.6), nn.Linear(width, 10)]
+    return nn.Sequential(*(l for l in layers if net != 'cnn_bits_plain' or not isinstance(l, (nn.BatchNorm1d, nn.Dropout))))
 
 
 def learn(net, s, seed, x, y, others):
@@ -163,7 +177,7 @@ def ranked(log, net, kind, seeds):
 def tune(log, stage, *nets):
     """Stage 1: every setting with seed 1. Stage 2: the best three of each net and kind with seed 2"""
     job = lambda net, kind, s, seed: dict(mode='tune', net=net, kind=kind, data=50, **s, seed=seed)
-    pairs = [(n, k) for n in nets or GRID for k in KINDS]
+    pairs = [(n, k) for n in nets or GRID for k in kinds(n)]
     if stage == '1':
         return run_all([job(n, k, s, 1) for n, k in pairs for s in settings(n)], log)
     assert all(len(ranked(log, n, k, [1])) == len(settings(n)) for n, k in pairs), 'stage 1 is not complete'
@@ -173,7 +187,7 @@ def tune(log, stage, *nets):
 def choose(log, *nets):
     best = {}
     for net in nets or GRID:
-        for kind in KINDS:
+        for kind in kinds(net):
             rows = ranked(log, net, kind, [1, 2])
             best[net, kind] = rows[0][2]
             print(net, kind, 'chosen', rows[0][2])
@@ -250,11 +264,13 @@ def check():
             print(f'  cnn_bits {u8.shape[1:]}, window_wide {w.shape[1:]}: the same bits | {sha(u8)} {sha(u8t)} | {sha(X16)} {sha(Xt16)}', flush=True)
             print(f'data {data} {kind}: {X.shape[0]} bits at {X.shape[2]} windows, {X.shape[1]} + {Xt.shape[1]} curves, the same as in fast_place.py | bits {sha(X)} classes {sha(y)} test bits {sha(Xt)} test classes {sha(yt)} | held classes {np.bincount(y[-HELD:], minlength=10).tolist()}', flush=True)
     for net in GRID:  # the same seed gives the same network; the network learns
-        x, y, xt, yt = load(net, 'ordinary', 50)
-        s = dict(width=32, rate=.003, epochs=3)
+        x, y, xt, yt = load(net, kinds(net)[0], 50)
+        base = 'window' if net == 'window_one' else 'cnn_bits' if net in HALF_ONLY else net
+        assert base == net or all((p == q).all() for p, q in zip((x, y, xt, yt), load(base, kinds(net)[0], 50)))
+        s = dict(width=32, rate=.003, epochs=10 if net in HALF_ONLY else 3)  # those start slowly
         a, b = (learn(net, s, 1, x[:3000], y[:3000], [(x[-HELD:], y[-HELD:])])[0] for _ in range(2))
         assert a == b and a[0][0] < 80, (a, b)  # guessing: 90
-        print(net, '3 short epochs, twice the same:', a)
+        print(net, s['epochs'], 'short epochs, twice the same:', a)
 
 
 if __name__ == '__main__':

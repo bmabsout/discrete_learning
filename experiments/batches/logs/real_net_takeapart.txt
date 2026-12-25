@@ -1,0 +1,174 @@
+# real_net_takeapart, report of the batch session
+
+The half-mirrored take-apart of cnn_bits is done: 44 tuning runs and 16 final runs. The biggest gain comes from having a second hidden layer at all. Stacking shared layers beyond that shows no clear gain unless batch norm and dropout are there too.
+
+RESULTS: half-mirrored, test error %, seeds 1/2. The circuit, window and cnn_bits rows are from earlier runs; the circuit has one learning seed per data seed.
+
+| | data 105 | data 106 | mean | mean training error |
+|---|---|---|---|---|
+| cnn_bits (4 conv layers) | 1.20/1.20 | 0.70/0.60 | 0.93 | 0.00 |
+| (b) cnn_bits_2 (2 conv layers) | 1.50/1.65 | 0.90/1.00 | 1.26 | 0.00 |
+| (a) cnn_bits_plain (4 layers, no batch norm or dropout) | 1.55/1.90 | 1.60/1.40 | 1.61 | 0.00 |
+| window (two hidden layers per window) | 2.10/2.15 | 1.20/1.30 | 1.69 | |
+| circuit (fast_place) | 3.05 | 2.30 | 2.68 | |
+| (c) window_one (one hidden layer per window) | 3.75/3.90 | 2.70/2.75 | 3.28 | 1.31 |
+| (b) cnn_bits_1 (1 conv layer) | 8.25/8.55 | 7.60/7.65 | 8.01 | 4.39 |
+
+WHAT IT SAYS
+- One hidden layer: window_one, the closest match to the circuit's single vote layer, is worse than the circuit (3.28 against 2.68, worse on both data seeds). So the circuit already does better than this ordinary one-layer network. Both one-layer nets still make training errors, so they underfit.
+- A second layer inside the same window of 8: 3.28 to 1.69. This is the clearest gain relevant to the circuit, and it needs no wider view and no stacking across positions.
+- Stacking shared layers across positions: 4 plain layers get 1.61 against window's 1.69. That is a tie: better on 105 (1.73 against 2.13), worse on 106 (1.50 against 1.25).
+- Batch norm and dropout: with 4 layers they take 1.61 to 0.93. With them, 2 layers get 1.26 and 4 get 0.93, better on both data seeds.
+- Not settled: whether batch norm and dropout would help the window network as much. If they do, little is left for stacking; if not, stacking pays, but only with them. A window network with both is the missing run. I have not run it; say if you want it.
+
+PREDICTIONS (written before any run of these nets, timing test included)
+1. cnn_bits_plain 1.35 (0.9-1.9): got 1.61, in range.
+2. cnn_bits_2 1.4 (1.0-2.0): got 1.26, in range.
+3. cnn_bits_1 3.5 (2.3-6.0): got 8.01, WRONG, far worse.
+4. window_one 2.3 (1.8-3.0): got 3.28, WRONG, worse.
+5. cnn_bits_plain better than window (80%): right in the mean, but only by 0.08, so really a tie.
+6. order cnn_bits &lt; cnn_bits_2 &lt; cnn_bits_1 (88%): right.
+7. cnn_bits_1 worse than window_one (80%): right.
+8. window_one worse than window (88%): right.
+9. window_one nearer to the circuit than to window (60%): right, but on the far side of the circuit.
+10. going from 4 layers to 1 costs more than removing batch norm and dropout (93%): right (7.1 against 0.7).
+
+CHOSEN SETTINGS (same rule; mean held error on data 50, seeds 1 and 2)
+- cnn_bits_plain: width 128, rate .003, 100 epochs, held 1.18
+- cnn_bits_2: width 128, rate .003, 30 epochs, held 1.25
+- cnn_bits_1: width 512, rate .01, 100 epochs, held 7.05
+- window_one: width 512, rate .001, 100 epochs, held 2.68
+For comparison: cnn_bits 0.73, window 1.38.
+
+MY CHOICES, fixed before any run
+- Rates .001/.003 for cnn_bits_plain (those of window, which has no batch norm either) instead of .003/.01.
+- Widths 128/256 for 2 layers and 128/512 for 1, so that fewer layers do not simply mean fewer weights. Still 8 settings per net.
+- The shallower nets are the first layers of cnn_bits (strides 1, 2).
+
+CAVEATS
+- Depth and reach change together in (b): by my count 1, 2 and 4 layers see 5, 9 and 33 numbers. The 8.01 of one layer is therefore not purely about stacking; it also sees less than a window of 8, and it has strong dropout (.6) while underfitting.
+- Grid edges: cnn_bits_plain, cnn_bits_1 and window_one all chose the largest width and most epochs, and cnn_bits_plain and cnn_bits_1 also the highest rate. A wider search might improve them. window_one has 512 units, against 8192 gates in the circuit, so 3.28 is not the limit of one hidden layer.
+- Two data seeds and two learning seeds; the thresholds in tuning are label-free but use the held examples, as before.
+
+CHECKS AND WHAT WENT WRONG
+- My first version created the old window network's layers in another order, which changed its starting weights. Comparing with the 7d9ee42 version caught it before any real run. After the fix, short training runs of all four old nets give identical results in both versions. That comparison was made before the last change below, which only touches `check`.
+- The first full `check` then failed: cnn_bits_plain had 85.1% training error after 3 tiny epochs (my limit is 80, guessing is 90). It starts slowly and reached 60.8 after 10. In `check` the new nets now get 10 epochs; the limit and the old nets' check are unchanged. The full check then passed (exit 0), before any tuning run.
+- I had started one tuning command before seeing that failure and stopped it before any run finished, so it left no results.
+
+TIMES: final runs with 4 at once: cnn_bits_1 28 min, window_one 15, cnn_bits_plain 12, cnn_bits_2 4.
+
+HASHES (sha256)
+real_net.py  d31a1582ac4cb8111af31bffbda610b3794f20880352907743e7dd106edc8185
+tune3.log    21a4c053250c9f0f6e00b5c2895f405e35d33b595aa4e2ba9e8d808939fb8035
+final3.log   e8999b2af00534db508ad09226d09d1a88feadc1e684906f8fc648a9230888b9
+
+No commits, pushes or posts; the working tree is clean. I can send the logs verbatim if you want them.
+
+DIFF against the version you committed in 7d9ee42 (sha256 91d96a1b...):
+```diff
+--- a/experiments/real_net.py
++++ b/experiments/real_net.py
+@@ -9,6 +9,10 @@
+   cnn_bits     the cnn on the bits of the circuit instead of the numbers: 112 bits at each of the 40 places, a filter
+                stands at its middle and is 0 where it does not fit (as in baselines.good_bits), and the same channel for the place
+   window_wide  the window network with windows of 16 numbers instead of 8, so 25 of them, with all bits that fit inside
++Four more, on half-mirrored curves only, take apart what is left:
++  cnn_bits_plain   cnn_bits without batch norm and dropout
++  cnn_bits_2, _1   the first 2 convolutions (strides 1, 2) or the first one alone, instead of 4; they see 9 and 5 numbers, 4 see 33
++  window_one       the window network with one hidden layer instead of two
+ 
+ Data come from discover_sharing.prepare, which fast_place.main calls, and input_bits.curves, which prepare calls.
+ `check` runs lines of fast_place.py up to the point where the data are ready and compares every array.
+@@ -18,7 +22,7 @@
+   python real_net.py tune LOG STAGE [NETS] data 50, 14000 examples to learn, judged on the last 2000 of the 16000
+   python real_net.py choose LOG [NETS]     the chosen settings
+   python real_net.py final LOG FINAL_LOG [NETS]   the chosen settings on all 16000 examples of data 105 and 106, test curves
+-Without NETS: all four. Runs that are in the log are not repeated.
++Without NETS: all of them. Runs that are in the log are not repeated.
+ """
+ import argparse
+ import hashlib
+@@ -45,6 +49,15 @@
+ GRID = {'cnn': dict(width=(64, 128), rate=(.003, .01), epochs=(30, 100)),
+         'window': dict(width=(256, 512), rate=(.001, .003), epochs=(30, 100))}
+ GRID.update(cnn_bits=GRID['cnn'], window_wide=GRID['window'])
++# Without batch norm the rates are those of the window network, which has none either. With fewer layers one width is that of
++# cnn_bits and the other gives about as many weights as its 4 layers have, or more.
++GRID.update(cnn_bits_plain=dict(GRID['cnn'], rate=(.001, .003)), cnn_bits_2=dict(GRID['cnn'], width=(128, 256)),
++            cnn_bits_1=dict(GRID['cnn'], width=(128, 512)), window_one=GRID['window'])
++HALF_ONLY = ('cnn_bits_plain', 'cnn_bits_2', 'cnn_bits_1', 'window_one')
++
++
++def kinds(net):
++    return KINDS[1:] if net in HALF_ONLY else KINDS
+ 
+ 
+ def options(kind, data, window=8):
+@@ -61,7 +74,7 @@
+     if kind == 'half-mirrored':  # as in prepare
+         x[:, 20:], xt[:, 20:] = -x[:, 20:], -xt[:, 20:]
+     m, s, where = x.mean(), x.std(), np.linspace(-1, 1, 40, dtype=np.float32)
+-    if net == 'cnn_bits':
++    if net.startswith('cnn_bits'):
+         out = []
+         for groups in encode(ENCODING, x, (x, xt)):
+             full = [np.pad(g, ((0, 0), (0, 0), ((40 - g.shape[2]) // 2, (41 - g.shape[2]) // 2))) for g in groups]
+@@ -79,17 +92,18 @@
+     class Votes(nn.Module):
+         def __init__(self):
+             super().__init__()
+-            self.net = nn.Sequential(nn.Linear(channels, width), nn.ReLU(), nn.Linear(width, width), nn.ReLU(), nn.Linear(width, 10))
++            self.net = nn.Sequential(nn.Linear(channels, width), nn.ReLU(), *(() if net == 'window_one' else (nn.Linear(width, width), nn.ReLU())), nn.Linear(width, 10))
+ 
+         def forward(self, z):
+             return self.net(z.transpose(1, 2)).sum(1) / z.shape[2] ** .5
+ 
+     if net.startswith('window'):
+         return Votes()
+-    layers = []
+-    for l, stride in enumerate((1, 2, 2, 2)):
++    layers, depth = [], {'cnn_bits_1': 1, 'cnn_bits_2': 2}.get(net, 4)
++    for l, stride in enumerate((1, 2, 2, 2)[:depth]):
+         layers += [nn.Conv1d(width if l else channels, width, 5, stride, 2), nn.BatchNorm1d(width), nn.ReLU(), nn.Dropout(.1)]
+-    return nn.Sequential(*layers, nn.AdaptiveAvgPool1d(1), nn.Flatten(), nn.Dropout(.6), nn.Linear(width, 10))
++    layers += [nn.AdaptiveAvgPool1d(1), nn.Flatten(), nn.Dropout(.6), nn.Linear(width, 10)]
++    return nn.Sequential(*(l for l in layers if net != 'cnn_bits_plain' or not isinstance(l, (nn.BatchNorm1d, nn.Dropout))))
+ 
+ 
+ def learn(net, s, seed, x, y, others):
+@@ -163,7 +177,7 @@
+ def tune(log, stage, *nets):
+     """Stage 1: every setting with seed 1. Stage 2: the best three of each net and kind with seed 2"""
+     job = lambda net, kind, s, seed: dict(mode='tune', net=net, kind=kind, data=50, **s, seed=seed)
+-    pairs = [(n, k) for n in nets or GRID for k in KINDS]
++    pairs = [(n, k) for n in nets or GRID for k in kinds(n)]
+     if stage == '1':
+         return run_all([job(n, k, s, 1) for n, k in pairs for s in settings(n)], log)
+     assert all(len(ranked(log, n, k, [1])) == len(settings(n)) for n, k in pairs), 'stage 1 is not complete'
+@@ -173,7 +187,7 @@
+ def choose(log, *nets):
+     best = {}
+     for net in nets or GRID:
+-        for kind in KINDS:
++        for kind in kinds(net):
+             rows = ranked(log, net, kind, [1, 2])
+             best[net, kind] = rows[0][2]
+             print(net, kind, 'chosen', rows[0][2])
+@@ -250,11 +264,13 @@
+             print(f'  cnn_bits {u8.shape[1:]}, window_wide {w.shape[1:]}: the same bits | {sha(u8)} {sha(u8t)} | {sha(X16)} {sha(Xt16)}', flush=True)
+             print(f'data {data} {kind}: {X.shape[0]} bits at {X.shape[2]} windows, {X.shape[1]} + {Xt.shape[1]} curves, the same as in fast_place.py | bits {sha(X)} classes {sha(y)} test bits {sha(Xt)} test classes {sha(yt)} | held classes {np.bincount(y[-HELD:], minlength=10).tolist()}', flush=True)
+     for net in GRID:  # the same seed gives the same network; the network learns
+-        x, y, xt, yt = load(net, 'ordinary', 50)
+-        s = dict(width=32, rate=.003, epochs=3)
++        x, y, xt, yt = load(net, kinds(net)[0], 50)
++        base = 'window' if net == 'window_one' else 'cnn_bits' if net in HALF_ONLY else net
++        assert base == net or all((p == q).all() for p, q in zip((x, y, xt, yt), load(base, kinds(net)[0], 50)))
++        s = dict(width=32, rate=.003, epochs=10 if net in HALF_ONLY else 3)  # those start slowly
+         a, b = (learn(net, s, 1, x[:3000], y[:3000], [(x[-HELD:], y[-HELD:])])[0] for _ in range(2))
+         assert a == b and a[0][0] &lt; 80, (a, b)  # guessing: 90
+-        print(net, '3 short epochs, twice the same:', a)
++        print(net, s['epochs'], 'short epochs, twice the same:', a)
+ 
+ 
+ if __name__ == '__main__':
+```
