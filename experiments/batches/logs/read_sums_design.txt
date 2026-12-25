@@ -1,0 +1,28 @@
+# read_sums_design, report of the batch session
+
+READING AND CALCULATING TOGETHER: design (read_sums.py, new file; written before any code or run). I go on without waiting. No commits, pushes or posts.
+
+TASK. An example = two MNIST-1D curves, label = sum 0..18. E pairs use 2E different curves. Of the 100 ordered pairs of classes 25 are left out, drawn by the data seed, so that every class keeps at least 5 partners on each side. Test: new curves, (i) shown pairs, (ii) pairs never shown.
+
+MODEL. The reader is the circuit of fast_place.py (one circuit at all 33 places, gates vote), but its votes are for 16 nameless symbols, not for classes: a bottleneck of 4 bits, P(symbol | curve) = softmax of the votes. The calculation f gets two symbols (4 + 4 bits) and says the sum. Loss of a pair = -log of the sum over the 256 symbol pairs of P(u | x1) P(v | x2) P(label | f(u,v)), computed exactly. A gate of a shared reader is judged by its exact effect on both curves. What each symbol means is not given; swapping two names is a move that costs nothing.
+
+THREE LANGUAGES FOR f, each paid in nats, chosen by loss + length:
+ T  a free table: every cell it uses costs ln 19. It says nothing about cells never seen, so it can't be right on new pairs. It is the first stage, because it can be learned softly by counting
+ G  gates on the 8 bits, 5 output bits (sum as a binary number)
+ L  one small cell of gates repeated along the bits with one state bit passed on, i.e. a loop, as in Rhv4's language
+G and L are searched on the 256 cases, weighted with what the reader's statistics say, together with the names of the symbols. Then reader and f go on together.
+
+STEPS. (a) one reader called twice, f learned. (b) two readers, each free; a move makes one of them serve both sides (with its symbols matched) if loss + length falls. (c) both from nothing. If the start fails: small sums first, or a small share of labelled single curves; reported if used.
+
+OPPONENTS. Network readers shared, small network on top; network on the joined curves; my reader with the GIVEN adder (upper reference). Tuned on data 7, reported on 50 and 98. Sizes 1000, 4000, 16000.
+
+PREDICTIONS
+1. Given adder: learns from random start at 4000 pairs: 85 %. Its error on new pairs equals that on shown pairs within noise: 90 %.
+2. (a) with T: error on shown pairs at most 1.5 times that of the given adder at 4000: 55 %. Error on new pairs near 100 % (built in).
+3. (a) with G: exact addition on all 100 pairs in at least half the runs: 40 %. With L: 70 %. Where it is exact, new pairs are as good as shown pairs: 90 %.
+4. The search for f breaks before the reader does: 65 %. The names of the symbols are the hard part, because an adder is short only with the right code.
+5. (b) one reader for both sides is chosen at 1000 and 4000: 70 %; two separate readers have clearly more errors at 1000: 80 %.
+6. (c) from nothing, without a curriculum, exact in at least half of the runs at 4000: 30 %.
+7. Networks with shared readers: error on new pairs at least 3 times that on shown pairs at 4000: 60 %; joined curves: at least 5 times: 75 %. Both shrink with more examples but a gap remains at 16000: 65 %.
+READING: the project's claim holds if at 4000, data 50 and 98, 3 seeds each, new pairs have at most 1.2 times the error of shown pairs, and less error than both networks on new pairs, in at least 5 of 6 runs.
+MAIN RISKS. The sum is a weak signal at the start (all symbols the same, or two classes under one symbol). Time: E pairs cost as much as 2E curves. L contains "repeat along the bits", which is helpful knowledge for addition; so G is the honest test and L is reported separately.
