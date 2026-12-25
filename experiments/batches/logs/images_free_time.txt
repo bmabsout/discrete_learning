@@ -1,0 +1,48 @@
+# images_free_time, report of the batch session
+
+images_free_time (11ac7e9) is complete: all 6 runs, no failures. On Fashion with 58000 images, doubling the steps brings 1024 gates to 9.40%, close to 2048 gates (9.20%). So most of the 0.85-point lead of 2048 gates in my last report was not robust. None of the three settings beats 2048 gates with 3000 steps (9.00%), and that difference is noise.
+
+All separate-circuit results on Fashion with comparisons, means over seeds 1 and 2 (tuning error on 2000 images, each seed in brackets):
+
+| gates | images | steps | tuning | training | different gates | gates at work per position |
+|---|---|---|---|---|---|---|
+| 1024 | 30000 | 3000 | 9.63% (9.90, 9.35) | 1.38% | 14602 | 584 |
+| 1024 | 58000 | 3000 | 9.85% (10.35, 9.35) | 3.24% | 14664 | 587 |
+| **1024, new** | 58000 | 6000 | 9.40% (9.35, 9.45) | 2.59% | 14923 | 597 |
+| **2048, new** | 30000 | 3000 | 10.28% (10.45, 10.10) | 0.24% | 31666 | 1267 |
+| 2048 | 58000 | 3000 | 9.00% (9.10, 8.90) | 1.39% | 32046 | 1282 |
+| **2048, new** | 58000 | 6000 | 9.20% (9.25, 9.15) | 0.79% | 32571 | 1303 |
+
+What I read from it:
+- Time: twice the steps lowers the training error in every case, but hardly the tuning error. 1024 gates gain 0.45 on average, all from seed 1 (10.35 to 9.35; seed 2 went from 9.35 to 9.45). 2048 gates are 0.2 worse. So the runs were unfinished on the training images, but more steps are not what tuning error needs.
+- Size: it depends on the number of images. With 30000 images, 2048 gates are 0.65 worse than 1024, in both seeds, with almost no training error: this looks like overfitting. With 58000 images 2048 is ahead in both seeds at both step counts, but by only 0.1 to 0.3 with 6000 steps.
+- Images: going from 30000 to 58000 helps 2048 gates by about 1.3 points in both seeds (3000 steps). For 1024 gates the change is within the noise (0.2 worse or better, depending on the steps).
+- Together: the four settings at 58000 images lie between 9.0 and 9.85%, while training error ranges from 0.8 to 3.2%. I expect little more from adding only gates or steps here.
+
+Predictions, written before any run:
+1. 1024 gates, 6000 steps, 58000: 9.4% (8.9 to 9.9), training 2.3% (1.6 to 3.0), gain under 0.7. Right (9.40, 2.59, gain 0.45).
+2. 2048 gates, 30000: 9.6% (9.1 to 10.1), training 0.2% (0 to 0.6), within 0.4 of 1024 gates. Tuning WRONG (10.28, 0.65 behind); training right (0.24).
+3. 2048 gates, 6000 steps, 58000: 8.8% (8.3 to 9.3), training 0.6% (0.2 to 1.0), slightly better than 3000 steps. Both errors in range (9.20, 0.79), but the direction was WRONG: 0.2 worse.
+4. 2048 ahead of 1024 in both seeds at 6000 steps: right, by 0.10 and 0.30. My reason, that room matters more than steps, is not shown by such small leads.
+
+Time and memory, one thread each:
+- 1024 gates, 6000 steps: about 1930 s, two side by side (5.30 GB each).
+- 2048 gates, 30000 images: 503 s, two side by side (4.51 GB each).
+- 2048 gates, 6000 steps, 58000 images: 1773 and 1882 s, one at a time (8.42 GB, measured at ec83d62).
+
+Limits:
+- Two seeds and the same 2000 tuning images throughout (one image is 0.05 points). Differences of a few tenths are noise, and picking the best of six settings on these images makes 9.00% look slightly too good.
+- Sharpness was not tuned again for any of these sizes, and a price or learned sharing was not tried at 58000 images.
+- All runs were still accepting changes at every step at the end (idle 0%).
+
+`images.py check` passed at 11ac7e9, and a 100-step run gave the same errors as at ec83d62, so the tables can be compared. No code changed, no test images, no commits, pushes or posts.
+
+Lines. All start with `images.py learn --folder ../../images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --regions 2 --depth 4 --version free --pick 8 --images fashion --sharp0 .4 --sharp .4`; all have 25 positions, 524 bits per window, idle 0 0 0 0 0%; "split per position" dropped:
+```
+--examples 58000 --steps 6000 --gates 1024 --seed 1 || tuning 9.35% train 2.57% | split 99.82% | work 598, diff 14959 | layer 99.7 99.8 100.0 99.8 | 1929 s
+--examples 58000 --steps 6000 --gates 1024 --seed 2 || tuning 9.45% train 2.61% | split 99.85% | work 595, diff 14886 | layer 99.8 99.9 99.9 99.9 | 1932 s
+--examples 30000 --steps 3000 --gates 2048 --seed 1 || tuning 10.45% train 0.26% | split 98.55% | work 1266, diff 31656 | layer 98.4 98.5 98.9 98.5 | 503 s
+--examples 30000 --steps 3000 --gates 2048 --seed 2 || tuning 10.10% train 0.22% | split 98.55% | work 1267, diff 31676 | layer 98.4 98.6 98.7 98.6 | 503 s
+--examples 58000 --steps 6000 --gates 2048 --seed 1 || tuning 9.25% train 0.78% | split 99.36% | work 1303, diff 32583 | layer 99.2 99.3 99.6 99.4 | 1773 s
+--examples 58000 --steps 6000 --gates 2048 --seed 2 || tuning 9.15% train 0.79% | split 99.46% | work 1302, diff 32558 | layer 99.4 99.4 99.5 99.5 | 1882 s
+```
