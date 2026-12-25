@@ -1,0 +1,29 @@
+# Zones with 4096 slots, tuning data 7. 1) The price of a version, .05 and .2, against the .1 runs of batches/zones_4096.txt. 2) The division missed on three seed 1 (gain 1.04 at the threshold of 1 nat, steps 60 to 180)
+# --steps 10000 needs no run: the sharpness is constant here, so its first 5000 steps repeat the 5000-step run, and the evidence for the division only falls (-174 at step 4980)
+# Probe a: seeds 24 to 248 have the borders of three seed 1 but another circuit and another order of learning, 300 steps. Probe b: --worth .5 (half the gain asked for) on three seed 1, full length, and 300 steps of one and aba for divisions that should not be
+# Predictions, written before any run. Price, means of three, aba, border over two seeds (.1: test 5.17, 66 extra versions): .05 5.1 and 115 extra, .2 5.35 and 35 extra; training error 0 everywhere
+# Probe a: 5 of 8 make the second, right division within 300 steps. Probe b: right division by step 90, test 6.4 (6.8 without it); a wrong division on one, none beyond the first on aba
+# Reading fixed beforehand. Price: a mean over the 6 pairs at least .4 from .1 is a direction, less is "no difference seen". Probe a: 2 to 6 of 8 = luck at the threshold, 7 or 8 = seed 1 was unlucky, 0 or 1 = these borders are hard at 4096. Probe b: one run, so only 1.0 or more below 6.8 counts as a sign that the division matters for the error
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 1
+known_structure.py learn --steps 300 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 24
+known_structure.py learn --steps 300 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 53
+known_structure.py learn --steps 300 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 78
+known_structure.py learn --steps 300 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 138
+known_structure.py learn --steps 300 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 140
+known_structure.py learn --steps 300 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 152
+known_structure.py learn --steps 300 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 230
+known_structure.py learn --steps 300 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 248
+known_structure.py learn --steps 300 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 1
+known_structure.py learn --steps 300 --task aba --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 1
+known_structure.py learn --steps 5000 --task three --method zones --price .05 --gates 4096 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task three --method zones --price .2 --gates 4096 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task aba --method zones --price .05 --gates 4096 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task aba --method zones --price .2 --gates 4096 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task border --method zones --price .05 --gates 4096 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task border --method zones --price .2 --gates 4096 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task three --method zones --price .05 --gates 4096 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task three --method zones --price .2 --gates 4096 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task aba --method zones --price .05 --gates 4096 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task aba --method zones --price .2 --gates 4096 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task border --method zones --price .05 --gates 4096 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task border --method zones --price .2 --gates 4096 --pick 16 --seed 2

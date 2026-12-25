@@ -1,0 +1,74 @@
+# zones_4096_price, report of the batch session
+
+zones_4096_price: all 23 runs done, 0 failed, "left: 0". Tuning data 7. No commits, pushes or posts. The list text I sent is unchanged (sha256 2e35070854385caf3b4610db7347586e25f8722ce02cd0d2f01e51d85a455831).
+
+RESULTS
+1. Price: no difference seen between .05, .1 and .2 at 4096 slots, by the reading fixed beforehand (.4 or more for a direction).
+2. Missed division: --steps 10000 cannot fix it, and another seed mostly does not: 1 of 8 made it. A lower threshold (--worth .5) does: right division at step 80, test 5.3 instead of 6.8. That is one run, a sign and not a result.
+
+1. PRICE, 4096 slots, pick 16, 5000 steps, means of three, aba, border over seeds 1-2; training error 0 everywhere
+setting | test | loss | extra versions | different gates | seconds
+.05 | 5.10 | 247 | 128 | 2883 | 2191
+.1 | 5.17 | 268 | 66 | 2802 | 2396
+.2 | 4.88 | 294 | 33 | 2753 | 2148
+place | 5.07 | 367 | 0 | 2780 | 2199
+Pairs: .05 minus .1 = -.07 (standard error .25); .2 minus .1 = -.28 (.23); .2 minus place = -.18 (.21); .05 minus place = +.03 (.41).
+
+Test per task, seeds 1/2 (extra versions in brackets)
+task | .05 | .1 | .2 | place
+three | 6.6/7.3 (163/167) | 6.8/6.2 (80/90) | 5.6/6.2 (44/43) | 5.5/5.9
+aba | 4.4/4.3 (128/126) | 5.1/4.5 (65/69) | 4.8/4.5 (37/40) | 5.3/5.1
+border | 3.6/4.4 (49/132) | 3.6/4.8 (23/71) | 4.0/4.2 (7/29) | 3.6/5.0
+Doubling the price about halves the versions bought, with no visible cost in test error. So "caught up" does not come from a badly chosen price: no price gives zones a clear lead at 4096.
+
+2. MISSED DIVISION
+- 10000 steps: no run needed. The first 5000 steps are the same run (checked on six pairs at 2048 slots) and the evidence only falls.
+- Probe a, same borders as three seed 1 with another circuit and learning order, 300 steps: only seed 78 made the second division (step 130). Seeds 24, 53, 138, 140, 152, 230, 248 did not. By the reading: these borders are hard at 4096, so seed 1 was the normal case and not bad luck. In all seven misses the right or nearly right division was being proposed; its gain mostly stayed at .8 to 1.2 nats per gate against the threshold of 1. Closest was seed 152 (2.19 standard errors at step 130, 3 needed). A division after step 300 is not excluded.
+- Probe b, --worth .5, three seed 1: 5.3 against 6.8, a difference of 1.5, above the 1.0 set beforehand. Final zones agree .91.
+- Controls, 300 steps at --worth .5: aba made only its right division. one made a wrong division at step 30, but with a gain of 3.16 at 4.9 standard errors above .5, which is about 4 above 1. So the normal threshold would have made it too; it does not count against .5. No other wrong division followed, but this is one seed each and 300 steps.
+
+SEEN AFTERWARDS, NOT PREDICTED: on three, all 5000-step runs at 4096 split by whether the division was made
+seed 1: made 5.3 (.1, worth .5), 5.6 (.2) | missed 6.8 (.1), 6.6 (.05)
+seed 2: made 6.2 (.1), 6.2 (.2) | missed 7.3 (.05)
+About 1 point worse without it, no overlap within a seed. Only two circuits and mixed settings, so a hypothesis. It would explain most of the gap to place on three, and why .05 looks bad on three (missed on both seeds) while it has the lowest error on aba.
+
+PREDICTIONS against found
+- .05: test 5.1, 115 extra: found 5.10, 128. Right
+- .2: test 5.35, 35 extra: found 4.88, 33. Versions right, test wrong: I expected it to get worse
+- training error 0: right
+- probe a, 5 of 8: found 1 of 8. Wrong
+- probe b: division by step 90 right (step 80); test 6.4, found 5.3, too cautious. Wrong division on one and none beyond the first on aba: both right
+
+LIMITS: two seeds, one data seed, tuning data. .2 has the lowest mean, but it was picked out of three prices and is 1.2 standard errors from .1; not a reason to change the price.
+
+POSSIBLE NEXT STEP, not started: --worth .5 against 1 at 4096 on three for the seeds that share these borders, full length, plus one and aba at full length for wrong divisions. That would test the hypothesis above. A cleaner fix may be to judge the division on recent steps, since the mean now covers all steps since the last division, but that is a code change.
+
+COMPACT LINES (known_structure.py learn --method zones --gates 4096 --pick 16)
+5000 steps, train 0.0 in all: task seed price | test | loss | gates | extra of needed | nats paid | zones agree | s
+three 1 .1 worth .5 | 5.3 | 300 | 2717 | 85 of 2483 | 1482 | 0.91 | 2406
+three 1 .05 | 6.6 | 328 | 2772 | 163 of 2573 | 2832 | 0.52 | 2198
+three 1 .2 | 5.6 | 333 | 2681 | 44 of 2429 | 755 | 0.91 | 2270
+three 2 .05 | 7.3 | 332 | 2799 | 167 of 2600 | 2926 | 0.67 | 2200
+three 2 .2 | 6.2 | 383 | 2712 | 43 of 2514 | 759 | 1.00 | 2168
+aba 1 .05 | 4.4 | 223 | 2742 | 128 of 1255 | 2200 | 0.88 | 2214
+aba 1 .2 | 4.8 | 297 | 2728 | 37 of 1283 | 629 | 1.00 | 2168
+aba 2 .05 | 4.3 | 228 | 2701 | 126 of 1200 | 2169 | 1.00 | 2192
+aba 2 .2 | 4.5 | 268 | 2694 | 40 of 1231 | 664 | 1.00 | 2138
+border 1 .05 | 3.6 | 148 | 2811 | 49 of 1362 | 873 | 1.00 | 2152
+border 1 .2 | 4.0 | 173 | 2801 | 7 of 1388 | 141 | 1.00 | 2187
+border 2 .05 | 4.4 | 225 | 2709 | 132 of 1258 | 2280 | 0.88 | 2192
+border 2 .2 | 4.2 | 310 | 2702 | 29 of 1276 | 482 | 0.88 | 1960
+300 steps, price .1: task seed | train/test | extra | zones agree | s
+three 24 | 6.6/13.2 | 396 | 0.52 | 163
+three 53 | 7.1/14.0 | 382 | 0.56 | 162
+three 78 | 4.2/11.3 | 452 | 1.00 | 163
+three 138 | 6.1/12.8 | 372 | 0.56 | 166
+three 140 | 6.3/13.1 | 371 | 0.56 | 150
+three 152 | 5.8/13.4 | 392 | 0.52 | 164
+three 230 | 6.0/13.2 | 387 | 0.52 | 154
+three 248 | 6.5/13.9 | 388 | 0.56 | 159
+one 1 worth .5 | 3.1/6.5 | 85 of 0 | 0.00 | 158
+aba 1 worth .5 | 3.8/9.0 | 419 | 1.00 | 159
+sha256 of zones_4096_price.log: 7b50a5e27e9fc3a4456892454c16b794df58f5475413848c2926003de6f63b92
+
+Code e117122, no tracked file changed, so there is no diff. Nothing is running here now.
