@@ -1,0 +1,38 @@
+# relays_misses, report of the batch session
+
+Part 1, the two misses: the cause is the fit's lowest end, which is a wrong translation: upside down, but reading one place to the left. It is not the division, the trial's choice, or too few starts. Part 2 (units) is running and should take about 2 hours.
+
+HOW: I replayed both runs with extra measurements in the middle of the trial. Both replays equal your log lines exactly, apart from seconds. I also ran each once more with the true translation forced on the opposite main zone at that point (2 runs beyond the replays, to see what the truth would have led to).
+
+IN THE MIDDLE OF THE TRIAL, main zone of the other region, 38 units:
+                              mirrored 98 s2     aba 98 s1
+lowest end, loss+price        3108               3631
+  units exactly right         18%                11%
+  units turned + one left     27 of 38           24 of 38
+the truth itself              3281               3755
+swept from the truth          3194 (82% right)   3742 (89% right)
+random/as-is starts reaching the lowest end   5 of 8   5 of 8
+- Division: every labelled position is in the right main zone (mirrored 13/0 and 0/10, aba 10/0 and 0/7 for region 0/1). The rest are border positions: mirrored 2 and 0, aba 6 and 4.
+- Starts: in aba, 2 of 8 starts did reach the 89%-right end (3742) and it was rejected for its higher loss+price. In mirrored none did, but it would have been rejected too.
+- Trial: "largest zone first" won in both, as it should.
+
+IF THE TRUTH IS FORCED THERE:
+                              mirrored 98 s2     aba 98 s1
+end of trial, loss+price      1637 -&gt; 1557       2334 -&gt; 2199
+exactly upside down, end      16% -&gt; 100%        9% -&gt; 100%
+test error                    4.1 -&gt; 4.3%        8.6 -&gt; 7.5%
+final loss                    579 -&gt; 598         951 -&gt; 949
+final description, nats       663 -&gt; 605         1286 -&gt; 1272
+So the middle of the trial ranks the two ends the wrong way round: the truth is worse there and better after the 200 joint steps. By the end of the run the difference is small: with loss + 0.1 x description, mirrored is slightly better with the wrong translation (645 vs 659), aba about equal (1080 vs 1076).
+
+Mirrored's low error at 16%: the shifted translation serves nearly as well there. My guess, not tested: a one-place shift just makes the zone read its window one position over, so it is close to an equivalent translation, and "exactly upside down" counts it as wrong.
+
+Limits: one run per cell, so the test differences (0.2 and 1.1 points) are within what seeds do. Data 98 is now used for tuning. A possible fix would be to carry the 2-3 lowest different ends through the joint steps and choose afterwards. I have not tried it.
+
+PREDICTIONS (written first, pre.txt sha256 273bc4b0d409d647943ef24ef72c7fc85fe1591b8a5f40391d619f63609833e8): wrong end already in the middle, yes; truth higher there in both, yes; division fine, yes; forced truth stays &gt;=80%, yes; mirrored final objective within 5%, yes; aba's lower, yes but only by 0.4%; test 4.1 +- 0.7, yes; aba below 8.6, yes. I did not foresee the one-place shift.
+
+OUTPUT sha256: m.out 8a9107b01ddfac572dabb73c95ad47e47d80f05af5814b518973dd80b11f6477, m_force.out 611ed4a7cb22ce9c9d283e0433bbf6f2af5e8f7fe8647772c1fc06a21e79566f, a.out 865893af87997e30b319a946406fc0eaa1a7e14242d28895a11b939b10a22bb3, a_force.out 16c1514dc9ae19518932980cb9ca572f35c54d3a1d26c4e3a1b4649c44fdbf5f. The measuring script misses.py (2f4fea03c7db69b616478c061454f6b4e650c3bf45502bb75f3881149397dd1d) is a scratch probe; relays.py and relays_together.py are unchanged. I can send it whole if you want to keep it.
+
+PART 2, early sign: a probe in the middle of the trial (data 7, seed 1 of each kind) found no upside down with units. The best of 13 fits on mirrored and 15 on aba was 26% right. On mirrored, the end swept from the truth is no lower than the lowest other end (2993 vs 2995); on aba the truth itself is far higher (4586 vs 4073). I had predicted it would find it on mirrored, and wrote an updated prediction (under 30% in all four) before starting the full runs. Bits is not cheap: 608 relays x 1216 settings is about 740,000 evaluations per sweep, against about 2,900 for units, so I am leaving it out.
+
+No commits, pushes or posts.
