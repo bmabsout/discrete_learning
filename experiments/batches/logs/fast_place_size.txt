@@ -1,0 +1,53 @@
+# fast_place_size, report of the batch session
+
+fast_place_size: 8 of 8 finished, none FAILED. At commit 3d622c6. ONE seed, tuning data (50).
+
+RESULT at 6000 s, test (train)
+  gates    ordinary       half mirrored
+   2048    1.80 (0.23)    4.35 (1.53)
+   4096    1.55 (0.00)    3.00 (0.44)
+   8192    1.20 (0.00)    2.65 (0.01)
+  16384    1.45 (0.00)    2.35 (0.00)
+Size pays at equal time up to 8192 in both kinds. From 8192 to 16384, ordinary is 0.25 worse and mirrored 0.30 better. With one seed neither is settled: at 8192 gates two seeds differed by 0.20 and 0.45 in the previous batch. On mirrored, 16384 has the lowest test error at every mark from 120 s on; on ordinary the lead changes between marks.
+Time per try hardly depends on size: 824, 812, 808, 792 thousand tries (ordinary, 2048 to 16384). So a larger circuit costs little speed here. More of its tested changes are accepted.
+
+Test / train at each mark (s)
+  ordinary     30       60       120      240      480      900      1800     3600     5400
+   2048     7.6/7.0  5.0/4.6  3.6/2.7  2.5/1.7  1.9/1.3  2.2/0.8  1.9/0.5  1.8/0.3  1.7/0.2
+   4096     7.4/7.1  3.9/3.7  3.0/2.1  2.3/1.3  2.1/0.8  1.8/0.4  1.6/0.2  1.6/0.0  1.5/0.0
+   8192     7.3/6.4  4.2/3.5  2.9/2.0  2.3/1.1  1.7/0.5  1.4/0.2  1.3/0.0  1.3/0.0  1.3/0.0
+  16384     7.6/7.4  4.2/3.4  2.8/1.8  2.1/0.8  1.9/0.3  1.7/0.1  1.6/0.0  1.3/0.0  1.2/0.0
+  mirrored
+   2048   23.7/23.1 14.7/15.1  9.7/9.3  7.0/6.1  5.2/4.2  4.5/3.1  3.8/2.3  4.2/1.7  4.0/1.6
+   4096   20.3/20.2 11.8/11.8  8.7/7.1  6.2/4.8  5.0/3.4  3.7/2.2  3.4/1.3  3.3/0.7  3.2/0.5
+   8192   20.9/21.6 13.3/12.5  8.6/7.1  6.0/3.8  5.0/2.2  3.8/1.1  2.9/0.5  2.6/0.2  2.9/0.0
+  16384   25.2/24.5 13.5/12.3  8.2/6.4  5.1/3.5  3.6/1.9  3.0/0.9  2.6/0.2  2.2/0.0  2.1/0.0
+
+PREDICTIONS (written down before any of these runs, knowing the earlier 8192 results at 6000 s and 4096 at 1800 s)
+Test, predicted -&gt; found: 2048 2.0/4.0 -&gt; 1.80/4.35; 4096 1.6/3.1 -&gt; 1.55/3.00; 8192 1.35/2.6 -&gt; 1.20/2.65; 16384 1.3/2.5 -&gt; 1.45/2.35.
+1. Test error falls from 2048 to 4096 to 8192 in both kinds: MET.
+2. 16384 within 0.4 points of 8192 in both kinds: MET (0.25, 0.30). I had added "size stops paying"; that does not follow from it, mirrored may still gain.
+3. At 240 s 16384 is worse than 4096 in both kinds: MISSED, it was better in both (2.1 against 2.3, 5.1 against 6.2). Level or better by 1800 s: MET (1.6 against 1.6, 2.6 against 3.4).
+4. Final train error under 0.1 for 8192 and 16384 in both kinds, over 0.5 for 2048 mirrored: MET.
+5. A continued real run finishes, passes its assert, marks without a jump: MET.
+
+CONTINUING A REAL RUN
+The four mirrored runs were stopped on purpose (killed) at about 950 s, last saved at 716 to 720 s, and continued in the next task to 6000 s. About 230 s each were computed again; the reported time counts learning only once.
+Extra check, not on your list: 2048 gates mirrored to exactly 160000 tries, once without a stop and once from the state saved at 720 s. Same train 2.81, test 4.60, loss 2512, gates at work 1372, 101932 tested, 7395 accepted. I compared these printed numbers, not the circuits gate by gate. Runs that end by --seconds are not repeatable to the bit, because the number of tries depends on the machine.
+
+HOW IT WAS RUN
+- Memory at peak: 1.1, 1.4, 2.1, 3.4 GB for 2048, 4096, 8192, 16384. All four at once fit in 16 GB.
+- Four at a time, one thread each, on 4 CPUs. In a 70 s test this cost 16384 nothing and 4096 about 3% of its tries compared with two at a time.
+- I changed the order of the list, not the lines: the four sizes of one kind ran together, so sizes are compared under the same load.
+- 8192 seed 1 repeats the last batch, there two at a time: 1.25 / 2.75 then, 1.20 / 2.65 now.
+- check passes at 3d622c6. No commits, pushes, posts or detached processes; the repository is unchanged; nothing is running.
+
+LOG (verbatim)
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 2048 --seeds 1 || in order, 16000 examples, 2048 gates, batch 4096 | seed 1 | wrong: train  0.23% test  1.80% | loss 436 at sharpness 1.4 | 1517 gates at work | 824090 tries, 556837 tested, 11181 accepted | after seconds: train/test (accepted): 30: 7.0/7.6 (1334), 60: 4.6/5.0 (2009), 120: 2.7/3.6 (2940), 240: 1.7/2.5 (4009), 480: 1.3/1.9 (4977), 900: 0.8/2.2 (6101), 1800: 0.5/1.9 (7596), 3600: 0.3/1.8 (9717), 5400: 0.2/1.7 (10825) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 4096 --seeds 1 || in order, 16000 examples, 4096 gates, batch 4096 | seed 1 | wrong: train  0.00% test  1.55% | loss 198 at sharpness 1.4 | 2890 gates at work | 812303 tries, 641104 tested, 18022 accepted | after seconds: train/test (accepted): 30: 7.1/7.4 (1603), 60: 3.7/3.9 (2593), 120: 2.1/3.0 (3830), 240: 1.3/2.3 (5261), 480: 0.8/2.1 (6787), 900: 0.4/1.8 (8565), 1800: 0.2/1.6 (10820), 3600: 0.0/1.6 (14670), 5400: 0.0/1.5 (17206) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 8192 --seeds 1 || in order, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.00% test  1.20% | loss 82 at sharpness 1.4 | 5700 gates at work | 807632 tries, 704917 tested, 29259 accepted | after seconds: train/test (accepted): 30: 6.4/7.3 (1877), 60: 3.5/4.2 (2985), 120: 2.0/2.9 (4551), 240: 1.1/2.3 (6617), 480: 0.5/1.7 (8858), 900: 0.2/1.4 (11284), 1800: 0.0/1.3 (15334), 3600: 0.0/1.3 (21947), 5400: 0.0/1.3 (27269) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 16384 --seeds 1 || in order, 16000 examples, 16384 gates, batch 4096 | seed 1 | wrong: train  0.00% test  1.45% | loss 28 at sharpness 1.4 | 11233 gates at work | 792319 tries, 729465 tested, 47533 accepted | after seconds: train/test (accepted): 30: 7.4/7.6 (2238), 60: 3.4/4.2 (3738), 120: 1.8/2.8 (5765), 240: 0.8/2.1 (8268), 480: 0.3/1.9 (11614), 900: 0.1/1.7 (15215), 1800: 0.0/1.6 (20976), 3600: 0.0/1.3 (32397), 5400: 0.0/1.2 (43357) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 2048 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 2048 gates, batch 4096 | seed 1 | wrong: train  1.53% test  4.35% | loss 1638 at sharpness 1.4 | 1491 gates at work | 807050 tries, 464760 tested, 11894 accepted | after seconds: train/test (accepted): 30: 23.1/23.7 (1339), 60: 15.1/14.7 (2071), 120: 9.3/9.7 (3081), 240: 6.1/7.0 (4319), 480: 4.2/5.2 (5649), 900: 3.1/4.5 (6929), 1800: 2.3/3.8 (8593), 3600: 1.7/4.2 (10496), 5400: 1.6/4.0 (11424) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 4096 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 4096 gates, batch 4096 | seed 1 | wrong: train  0.44% test  3.00% | loss 923 at sharpness 1.4 | 2916 gates at work | 793561 tries, 578466 tested, 16311 accepted | after seconds: train/test (accepted): 30: 20.2/20.3 (1597), 60: 11.8/11.8 (2522), 120: 7.1/8.7 (3825), 240: 4.8/6.2 (5352), 480: 3.4/5.0 (6970), 900: 2.2/3.7 (8961), 1800: 1.3/3.4 (11359), 3600: 0.7/3.3 (14261), 5400: 0.5/3.2 (15694) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 8192 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.01% test  2.65% | loss 482 at sharpness 1.4 | 5749 gates at work | 797043 tries, 658829 tested, 24221 accepted | after seconds: train/test (accepted): 30: 21.6/20.9 (1904), 60: 12.5/13.3 (3046), 120: 7.1/8.6 (4695), 240: 3.8/6.0 (6781), 480: 2.2/5.0 (9344), 900: 1.1/3.8 (12146), 1800: 0.5/2.9 (15976), 3600: 0.2/2.6 (20623), 5400: 0.0/2.9 (23268) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 16384 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 16384 gates, batch 4096 | seed 1 | wrong: train  0.00% test  2.35% | loss 277 at sharpness 1.4 | 11376 gates at work | 777910 tries, 698844 tested, 35259 accepted | after seconds: train/test (accepted): 30: 24.5/25.2 (2153), 60: 12.3/13.5 (3618), 120: 6.4/8.2 (5845), 240: 3.5/5.1 (8818), 480: 1.9/3.6 (11801), 900: 0.9/3.0 (15812), 1800: 0.2/2.6 (21729), 3600: 0.0/2.2 (29132), 5400: 0.0/2.1 (33425) | 6000 s
