@@ -1,0 +1,28 @@
+# bits_back_design, report of the batch session
+
+bits_back design with predictions, written before any code or run. Repository at 6de275d; the new file stays in my scratchpad until its check passes.
+
+QUESTION. Is the honest price of a circuit, F = min_q E_q[loss] + KL(q || uniform) = -ln sum_c prior(c) exp(-loss(c)), far below loss + code? For every circuit F &lt;= loss + code when the code is that of one_rule (ln 16 a table, ln(wires) a wire that is read, gates at work only), because that code is -ln of the prior mass of all circuits that differ only where nothing is read.
+
+READ. Hinton and van Camp 1993: the cost of a noisy weight is KL(Q||P), because the random bits that chose it come back; the total is a Helmholtz free energy. They also report that charging the weights in full at once collapses the net, and raised the coefficient from .05 to 1. Dziugaite and Roy 2017: KL about 5000-8500 nats at 55000 examples, sampled nets worse than SGD (3.4 against 1.8%), and they name permutation symmetry as uncounted. BART 2010: Gibbs, one small tree at a time, mixes well with many trees and badly with one. Bidirectional annealing (Grosse, Ghahramani, Adams 2015; I read only the abstract): forward and backward annealing bracket the evidence, testable exactly on data drawn from the model.
+
+THREE ESTIMATES
+A. Two-part length, exact.
+B. Symmetries, exact, no sampling: gates of a layer (and votes of a class) can change places, wires can be swapped, hidden gates negated, all with the same loss. So loss + code - ln(number of such circuits) is still an upper bound on F. I expect about 6 of 16 nats a gate back.
+C. Annealed importance sampling from the uniform prior. -ln(weight) is an upper bound on F up to luck: P(ln w &gt; ln Z + t) &lt; exp(-t), at any speed. Backward from the end it is a lower bound ONLY if the start is an equilibrium sample. The gap measures how far from equilibrium we are. Thermodynamic integral from the same runs, several speeds.
+Moves: a wire, a table or both, drawn from the prior or a neighbouring input, accepted by the exact loss on all examples (Metropolis). Same fixed point as your Gibbs step, without the first-order error of summed gains.
+Sharpness: 16 log-spaced values with a uniform prior, sampled with the circuit from the exact conditional. Costs at most 2.8 nats. It contains nearly silent votes, so F is at most a little above E ln 10 BY CONSTRUCTION: "below E ln 10" is news only if by a lot.
+
+CHECK. (1) loss and kept values equal a plain evaluation after every kind of move; (2) tiny circuit with all circuits enumerated: evidence, mean loss at several temperatures, both directions; (3) size of the symmetry set against enumeration; (4) data drawn from the model at medium size, where the backward start is an exact sample.
+
+RUNS. Data 7, 50, 98, ordinary, depth 4; 256, 1024, 4096 gates; 2000, 8000, 16000 curves as far as time allows. Then shared against separate, small. At temperature 1 one chain from the descent's circuit and one from the annealed circuit: if their losses do not meet, I call neither equilibrium.
+
+PREDICTIONS (2000 curves, E ln 10 = 4605)
+1. A is above 4605 at every size. B is 5-7 nats per gate at work below A, still above 4605 for 1024 and 4096 gates.
+2. C is clearly below 4605: about 3000 for 256 gates, 2700 for 1024; 4096 not in equilibrium in the time I have.
+3. From the descent's circuit at temperature 1 the training loss rises a lot (1024 gates: to 1000-2000 nats), but it does not dissolve.
+4. One sample tests worse than the descent by 3 points or more; mean probabilities of 20 samples come within 1.5.
+5. F ranks shared below separate on ordinary curves; it ranks sizes as the test error does only up to 1024.
+6. Weakest point is mixing: forward and backward differ by hundreds of nats from 1024 gates on.
+
+I go on with the code now.
