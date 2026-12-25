@@ -1,0 +1,45 @@
+# fashion_baselines, report of the batch session
+
+Baselines done. On the same input bits, a small CNN gets 8.60% against our 9.25%, an MLP 9.46%, logistic regression 10.60%. So the circuits clearly beat logistic regression, are level with the MLP, and the CNN is ahead on average, but just short of my rule for calling it shown. Tuning images only; --final not used.
+
+RESULTS (tuning error %, 58000 training images, 2000 tuning images, seeds 3-6)
+On all bits the circuits get (4 thresholds per pixel + 2 for each of 8 offsets):
+model                        seeds 3 / 4 / 5 / 6         mean    sd
+CNN                          9.00 / 8.35 / 8.10 / 8.95    8.60   0.45
+circuits, single             9.40 / 9.10 / 9.50 / 9.00    9.25   0.24
+MLP                          9.80 / 8.70 / 9.70 / 9.65    9.46   0.51
+logistic regression          one fit                     10.60
+(four circuits' votes added: 8.75. No baseline was added up over seeds, so that is not an equal comparison.)
+
+Paired differences, circuits minus model, 95% interval over the tuning images (negative = circuits better):
+                       single circuits             votes added
+CNN                    +0.65 (-0.05 to +1.35)      +0.15 (-0.71 to +1.00)
+MLP                    -0.21 (-0.99 to +0.55)      -0.71 (-1.59 to +0.16)
+logistic regression    -1.35 (-2.21 to -0.49)      -1.85 (-2.85 to -0.85)
+
+THE COMPARISON BITS DO MUCH OF THE WORK. With only the 4 pixel thresholds:
+CNN 11.58 (11.85 11.40 11.10 11.95), MLP 12.71 (12.65 12.25 12.80 13.15), logistic regression 14.70.
+So the bits are worth 3.0, 3.2 and 4.1 points to these models. Even logistic regression on all bits (10.60) has a lower error than the CNN on thresholds only (11.58). I have no circuits with thresholds only at 58000 images, so do not set our 9.25 against 11.58 as if it were equal input. Equal input is the first table.
+
+PREDICTIONS (written before any run): poor on levels, right on order.
+- All bits: CNN 8.6 (7.8-9.4): right. MLP 10.3 (9.5-11.2): wrong, 9.46, just better than the range. Logistic regression 12.6 (11.5-13.8): wrong, 10.60.
+- Thresholds only: CNN 9.2 (8.4-10.0): wrong, 11.58. MLP 11.3 (10.3-12.3): wrong, 12.71. Logistic regression 14.8 (13.8-15.8): right.
+- Order CNN &lt; circuits &lt; MLP &lt; logistic regression: right in the means. Circuits minus CNN +0.65 (0 to 1.4): right. Circuits minus MLP -1.05 (-1.9 to -0.3): wrong, -0.21.
+I underestimated how much the comparison bits help ordinary models.
+
+HOW. baseline() of images.py at 284f8f9, the Dec 24 code, unchanged; its command line refuses --compare, so a small script outside the repo feeds it the bits. Same thresholds, images and offsets as the circuits. Input: 20 maps of 14x14, 3425 of the 3920 bits vary; every compared pair of pixels also lies in at least one circuit window, so neither side sees pairs the other lacks.
+CNN: two 3x3 convolutions (64, 128 channels), pooling, dropout, linear; 97 thousand weights, 20 epochs, about 6.5 minutes. MLP: one layer of 1024, 4.0 million weights, about 75 minutes. Logistic regression: 39 thousand weights, 100 s. A single circuit: about 32200 different gates, about 15 minutes. These models use real-valued weights; ours are two-input gates. Error at equal bits says nothing about cost.
+
+SEARCH (seed 1; tuning / training error, the latter on 10000 training images)
+all bits: CNN 16 wide 9.80/6.16, 32: 9.65/2.88, 64: 8.35/0.25, 64 with weight decay 1: 10.15/7.55. MLP 256: 9.75/0.51, 1024: 9.55/0.19, 1024 with alpha 1: NOT FINISHED. Logistic C .001 12.15, .003 11.30, .01 10.60, .03 10.70, .1 10.90.
+thresholds: CNN 16: 11.80, 32: 10.90, 64: 10.90, 64 decay 1: 12.25. MLP 256: 12.95, 1024: 11.95, 1024 alpha 1: 14.40. Logistic .001 18.00, .003 16.50, .01 15.30, .03 14.75, .1 14.70, .3 14.80 (added later, since .1 was the edge of the grid).
+CNN and MLP: chosen on seed 1, then rerun on seeds 3-6, which are the numbers above. Logistic regression has no seeds, so its 10.60 is the best of five on these same images, slightly flattering to it.
+
+LIMITS
+- The baselines were tuned lightly, and the circuits had many more rounds of choices on these tuning images, which favours the circuits. The best CNN was the widest I tried, and a wider or deeper one would probably do better; "small CNN" is meant literally.
+- 2000 tuning images: intervals are about +-0.7 to 0.9 and cover the images, not the seeds. 10000 test images would narrow them about 2.2 times and would probably settle the CNN question. That would need its own registration.
+- 14x14 thresholded images, not the original 28x28 grey values: no statement about Fashion results elsewhere.
+- Do not set these tuning numbers against 9.64: that is a test number, and test ran 4-5% higher for the circuits. The matching circuit number is 9.25.
+- Most MLP runs stopped at the limit of 60 epochs (scikit-learn's warning); training error was already 0 to 1.1%.
+
+CONDUCT. The first search hit my 2-hour limit with 23 of 24 runs done. A container restart then stopped the repeat of the last one (MLP, alpha 1, all bits); I started it again and then stopped it myself as too slow: on thresholds it took 12 times as long and was much worse. So the MLP's setting on all bits was chosen from two, not three. No other run was lost and none was left out. Nothing committed, pushed or posted.
