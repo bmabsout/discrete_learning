@@ -45,8 +45,11 @@ def softmax(Z, y, scale, prob):
 
 
 @njit(parallel=True, cache=True, fastmath=True)
-def effects(d, at, A, B, T, V, live, todo, votes, P, prob, y, scale, D, moved, queue, shift, q):
-    """q[g, c]: loss with output 0 minus loss with output 1, by flipping gate g in case c for real"""
+def effects(d, at, A, B, T, V, live, todo, votes, P, prob, y, scale, D, moved, queue, shift, q, row=None):
+    """
+    q[g, c]: loss with output 0 minus loss with output 1, by flipping gate g in case c for real.
+    row: q has rows only for the gates to do, gate g is in row[g]
+    """
     start, who = readers(d, A, B, T, live, len(V))
     J, C, m = len(prob), V.shape[1], 2 * votes
     gold = np.zeros((len(D), C), np.float32)
@@ -56,7 +59,7 @@ def effects(d, at, A, B, T, V, live, todo, votes, P, prob, y, scale, D, moved, q
             continue
         i, touched = get_thread_id(), np.zeros(J, np.bool_)
         follow(d, at, A, B, T, V, start, who, g, votes, D[i], moved[i], queue[i], shift[i], touched)
-        r, v = q[g - d], V[g]
+        r, v = q[g - d if row is None else row[g - d]], V[g]
         r[:] = 0
         some = np.zeros(C, np.uint8)
         for j in range(J):

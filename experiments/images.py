@@ -251,7 +251,10 @@ def check_pairs(rng):
 
 
 def check():
-    """Windows, regions, and with separate votes for each region: signals, counts, loss and effects of flips"""
+    """
+    Windows, regions, and with separate votes for each region: signals, counts, loss and effects of flips. Every
+    position holds only the votes of its own region; signals, votes and effects are the same as with all of them
+    """
     rng = np.random.default_rng(0)
     X = rng.integers(0, 2, (2, 14, 14, 3)).astype(np.uint8)
     W, at = windows(X, 6, 4)
@@ -286,15 +289,26 @@ def check():
         if step % 20:
             return
         top, all_, q = m.c.at[-1], np.tile(prob, (3, 1)), np.zeros((m.c.K, E), np.float32)
+        assert m.V.shape[1] == top - 2 * J * votes and m.S.shape[1] == J
         for p in range(P):
-            effects(d, m.c.at, m.A[p], m.B[p], m.T[p], m.V[p], live[p], live[p], votes, 1, all_, y + J * region[p], scale, np.zeros((8, top, E), np.uint8),
+            V, Z = np.zeros((top, E), np.uint8), np.zeros((3 * J, E), np.int16)  # with the votes of all regions
+            V[:d] = X[:, :, p]
+            forward(d, m.c.at, m.A[p], m.B[p], m.T[p], V, votes, Z)
+            assert (m.own(V, p, d) == m.V[p]).all() and (Z[region[p] * J:][:J] == m.S[p]).all()
+            effects(d, m.c.at, m.A[p], m.B[p], m.T[p], V, live[p], live[p], votes, 1, all_, y + J * region[p], scale, np.zeros((8, top, E), np.uint8),
                     np.zeros((8, top), np.uint8), np.zeros((8, top), np.int64), np.zeros((8, 3 * J, E), np.int16), q)
             for g in np.flatnonzero(live[p, d:]):
                 assert np.abs(loss(scale, (p, g, 0))[1] - loss(scale, (p, g, 1))[1] - q[g]).max() < 1e-3
                 tried += 1
+            some = np.flatnonzero(live[p, d:])[::2]  # as in learn: half of the gates, with rows only for these
+            todo, row, few = np.zeros(top, bool), np.zeros(m.c.K, int), np.zeros((len(some), E), np.float32)
+            todo[d + some], row[some], own = True, np.arange(len(some)), len(m.V[p])
+            effects(d, m.at, *m.gates(p), m.V[p], m.own(live[p], p, d), m.own(todo, p, d), votes, 1, prob, y, scale, np.zeros((8, own, E), np.uint8),
+                    np.zeros((8, own), np.uint8), np.zeros((8, own), np.int64), np.zeros((8, J, E), np.int16), few, m.own(row, p))
+            assert (few == q[some]).all()
     learn(m, X, y, rng, 100, 3, 20, price=.3, together=True, watch=watch)
     assert (predict(m, X) == m.run(X).argmax(0)).all()
-    print(f'windows are right; with votes per region 100 steps give right counts and losses, {tried} gates flipped for all cases right effects')
+    print(f'windows are right; with votes per region 100 steps give right counts and losses, {tried} gates flipped for all cases right effects, the same with the votes of all regions')
 
 
 def grid(v):

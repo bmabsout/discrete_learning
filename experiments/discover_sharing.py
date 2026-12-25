@@ -104,6 +104,7 @@ class Shared:
 
     With `region` (a number for each position) the last layer has one set of votes for every region, and a
     position uses only the set of its region. So added votes still tell where something was seen.
+    V and S hold for a position only the signals that it has: nothing for the votes of other regions (see `own`).
     """
 
     def __init__(self, d, J, width, depth, P, rng, extra=0, region=None):
@@ -120,19 +121,44 @@ class Shared:
         self.free = False  # True: only deviations cost, the gates of the pattern do not
         self.V, self.S, self.was = None, None, None
 
+    @property
+    def at(self):
+        """Start of each layer among the signals that one position has"""
+        at = self.c.at.copy()
+        if self.region.max():
+            at[-1] = at[-2] + self.J * self.c.votes
+        return at
+
+    def own(self, w, p, d=0):
+        """
+        Of w, a value for every gate, those for the gates that position p has: the last layer only with the votes of
+        its region. These gates are a circuit too, since nothing reads the last layer. d: w starts with so many inputs
+        """
+        if not self.region.max():
+            return w
+        last, n = d + self.c.at[-2] - self.c.d, self.J * self.c.votes
+        k = last + self.region[p] * n
+        return np.concatenate([w[:last], w[k:k + n]])
+
+    def gates(self, p):
+        """Wires and tables of the gates that position p has"""
+        return self.own(self.A[p], p), self.own(self.B[p], p), self.own(self.T[p], p)
+
     def run(self, X):
         """X (inputs, examples, positions). Returns the counts"""
-        c, E = self.c, X.shape[1]
+        c, at, E = self.c, self.at, X.shape[1]
         self.V = self.S = None  # frees the old signals before the new ones take as much memory
-        V, S = np.zeros((self.P, c.at[-1], E), np.uint8), np.zeros((self.P, c.J, E), np.int16)
+        V, S = np.zeros((self.P, at[-1], E), np.uint8), np.zeros((self.P, self.J, E), np.int16)
+        self.was = np.zeros((self.P, 3, at[-1] - c.d), self.A.dtype)
         for p in range(self.P):
             V[p, :c.d] = X[:, :, p]
-            forward(c.d, c.at, self.A[p], self.B[p], self.T[p], V[p], c.votes, S[p])
-        self.V, self.S, self.was = V, S, np.stack([w[:self.P] for w in (self.A, self.B, self.T)], 1)
+            self.was[p] = self.gates(p)
+            forward(c.d, at, *self.gates(p), V[p], c.votes, S[p])
+        self.V, self.S = V, S
         return self.count(S)
 
     def count(self, S):
-        """The votes S (positions, sets of classes, examples) added up over the positions"""
+        """The votes S (positions, classes, examples) added up over the positions. Or with all sets of classes"""
         J = self.J
         if len(S[0]) == J:
             return S.sum(0, dtype=np.int64)
@@ -145,9 +171,9 @@ class Shared:
             alive(c.d, c.at, self.A[p], self.B[p], self.T[p], c.at[-2] + r * n, c.at[-2] + (r + 1) * n, live[p])
 
     def rerun(self, live):
-        c = self.c
+        c, at = self.c, self.at
         for p in range(self.P):
-            refresh(c.d, c.at, self.A[p], self.B[p], self.T[p], self.was[p], self.V[p], c.votes, self.S[p])
+            refresh(c.d, at, *self.gates(p), self.was[p], self.V[p], c.votes, self.S[p])
         self.look(live)
         return self.count(self.S)
 
@@ -225,10 +251,10 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
         m.A[:], m.B[:], m.T[:] = m.A[m.P], m.B[m.P], m.T[m.P]
     first = state.load(m, rng) if state else 0
     c, P, E, n = m.c, m.P, X.shape[1], get_num_threads()
-    d, at, K, J = c.d, c.at, c.K, c.J
-    live, prob = np.zeros((P, at[-1]), bool), np.zeros((m.J, E), np.float32)
-    D, moved, queue, shift = np.zeros((n, at[-1], E), np.uint8), np.zeros((n, at[-1]), np.uint8), np.zeros((n, at[-1]), np.int64), np.zeros((n, J, E), np.int16)
-    q, slot = np.zeros((K, E), np.float32), np.zeros(K, int)
+    d, at, K = c.d, m.at, c.K
+    live, prob = np.zeros((P, c.at[-1]), bool), np.zeros((m.J, E), np.float32)
+    D, moved, queue, shift = np.zeros((n, at[-1], E), np.uint8), np.zeros((n, at[-1]), np.uint8), np.zeros((n, at[-1]), np.int64), np.zeros((n, m.J, E), np.int16)
+    slot = np.zeros(K, int)
     fit = E - int(held * E)  # examples that choose the versions
     part = np.zeros((m.J, fit), np.float32)
     m.run(X)
@@ -267,12 +293,11 @@ def learn(m, X, y, rng, steps, pick=4, wires=128, price=1., sharp0=.03, sharp=1.
         used = np.flatnonzero(live[:, d:].any(0))
         gates = rng.choice(used, min(pick, len(used)), replace=False)
         plans, (yes, no) = [], m.membership(live)
-        e_at, slot[gates], every = np.zeros((P, len(gates), E), np.float32), np.arange(len(gates)), np.tile(prob, (J // m.J, 1))
+        e_at, slot[gates] = np.zeros((P, len(gates), E), np.float32), np.arange(len(gates))
         for p in range(P):
-            todo = np.zeros(at[-1], bool)
+            todo = np.zeros(c.at[-1], bool)
             todo[d + gates] = live[p, d + gates]
-            effects(d, at, m.A[p], m.B[p], m.T[p], m.V[p], live[p], todo, c.votes, 1, every, y + m.J * m.region[p], scale, D, moved, queue, shift, q)
-            e_at[p] = q[gates]
+            effects(d, at, *m.gates(p), m.V[p], m.own(live[p], p, d), m.own(todo, p, d), c.votes, 1, prob, y, scale, D, moved, queue, shift, e_at[p], m.own(slot, p))
         half = np.arange(E) < fit if held else rng.random(E) < .5 if judge else None
         for g in gates:
             side, r = rng.integers(2), P + rng.integers(1 + m.extra)  # r: the pattern that may change
