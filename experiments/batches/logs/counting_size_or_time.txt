@@ -1,0 +1,43 @@
+# counting_size_or_time, report of the batch session
+
+RESULT, size or time (data 7, plain, seeds 1-3, commit ab4966c): by the fixed rules, SIZE and not time, and VOTES NEEDED: doubling the gates without the votes did not help. All 6 runs finished, none failed. These are gaps of 2-6 of 2000 used held examples: a hint for unused data, not a finding.
+
+MEANS (train 0.0% in every run; the first and last rows are from the previous report)
+name       circuit      stages               held % by seed  mean  seconds  processor s  comparators  wires  gates/place
+PLAIN      1024, 64 v   1000:3000 4000:1700  2.8 2.5 2.7     2.67  3256     3260         350          3007   4283
+LONG       1024, 64 v   1000:5100 4000:2890  2.6 2.7 2.8     2.70  5005     5001         340          2795   4205
+GATES      2048, 64 v   1000:3000 4000:1700  2.6 2.8 3.0     2.80  3334     3403 (a)     362          4000   4341
+BIG PLAIN  2048, 128 v  1000:3000 4000:1700  2.5 2.5 2.5     2.50  5566     5618 (a)     385          6971   4490
+(a) seed 3 was stopped and continued, so its processor time includes a little repeated work.
+
+SEED BY SEED (held points)
+LONG - BIG PLAIN:   +0.1 +0.2 +0.3   mean +0.20
+LONG - PLAIN:       -0.2 +0.2 +0.1   mean +0.03
+GATES - PLAIN:      -0.2 +0.3 +0.3   mean +0.13
+GATES - BIG PLAIN:  +0.1 +0.3 +0.5   mean +0.30
+
+FIXED RULES
+- SIZE: BIG PLAIN is lower than LONG on all 3 seeds and by 0.20 (at least 0.15 needed).
+  Time mismatch: LONG took 0.90 of BIG PLAIN's seconds and 0.89 of its processor time, just outside the 0.9-1.1 I had fixed, in BIG PLAIN's favour. The earlier near copy (1000:5300 4000:3000, 5721 and 5619 s, so 1.02 times) gave 2.5 and 2.8, mean 2.65, which points the same way, but it ties BIG PLAIN on seed 1.
+- VOTES NEEDED: GATES has mean 2.80 (at least 2.65 needed).
+
+PREDICTIONS
+right: LONG in range (2.70, expected 2.67) and higher than BIG PLAIN; LONG - PLAIN in range; GATES in range (2.35-2.85) and not lower than BIG PLAIN; train 0.0.
+wrong: GATES was not lower than PLAIN (expected 2.58, found 2.80); GATES seconds 1.02 times PLAIN, expected 1.2-1.7; LONG / BIG PLAIN seconds 0.899, just under my 0.9.
+
+WHAT IT DOES NOT SAY
+- "Votes needed" is not "votes are enough": plain 1024/128 has not been run. With the judge, 128 votes against 64 at width 1024 gave -0.3, 0.0, -0.4 (mean -0.23), and width 2048 against 1024 at 128 votes gave 0.0, -0.2, -0.1 (mean -0.10). So the votes may do most of it.
+- The extra time also comes with the votes: 2048/64 costs the same as 1024/64, 2048/128 costs 1.7 times. This sharpens my earlier correction, where I put the cost down to size in general. I did not measure why.
+- BIG PLAIN's three equal 2.5s are partly luck; its lead over PLAIN is 0.17, with one tie.
+
+Obvious next control if you want one: plain 1024:5:1 with 128 votes, 1000:3000 4000:1700, seeds 1-3. I have not started it.
+
+No code changed; no commits, pushes or posts.
+
+LOG LINES, cut as last time (same prefix: counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond; all with positions [36, 36], train 0.0%, gates with 4 wires, 0 prepared bits on 0 wires)
+--layers 1024:5:1 --votes 64 --stages 1000:5100 4000:2890 --seeds 1 || held 2.6% | 1664 gates | 4944 s | 340 comparators on 2787 wires, 4213 two-input gates per place
+--layers 1024:5:1 --votes 64 --stages 1000:5100 4000:2890 --seeds 2 || held 2.7% | 1664 gates | 4988 s | 338 comparators on 2753 wires, 4183 two-input gates per place
+--layers 1024:5:1 --votes 64 --stages 1000:5100 4000:2890 --seeds 3 || held 2.8% | 1664 gates | 5084 s | 341 comparators on 2844 wires, 4218 two-input gates per place
+--layers 2048:5:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 1 || held 2.6% | 2688 gates | 3493 s | 357 comparators on 4018 wires, 4319 two-input gates per place
+--layers 2048:5:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 2 || held 2.8% | 2688 gates | 3256 s | 366 comparators on 3983 wires, 4348 two-input gates per place
+--layers 2048:5:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 3 || held 3.0% | 2688 gates | 3252 s | 364 comparators on 3998 wires, 4356 two-input gates per place
