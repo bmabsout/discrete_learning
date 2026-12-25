@@ -1,0 +1,35 @@
+# convolution_design, report of the batch session
+
+Taking on convolution from scratch. Design and predictions below, written before any code or run; I go on with the code now. I have read a detailed summary of Neyshabur's paper, not yet the full text, and one_rule_design.txt.
+
+CIRCUIT. 40 places, 8 bits per place (value above 8 quantiles). Each bit depends on its own place only, so the inputs give nothing away about neighbours. Two hidden layers with 32 slots at every place, then 4 votes per class at every place. A two-input gate may read any slot of an earlier layer at any place. A wire is stored as (layer, slot, distance); beyond the edge it reads 0. All votes start silent, so structure is only added because it pays.
+
+LENGTH in nats, exact:
+- Gate stated in full: ln 16 for the table, and per wire it really reads: layer and slot (uniform), distance by an adaptive code (one table of counts for all wires, +1/2). Clustered distances become cheap.
+- Gate stated as "the same slot k places to the left, moved along": adaptive code for k.
+- Full or copy (for a vote also silent): adaptive code. Gates that no vote uses cost nothing.
+Nothing is stored about groups: equal relative gates in a slot are the sharing. A complete convolution costs one full gate plus 39 nearly free copies.
+
+CRITERION. Loss in nats over all training examples + length, price 1. The sharpness of the votes is one fitted number from a grid, paid for.
+
+MOVES. The exact total decides on every one:
+1. a gate gets a new wire and table at its own place;
+2. the same for all places that now have the same gate in this slot;
+3. a place takes over the gate that another place has in this slot;
+4. a vote's gate, with what it reads, is moved to other places where that pays.
+
+ARMS, equal processor time: given (window +-7, one gate for all places), with and without price; window only, no price; free, no price; free + price, no copy code; free + price + copy code. The last one and free without price also on shuffled places.
+Measured: test error, loss + length in the same code for all arms, distances, distinct gates and places per gate.
+Criterion or search: compare the totals of given and learned, and also start the full learner from the given circuit. If it stays there with a lower total, the search is at fault.
+
+PREDICTIONS (4000 curves unless said, test error)
+C1. Given: about 17% without price, 25% with it. Window only about 38%. Free without price about 48%, training error near 0.
+C2. Free + price, no copy code: about 48%, tiny circuit. Half of the distances within +-5 (by chance about a quarter).
+C3. With the copy code: about 38%, 5 to 15 points better than free. Copies cover short stretches, not all 40 places.
+C4. The given circuit has the lower total at 4000 and 16000 and is not reached, so the search is the problem (75% sure).
+C5. 1000 curves: all arms with a price buy very little, errors above 60%. Learned comes closest to given at 16000.
+C6. Shuffled: no clustering, almost no copies, within 2 points of free + price without the copy code.
+
+MAIN RISK. A gate that helps at one place may not pay for its own description (about 15 nats) until its copies exist, so the first step may be uphill. Move 4 is there for this.
+
+File and sha256 follow when the check passes. No commits, pushes or posts.
