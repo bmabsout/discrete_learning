@@ -1,59 +1,75 @@
 # counting_votes_steps, report of the batch session
 
-counting_votes_steps.txt at 840e612 is done, 4 of 4 runs.
+counting_votes_steps (mirrored 256 with twice the late steps; ordinary 128 and 256) is complete: 6 of 6 results, no failed runs.
 
-RESULT: With 23000 judged steps, 64 votes instead of 32 lower mirrored test error from 6.35 to 4.95 (both seeds better). Ordinary goes from 2.45 to 2.20, better in both seeds but within the noise. But at 64 votes the judged steps do not improve the mirrored test error: 4.95, against 4.85 for the plain stages. They only lower training error (3.25 -&gt; 2.45), so the train-test gap grows from 1.60 to 2.50.
+RESULT
+1. 256 votes was not cut short as far as test error goes: twice the late steps give 3.30 again (3.1 / 3.5, before 3.2 / 3.4). Only train error falls, 1.90 to 1.45.
+2. Ordinary curves stop improving at 128 votes: 2.50, 2.00, 1.80, 1.80.
+3. At equal votes the gap between mirrored and ordinary shrinks with every doubling: 4.25, 2.85, 2.05, 1.50. It is not closed.
 
-ERRORS, train / test in %
-                                  seed 1     seed 2     mean         gap    seconds (s1, s2)
-mirrored, 64 votes, 23000 judged  2.5/4.7    2.4/5.2    2.45/4.95    2.50   9815, 9824
-mirrored, 32 votes, 23000 judged  4.2/5.9    4.3/6.8    4.25/6.35    2.10   4711, 4736
-mirrored, 64 votes, plain stages* 3.1/5.1    3.4/4.6    3.25/4.85    1.60   other machine
-ordinary, 64 votes, 23000 judged  0.5/2.3    0.5/2.1    0.50/2.20    1.70   10121, 10108
-ordinary, 32 votes, 23000 judged  1.2/2.4    1.0/2.5    1.10/2.45    1.35   5169, 4982
-* counting_place_votes.txt, 512 gates in layer 1. There is no ordinary 64-vote row at the plain stages.
+FULL VOTE TABLE (512:8:1, place, 16,000 examples, data 7, wrong in %, seed 1 / seed 2; stages 1000:3000 4000:4000 unless stated)
+curves | votes | test | mean | train | mean | test minus train | seconds
+mirrored | 32 | 7.0 / 6.5 | 6.75 | 5.2 / 4.9 | 5.05 | 1.70 | 4300-5040
+mirrored | 64 | 5.1 / 4.6 | 4.85 | 3.1 / 3.4 | 3.25 | 1.60 | 6992 / 6207
+mirrored | 128 | 3.6 / 4.1 | 3.85 | 2.4 / 2.2 | 2.30 | 1.55 | 9825 / 8483
+mirrored | 256 | 3.2 / 3.4 | 3.30 | 1.9 / 1.9 | 1.90 | 1.40 | 14259 / 12528
+mirrored, 4000:8000 | 256 | 3.1 / 3.5 | 3.30 | 1.5 / 1.4 | 1.45 | 1.85 | 23561 / 23712
+ordinary | 32 | 2.5 / 2.5 | 2.50 | 1.7 / 1.6 | 1.65 | 0.85 | 4577 / 5037
+ordinary | 64 | 1.9 / 2.1 | 2.00 | 1.0 / 1.0 | 1.00 | 1.00 | 6458 / 6339
+ordinary | 128 | 1.9 / 1.7 | 1.80 | 0.7 / 0.7 | 0.70 | 1.10 | 8531 / 8537
+ordinary | 256 | 1.8 / 1.8 | 1.80 | 0.5 / 0.6 | 0.55 | 1.25 | 12580 / 12342
+Times are rough; 2 to 4 runs shared the machine.
 
-TRAIN-TEST GAP: 32 -&gt; 64 votes: mirrored 2.10 -&gt; 2.50, ordinary 1.35 -&gt; 1.70. Training error falls more than test error in both kinds (mirrored -1.80 against -1.40, ordinary -0.60 against -0.25).
+GAP AT EQUAL VOTES (mirrored minus ordinary)
+votes | test | train
+32 | 4.25 | 3.40
+64 | 2.85 | 2.25
+128 | 2.05 | 1.60
+256 | 1.50 | 1.35
 
-PREDICTIONS (written 03:57:44 UTC, before the start)
-- Mirrored 2.2/4.5: got 2.45/4.95. Ordinary 0.3/2.1: got 0.50/2.20. Too optimistic on all four numbers.
-- Gap mirrored 2.3, ordinary 1.8: got 2.50 and 1.70.
-- Mirrored test at least 1.0 below 6.35 (88 %): yes, 1.40.
-- Mirrored test below the plain stages' 4.85 (70 %): NO. By at least 0.3 (50 %): NO.
-- Ordinary test at least 0.2 below 2.45 (62 %): yes, just (0.25).
-- Ordinary gains less than mirrored in points (90 %): yes.
-- Mirrored still at least twice as bad as ordinary (60 %): yes, 2.25 times.
-- Training lower in all 4 pairs (95 %): yes. Gap larger in both kinds (65 %): yes.
-- Place wires at the end, mirrored about 190, ordinary about 45: got 214, 207 and 55, 48.
-- 95-130 min per run: NO, 164-169 min.
+GATES AT WORK, new runs (seed 1 / seed 2)
+run | layer 1 | of these with place | layer 2 with place | comparators
+mirrored 256, long | 457 / 465 of 512 | 183 / 207 | 284 / 342 of 2560 | 413 / 406
+ordinary 128 | 404 / 393 | 21 / 22 | 103 / 108 of 1280 | 364 / 367
+ordinary 256 | 476 / 480 | 33 / 24 | 189 / 159 of 2560 | 382 / 381
 
-WHAT IT SAYS: The gains from votes and from judged steps do not add up on mirrored curves. At 32 votes the judged steps gave 0.40 on test (6.75 -&gt; 6.35), itself within the noise; at 64 they give -0.10, so no visible effect. Votes are what helped. The remaining mirrored error at 64 votes looks more like generalisation than like too little search, since training error still falls without test following. That reading is my inference, not something these runs test directly.
+Place wires over time
+mirrored 256 long s1: 0 214 341 358 353 345 353 338 318 324 338 364 377 390 401 406 434 447 459 479
+mirrored 256 long s2: 1 246 370 407 366 362 361 362 372 389 396 400 405 434 454 472 484 499 522 539
+ordinary 128 s1: 0 7 33 46 50 51 43 59 60 58 70 76 86 91 101 107 132 138 128 134
+ordinary 128 s2: 0 11 35 52 46 35 47 54 57 57 71 76 67 80 99 110 118 130 122 136
+ordinary 256 s1: 0 1 18 39 58 79 82 92 115 113 130 133 141 162 180 195 208 223 229 225
+ordinary 256 s2: 0 5 26 57 75 75 94 92 89 94 101 119 121 153 181 204 212 208 203 195
 
-CIRCUITS            layer 1 at work   of these place   layer 2 place   comparators   two-input gates per place
-mirrored 64, s1/s2  417 / 417         201 / 190        8 / 9 of 640    308 / 314     3952 / 3960
-mirrored 32, s1/s2  308 / 309         149 / 136        2 / 2 of 320    284 / 283     3721 / 3687
-ordinary 64, s1/s2  446 / 444         46 / 42          6 / 3 of 640    316 / 314     4013 / 3964
-ordinary 32, s1/s2  326 / 334         36 / 34          3 / 0 of 320    297 / 305     3884 / 3938
-Mirrored 64 votes at the plain stages: layer 1 292 / 285 at work, place 147 / 130, layer 2 place 82 / 76, 4111 / 4113 two-input gates. So judged steps keep more layer 1 gates at work and almost no place gates in layer 2.
+AGAINST THE PREDICTIONS (written 08:54:35 UTC, before the runs; sha256 d5bc1c9e184d221fb27917c46d8c18284dc822588436857e506cff2477020038)
+- mirrored 256 long: test predicted 2.9 (2.5-3.3), got 3.30, right at the edge. I expected a gain and there was none. Train 1.4, got 1.45.
+- ordinary 128: test 1.75 (1.4-2.1), got 1.80; train 0.6, got 0.70
+- ordinary 256: test 1.6 (1.3-2.0), got 1.80; train 0.4, got 0.55
+Rules:
+- "256 was cut short" needed at least 0.3 below 3.30 and both seeds lower: not met. The mean did not move, one seed went down 0.1, the other up 0.1.
+- "The gap keeps closing" needed below 2.3 at 128 and below 1.9 at 256: both met (2.05, 1.50).
 
-PLACE WIRES OVER TIME
-mirrored s1: 0 197 185 180 178 173 170 170 173 176 180 181 184 187 189 196 205 211 215 214
-mirrored s2: 0 193 174 177 178 176 174 173 166 170 171 178 186 186 186 193 199 200 207 207
-ordinary s1: 0 19 15 14 16 15 14 17 16 17 20 26 30 33 40 49 51 54 56 55
-ordinary s2: 0 17 11 9 12 10 10 13 13 13 17 20 25 29 32 41 45 45 46 48
+HOW I READ IT (interpretation, not tested)
+With 256 votes, train error can still be lowered but test error no longer follows. That points to the examples as the next limit, not votes or steps. More examples would test it.
 
-CAVEATS: 2 seeds, one data seed, the same 2000 test curves throughout. Standard error of one test number is about 0.35 at 2.4 % and 0.45-0.55 at 4.5-6 %, so 4.95 against 4.85 is a tie. The plain-stage rows come from another machine. Seconds are with 4 runs side by side.
+WHAT SPEAKS AGAINST IT
+- Two seeds per setting. Seeds at the same setting differ by up to 0.5, so a real gain of 0.2-0.3 from longer training could be missed, and ordinary 128 against 256 is only "no difference seen".
+- --stages also stretches the course of the sharpness, which follows the part of all steps done. The long run is a slower schedule, not the old run continued.
+- Longer training was tried only at 256 votes on mirrored curves.
+- The shrinking gap at 256 is partly because ordinary curves have stopped improving.
+- Everything is tuning data 7, and 14 settings with 16,000 examples have now been compared on the same test curves. The low figures are therefore slightly optimistic; a final claim needs fresh data.
 
-INTERRUPTION: one, planned: the first part reached its time limit at steps 17472-17803 and the second continued from KEEP_STATE. counting.py was unchanged throughout (sha256 ea487fa03c345ce243169f900f14be0ee545abb5fb9d81401ac7d389690ccf2c).
+HOW IT WAS RUN
+- Your message gave the settings without a list file, so I wrote counting_votes_steps.txt locally (sha256 1d898317e559e23709b0a6901282911a24fc457df212242a7588f98df8b9e88c).
+- Code from 877b3aa with KEEP_STATE, as before. Four tasks of at most 2 hours; three were stopped by the limit and continued from saved states.
+- Nothing committed, pushed or posted.
 
-RESULT LINES: the 4 lines are in /tmp/claude-0/s/099997212284/scratchpad/j.log on this machine, sha256 bcc46fd60dd7e2b9379342193ec40d029aa650a43337af5fcbf3071237e6eb56. In full, each line = COMMAND || REST, where COMMAND is the list's line, in the order of the log:
+LOG
+counting_votes_steps.log, 6 lines, sha256 939ba53acf098159bd885dcd96e9a9b163181b030a974dc05bd015947c9e76a6:
 
-[--mirror 20:40 --seeds 1] || mirrored 20:40 | positions [33, 33] | seed 1 | wrong: train   2.5% test   4.7% | 1152 shared gates with 4 wires | 9815 s | 308 comparators on 1556 wires, 3952 two-input gates per place | 0 prepared bits on 0 wires | places: layer 1: 201 of 417 gates at work, 212 wires, thresholds 0.. 0 0 1 6 1 3 4 5 4 4 4 8 7 7 10 22 20 12 34 24 31 1 1 0 2 0 1 0 0 0 0 0 0 0; layer 2: 8 of 640 gates at work, 8 wires, thresholds 0.. 0 0 0 0 0 0 0 1 1 1 1 1 0 0 0 0 1 0 1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 | place wires over time 0 197 185 180 178 173 170 170 173 176 180 181 184 187 189 196 205 211 215 214
-
-[--mirror 20:40 --seeds 2] || mirrored 20:40 | positions [33, 33] | seed 2 | wrong: train   2.4% test   5.2% | 1152 shared gates with 4 wires | 9824 s | 314 comparators on 1567 wires, 3960 two-input gates per place | 0 prepared bits on 0 wires | places: layer 1: 190 of 417 gates at work, 199 wires, thresholds 0.. 0 0 0 1 0 2 3 5 4 8 5 7 3 12 13 12 12 23 14 32 35 4 2 2 0 0 0 0 0 0 0 0 0 0; layer 2: 9 of 640 gates at work, 9 wires, thresholds 0.. 0 0 0 0 1 0 0 0 0 0 1 1 0 0 0 0 3 0 0 0 1 1 0 0 1 0 0 0 0 0 0 0 0 0 | place wires over time 0 193 174 177 178 176 174 173 166 170 171 178 186 186 186 193 199 200 207 207
-
-[--seeds 2] || positions [33, 33] | seed 2 | wrong: train   0.5% test   2.1% | 1152 shared gates with 4 wires | 10108 s | 314 comparators on 1859 wires, 3964 two-input gates per place | 0 prepared bits on 0 wires | places: layer 1: 42 of 444 gates at work, 45 wires, thresholds 0.. 0 0 0 1 1 3 2 1 3 4 3 1 0 0 0 2 3 3 1 1 0 4 2 4 1 5 0 0 0 0 0 0 0 0; layer 2: 3 of 640 gates at work, 3 wires, thresholds 0.. 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 | place wires over time 0 17 11 9 12 10 10 13 13 13 17 20 25 29 32 41 45 45 46 48
-
-[--seeds 1] || positions [33, 33] | seed 1 | wrong: train   0.5% test   2.3% | 1152 shared gates with 4 wires | 10121 s | 316 comparators on 1875 wires, 4013 two-input gates per place | 0 prepared bits on 0 wires | places: layer 1: 46 of 446 gates at work, 50 wires, thresholds 0.. 0 0 0 0 4 0 2 2 5 3 2 1 1 1 0 1 1 1 2 1 3 5 2 4 4 3 2 0 0 0 0 0 0 0; layer 2: 6 of 640 gates at work, 6 wires, thresholds 0.. 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 1 1 1 0 0 1 0 0 0 0 0 0 0 0 0 | place wires over time 0 19 15 14 16 15 14 17 16 17 20 26 30 33 40 49 51 54 56 55
-
-Nothing was committed, pushed or posted. The working tree is clean at 840e612 and nothing is running.
+counting.py learn --data 7 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair,place --votes 256 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   0.6% test   1.8% | 3072 shared gates with 4 wires | 12342 s | 381 comparators on 7836 wires, 4502 two-input gates per place | 0 prepared bits on 0 wires | places: layer 1: 24 of 480 gates at work, 24 wires, thresholds 0.. 0 0 0 1 1 1 0 0 0 2 2 2 2 0 0 0 2 1 2 1 1 1 2 0 0 0 3 0 0 0 0 0 0 0; layer 2: 159 of 2560 gates at work, 168 wires, thresholds 0.. 0 0 3 6 5 8 8 11 8 12 11 7 7 7 7 5 5 3 4 5 10 9 6 7 6 5 3 0 0 0 0 0 0 0 | place wires over time 0 5 26 57 75 75 94 92 89 94 101 119 121 153 181 204 212 208 203 195
+counting.py learn --data 7 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair,place --votes 256 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   0.5% test   1.8% | 3072 shared gates with 4 wires | 12580 s | 382 comparators on 7702 wires, 4516 two-input gates per place | 0 prepared bits on 0 wires | places: layer 1: 33 of 476 gates at work, 36 wires, thresholds 0.. 0 0 0 2 2 2 1 2 6 2 2 2 1 2 0 1 1 1 1 1 2 1 1 2 0 1 0 0 0 0 0 0 0 0; layer 2: 189 of 2560 gates at work, 197 wires, thresholds 0.. 0 0 0 7 12 11 11 11 12 15 10 8 6 12 3 8 5 11 5 3 7 6 10 5 4 9 6 0 0 0 0 0 0 0 | place wires over time 0 1 18 39 58 79 82 92 115 113 130 133 141 162 180 195 208 223 229 225
+counting.py learn --data 7 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair,place --votes 128 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   0.7% test   1.9% | 1792 shared gates with 4 wires | 8531 s | 364 comparators on 4221 wires, 4360 two-input gates per place | 0 prepared bits on 0 wires | places: layer 1: 21 of 404 gates at work, 21 wires, thresholds 0.. 0 0 1 0 1 1 0 1 0 0 4 0 1 0 0 0 1 2 0 1 1 0 1 1 2 1 2 0 0 0 0 0 0 0; layer 2: 103 of 1280 gates at work, 105 wires, thresholds 0.. 0 0 0 2 4 4 13 7 10 3 2 4 0 4 2 5 1 5 4 4 7 1 4 4 3 8 3 1 0 0 0 0 0 0 | place wires over time 0 7 33 46 50 51 43 59 60 58 70 76 86 91 101 107 132 138 128 134
+counting.py learn --data 7 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair,place --votes 128 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   0.7% test   1.7% | 1792 shared gates with 4 wires | 8537 s | 367 comparators on 4210 wires, 4380 two-input gates per place | 0 prepared bits on 0 wires | places: layer 1: 22 of 393 gates at work, 22 wires, thresholds 0.. 0 0 2 0 1 0 0 1 1 1 3 2 1 0 0 1 0 0 0 0 0 2 1 1 2 1 2 0 0 0 0 0 0 0; layer 2: 108 of 1280 gates at work, 111 wires, thresholds 0.. 0 0 0 3 6 2 6 8 7 10 5 6 3 5 1 6 6 2 5 2 6 6 3 5 4 3 1 0 0 0 0 0 0 0 | place wires over time 0 11 35 52 46 35 47 54 57 57 71 76 67 80 99 110 118 130 122 136
+counting.py learn --data 7 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:8000 --layers 512:8:1 --forms one,pair,place --votes 256 --mirror 20:40 --seeds 1 || mirrored 20:40 | positions [33, 33] | seed 1 | wrong: train   1.5% test   3.1% | 3072 shared gates with 4 wires | 23561 s | 413 comparators on 6680 wires, 4653 two-input gates per place | 0 prepared bits on 0 wires | places: layer 1: 183 of 457 gates at work, 191 wires, thresholds 0.. 0 0 0 2 0 1 1 2 1 2 4 1 7 10 12 19 23 19 39 17 22 2 3 1 2 1 0 0 0 0 0 0 0 0; layer 2: 284 of 2560 gates at work, 291 wires, thresholds 0.. 0 0 1 2 4 8 5 9 8 9 5 15 8 19 21 25 44 18 25 20 20 4 2 5 4 3 7 0 0 0 0 0 0 0 | place wires over time 0 214 341 358 353 345 353 338 318 324 338 364 377 390 401 406 434 447 459 479
+counting.py learn --data 7 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:8000 --layers 512:8:1 --forms one,pair,place --votes 256 --mirror 20:40 --seeds 2 || mirrored 20:40 | positions [33, 33] | seed 2 | wrong: train   1.4% test   3.5% | 3072 shared gates with 4 wires | 23712 s | 406 comparators on 6585 wires, 4602 two-input gates per place | 0 prepared bits on 0 wires | places: layer 1: 207 of 465 gates at work, 214 wires, thresholds 0.. 0 0 0 0 0 0 0 2 4 2 1 2 7 12 8 16 30 44 26 24 24 3 4 2 2 1 0 0 0 0 0 0 0 0; layer 2: 342 of 2560 gates at work, 348 wires, thresholds 0.. 0 0 2 0 6 5 12 11 11 11 10 14 19 24 30 30 45 21 16 15 31 8 2 6 6 9 3 1 0 0 0 0 0 0 | place wires over time 1 246 370 407 366 362 361 362 372 389 396 400 405 434 454 472 484 499 522 539
