@@ -1,0 +1,13 @@
+# Registered test fast_place_124_127: the fast learner with 16384 gates on unused data 124-127, one learning seed each, and 8192 gates half mirrored as a reported comparison. Two at a time, one thread each, in this order. KEEP_STATE
+fast_place.py learn --data 124 --examples 16000 --gates 16384 --batch 4096 --seconds 6000 --half-mirrored --seeds 1
+fast_place.py learn --data 124 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --half-mirrored --seeds 1
+fast_place.py learn --data 125 --examples 16000 --gates 16384 --batch 4096 --seconds 6000 --half-mirrored --seeds 1
+fast_place.py learn --data 125 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --half-mirrored --seeds 1
+fast_place.py learn --data 126 --examples 16000 --gates 16384 --batch 4096 --seconds 6000 --half-mirrored --seeds 1
+fast_place.py learn --data 126 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --half-mirrored --seeds 1
+fast_place.py learn --data 127 --examples 16000 --gates 16384 --batch 4096 --seconds 6000 --half-mirrored --seeds 1
+fast_place.py learn --data 127 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --half-mirrored --seeds 1
+fast_place.py learn --data 124 --examples 16000 --gates 16384 --batch 4096 --seconds 6000 --seeds 1
+fast_place.py learn --data 125 --examples 16000 --gates 16384 --batch 4096 --seconds 6000 --seeds 1
+fast_place.py learn --data 126 --examples 16000 --gates 16384 --batch 4096 --seconds 6000 --seeds 1
+fast_place.py learn --data 127 --examples 16000 --gates 16384 --batch 4096 --seconds 6000 --seeds 1
