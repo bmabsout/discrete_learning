@@ -1,0 +1,65 @@
+# size_free_704_99_100, report of the batch session
+
+size_free_704_99_100: HELD by the registered rule, but I advise AGAINST adopting the new decision. In the runs outside the rule, at 1408 gates, it chose one circuit in 3 of 6 half-mirrored runs, with about 32% error where the old decision has about 6%. So it does depend on size, and my proposal is wrong as it stands.
+
+All 48 runs finished, none failed. Code: weigh_evidence.py ae590a2b..., discover_sharing.py bac34eed...
+
+REGISTERED PART, 704 gates, test error %, old -&gt; new (decision; 33 = separate circuits)
+Half-mirrored
+99 seed 1:  7.4 -&gt;  7.4 (3 -&gt; 3)   explained .63
+99 seed 2: 12.3 -&gt; 12.3 (4 -&gt; 4)   .48
+99 seed 3: 10.2 -&gt; 10.2 (4 -&gt; 4)   .31
+100 seed 1: 8.6 -&gt;  8.6 (3 -&gt; 3)   .60
+100 seed 2: 22.1 -&gt; 19.1 (33 -&gt; 3) .34   different gates 14969 -&gt; 1301
+100 seed 3: 10.1 -&gt; 10.1 (4 -&gt; 4)  .30
+Mean 11.78 -&gt; 11.28: lower, condition met.
+Scrambled
+99 seed 1: 44.2 -&gt; 44.2 (33 -&gt; 33) .05
+99 seed 2: 41.6 -&gt; 41.6 (33 -&gt; 33) .06
+99 seed 3: 52.8 -&gt; 42.8 (3 -&gt; 33)  .21   different gates 1291 -&gt; 12849
+100 seed 1: 42.2 -&gt; 42.2 (33 -&gt; 33) .08
+100 seed 2: 41.5 -&gt; 41.5 (33 -&gt; 33) .07
+100 seed 3: 43.5 -&gt; 43.5 (33 -&gt; 33) .14
+Mean 44.30 -&gt; 42.63: not higher, condition met.
+
+OUTSIDE THE RULE
+Ordinary, 704: one circuit in all 12 runs, so old = new. 99: 5.1, 6.8, 4.7. 100: 8.5, 5.8, 5.8. Mean 6.12.
+Half-mirrored, 1408, with worths [one, 2, 3, 4 groups, separate]
+99 seed 1: 8.0 -&gt; 32.4 (3 -&gt; one) [30 51 80 88 86]  explained .60
+99 seed 2: 5.9 -&gt; 31.8 (3 -&gt; one) [32 48 77 88 84]  .57
+99 seed 3: 5.8 -&gt; 32.0 (3 -&gt; one) [24 42 77 85 83]  .64
+100 seed 1: 5.5 -&gt; 5.5 (3 -&gt; 3)   [19 56 80 87 92]  .64
+100 seed 2: 5.9 -&gt; 5.9 (3 -&gt; 3)   [18 39 79 85 93]  .65
+100 seed 3: 6.3 -&gt; 6.3 (3 -&gt; 3)   [31 45 80 87 91]  .49
+Mean 6.23 -&gt; 18.98.
+
+WHY IT FAILS
+Step 2 says "if groups are worth more than separate circuits, positions gain from more evidence, so one circuit". On 99, four groups were worth slightly more than separate circuits (88 against 86), and that alone switched it to one circuit, although one circuit was worth only 30. When groups are real, they beat separate circuits by having more evidence, so the inference is wrong. In my table it was only never triggered on half-mirrored curves.
+
+PREDICTIONS (written 01:48 UTC, before the runs)
+1. Half-mirrored lower: right. Groups in all 6 for the new: right. Old separate in 3 of 6: WRONG, 1. Means about 20 and 15: WRONG, 11.8 and 11.3. Mostly 3 groups: WRONG, 3 and 4 equally often.
+2. Scrambled: right (new separate in 6, old in 5; means 42.6 and 44.3).
+3. Both conditions met, 75% sure: right.
+4. Ordinary: new one circuit in 6: right. Old one in 4 or 5: WRONG, 6. No difference, where I expected 0 to 0.5 worse.
+5. 1408: mostly the same decision, new better by 0 to 1: WRONG, 12.8 points worse on average.
+
+WHAT ELSE SPEAKS AGAINST THE HELD RESULT
+- 10 of the 12 registered pairs are identical, so each condition rests on one differing pair.
+- The .25 line has less room than on 7 and 71: scrambled up to .21, half-mirrored down to .30.
+- Where the new decision helps on half-mirrored (100 seed 2), the error is still 19.1.
+
+A REPAIR, not run, and an idea after the fact: make step 2 the old one, one circuit only if ONE CIRCUIT is worth at least as much as separate circuits, and keep steps 1 and 3. From the logged worths this gives 3 groups in all six 1408 runs, and leaves all 12 registered decisions and the 6 ordinary ones of 99 and 100 unchanged. On 71 ordinary seed 1 it would take 4 groups at both sizes instead of one circuit; the error there is unknown. It would need fresh data, since 99 and 100 have now shaped it, and it should have 704, 1408 and 2048 inside the registered rule. I should have asked for 1408 inside the rule this time.
+
+ABOUT THE RUNS
+The container restarted once, at about 04:28 UTC. The 38 finished results were in the log, unfinished runs started again, and the same list was resumed. I left out --save, which does not affect learning. My table script stopped once on a negative worth (99 ordinary seed 3, separate = -7); I fixed the script only.
+
+batches/size_free_704_99_100.txt: 48 lines, sha256 427cea6813e285816e856d0cbcc8f895dc6616cc49ed185b2629ce9a24b084a5. This prints it byte for byte:
+```python
+c="--examples 4000 --steps 5000 --pick 8 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --window 8 --stride 1 --sharp0 1.4 --sharp 1.4"
+for kind,g in (("--half-mirrored ",704),("--shuffled ",704),("",704),("--half-mirrored ",1408)):
+    for s in (1,2,3):
+        for d in (99,100):
+            for new in ("","--explain 0.25 --enough 0.75 "):
+                print(f"weigh_evidence.py learn --groups --verbose --begin 0.3 {new}--data {d} {kind}--gates {g} {c} --seeds {s}")
+```
+Nothing was committed, pushed or posted.
