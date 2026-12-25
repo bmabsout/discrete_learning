@@ -1,0 +1,175 @@
+# relays_carry, report of the batch session
+
+--carry 3 rescues one of the two misses (aba 98 s1) and does no harm on data 7. Mirrored 98 s2 is not rescued: none of its 8 starts found the right translation, so there was nothing right to carry. All 7 runs finished, none added.
+
+                 exactly upside down   one place shifted (left/right)   test error       trial kept   seconds
+                 old -&gt; new            new                              old -&gt; new                    old -&gt; new
+mirrored 98 s2   16 -&gt; 16%             81/0%                            4.1 -&gt; 4.1       end 1        1577 -&gt; 1676
+aba 98 s1         9 -&gt; 92%             4/0%                             8.6 -&gt; 7.7       end 2        1708 -&gt; 1567
+mirrored 7 s1    95 -&gt; 95%             2/2%                             5.5 -&gt; 5.5       end 1        1812 -&gt; 1617
+mirrored 7 s2    93 -&gt; 93%             5/2%                             5.0 -&gt; 5.0       end 1        1691 -&gt; 1551
+aba 7 s1         82 -&gt; 82%             15/0%                            9.3 -&gt; 9.3       end 1        1802 -&gt; 1872
+aba 7 s2         98 -&gt; 98%             0/2%                             8.3 -&gt; 8.3       end 1        1775 -&gt; 1815
+scrambled 7 s1   -                     -                                50.1 -&gt; 51.2     end 3        1692 -&gt; 1791
+Where end 1 was kept, the result line equals the old run's, apart from seconds and the counts of settings tried/kept.
+
+- The shifted count confirms part 1: mirrored 98 s2 is 16% exact + 81% one place left = 97%.
+- Choosing after the joint steps worked wherever there was a clear choice. In 4 runs one carried end was mostly exact (&gt;=90%) and another clearly less so, and the more exact one won all 4: 1743 vs 1802, 1910 vs 2060, 2346 vs 2416 (and 2487), 2267 vs 2334.
+- TIME: settings evaluated go up 1.4 to 2.2 times on mirrored/aba (e.g. 27,390 -&gt; 55,018), unchanged on scrambled (one zone to fit). Seconds hardly changed, but don't read that as free: this batch had fewer runs side by side at the end, and timings here vary by 10% anyway.
+- LIMITS: this is one rescue on tuning data. Only the first zone fitted is carried; in aba 7 s1 that was not the main opposite zone. Ends count as different if more than a quarter of the units differ. I fixed that before running and did not tune it. In 4 of 7 runs this left 2 ends, not 3.
+- UNTRIED idea for the other miss: add starts where all units have the same setting (8 starts, one per symmetry, none singled out). In the replay, sweeping from the truth ended at 82% right, so such an end would then be there to carry.
+
+CHECKS, all with 1 thread: check passes with and without --carry 3. Default output equals the old file's in two small runs, apart from seconds. Carrying the same end three times gives three identical results, so the state is restored fully. No planted errors tried. The diff applies cleanly to 01a0bef and gives the file hash below.
+
+PREDICTIONS (pre.txt sha256 26ee3f1c6c0c52e25830c6acc3b5b989fc0779514d22a7e4f589262c30f64d94, written before any run of the option): mirrored miss not rescued, mostly shifted: right. aba miss rescued, test 7.0 to 8.6: right. Data 7 all four stay &gt;=80%, means unchanged (5.25, 8.80): right. Scrambled 51.4 +- 2: right. Time +25 to +50%: WRONG in seconds (total -1%).
+
+No commits, pushes or posts.
+
+HASHES: relays_together.py after the diff 2640cfb36015165dd0038de3fd6c950921423e00446974cfe18cfd5fb2d3bf1d; carry.diff f38068a8b9f89f077b1af1a8ded949135963c58d1f81c6f5e5382f7f3fe158e7 (6515 bytes, ends in one newline, blank context lines hold one space); carry.log 94a60c3f7f654be6cd5102402c729f13754fd0be012125783465941ea74dd817.
+
+THE TWO CHANGED LINES of carry.log (I can send the other five whole if you want the log saved):
+relays_together.py learn --carry 3 --branch 400 --language generic --curves aba --data 98 --seed 1 || aba, glasses: generic, price 0.1 | seed 1 | wrong: train 0.9% test 7.7% | loss 939 | description 1024 nats, 116 of them for 56 settings of relays | gates 1375, split 52, different gates 1427 | zones 3 AAAAAAAABBBBCCCCCCCCCCCAAAAAABABA, agree 0.77 | settings tried 39405, kept 2145, at the divisions 5 of 21, 1 of 6 | glasses A: 86% as is 3% turned, B: 19% as is 35% turned, C: 3% as is 80% turned | trial: as usual 2848, largest zone first 2267 (56 settings fitted at half time, then 3302) | main zones differ: of 424 relays at work in both 92% exactly upside down, 92% up to one threshold | by filter levels1 75%, slope2 100%, slope4 100%, slope6 100%, compare3 100%, compare4 80%, compare5 75% | 1567 s / fitted together, every different end: 3631 (8 sweeps) 3644 (4 sweeps) 3742 (6 sweeps); 3372 (9 sweeps) 3395 (7 sweeps) 3381 (5 sweeps) 3381 (7 sweeps) 3383 (6 sweeps) 3381 (6 sweeps) 3409 (5 sweeps) 3407 (5 sweeps); 3343 (6 sweeps) 3348 (10 sweeps) 3310 (6 sweeps) 3356 (8 sweeps) 3317 (9 sweeps) 3324 (6 sweeps) 3302 (6 sweeps) 3315 (5 sweeps) / carried ends, upside down of the first zone fitted against the largest: 3631, then 2334 with 10% exactly, 79% left, 0% right; 3742, then 2267 with 91% exactly, 4% left, 0% right; kept: end 2; at the end of the run, main zones: 92% exactly, 4% left, 0% right
+relays_together.py learn --carry 3 --branch 400 --language generic --curves scrambled --seed 1 || scrambled, glasses: generic, price 0.1 | seed 1 | wrong: train 16.7% test 51.2% | loss 3277 | description 2591 nats, 69 of them for 33 settings of relays | gates 1446, split 149, different gates 1595 | zones 2 ABABABBBBBAAABABABBBBBABBBBBABBBB | settings tried 13942, kept 619, at the divisions 0 of 7 | glasses A: 14% as is 13% turned, B: 100% as is 0% turned | trial: as usual 4807, largest zone first 4524 (33 settings fitted at half time, then 5115) | 1791 s / fitted together, every different end: 5120 (5 sweeps) 5108 (5 sweeps) 5149 (9 sweeps) 5115 (7 sweeps) 5134 (8 sweeps) 5138 (7 sweeps) 5115 (6 sweeps) 5101 (6 sweeps) / carried ends, upside down of the first zone fitted against the largest: 5101, then 4601 with 5% exactly, 11% left, 8% right; 5108, then 4538 with 15% exactly, 9% left, 2% right; 5115, then 4524 with 12% exactly, 12% left, 11% right; kept: end 3
+
+THE CARRIED ENDS of the other five:
+mirrored 98 s2: 3108, then 1637 with 17% exactly, 81% left, 0% right; 3331, then 1801 with 19% exactly, 46% left, 5% right; kept: end 1
+mirrored 7 s1: 3487, then 1910 with 96% exactly, 2% left, 2% right; 3638, then 2060 with 55% exactly, 0% left, 45% right; kept: end 1
+mirrored 7 s2: 2984, then 1743 with 92% exactly, 6% left, 2% right; 3004, then 1802 with 22% exactly, 74% left, 0% right; kept: end 1
+aba 7 s1: 3899, then 2065 with 21% exactly, 57% left, 4% right; 3902, then 2093 with 16% exactly, 58% left, 2% right; 3956, then 2131 with 24% exactly, 48% left, 2% right; kept: end 1
+aba 7 s2: 4070, then 2346 with 98% exactly, 0% left, 2% right; 4071, then 2416 with 26% exactly, 74% left, 0% right; 4253, then 2487 with 73% exactly, 17% left, 3% right; kept: end 1
+
+THE DIFF:
+--- a/experiments/relays_together.py
++++ b/experiments/relays_together.py
+@@ -4,13 +4,19 @@
+ after 3 sweeps), and from several starts: as it is, and random settings of all units. The lowest loss plus price is kept.
+ Everything else, also what a run prints, is relays.py.
+ 
++--carry N: the middle of the trial can rank a wrong translation lowest, one that loses once all learn together. So up to N ends
++of the first zone that is fitted, each different from the others in more than a quarter of the units at work, all go through the
++rest of the trial with the same random numbers. The lowest loss plus price there is kept. If that is the lowest end's, the run is
++the same as without the option. N = 1, the default: relays_together.py as it was.
++
+   python relays_together.py check                 the check of relays.py, with this way to fit (bits keep the old one)
+-  python relays_together.py learn --curves mirrored --language generic --branch 400 --seed 1 [--starts 8]
++  python relays_together.py learn --curves mirrored --language generic --branch 400 --seed 1 [--starts 8] [--carry 3]
+ """
+ import sys
+ 
+ import numpy as np
+ 
++import known_structure as ks
+ import relays
+ 
+ SWEEPS, notes = 12, []
+@@ -43,13 +49,88 @@
+         value, n = sweep(t, live, z, groups, most)
+         ends.append((value, n, m.codes()[z].copy()))
+     best = min(ends, key=lambda e: e[0])
++    t.ends = ends, groups
+     m.put(z, np.arange(m.d), best[2])
+     t.objective(live)
+     notes.append({e[0]: e[1] for e in ends})
+ 
+ 
++def shifted(m, a, b, live):
++    """Of the relays at work in both zones: share upside down exactly, and upside down but one place to the left or to the right"""
++    up, code = ks.rule('upside')[0], m.codes()
++    both = np.logical_and(*(live[m.zone == z][:, :m.d].any(0) for z in (a, b)))
++    s, t, n = up[code[a] // 2], code[b] // 2, code[a] % 2 != code[b] % 2
++    same = (relays.KIND[s] == relays.KIND[t]) &amp; (relays.LEVEL[s] == relays.LEVEL[t]) &amp; n
++    return [(same &amp; (relays.UNIT[t] - relays.UNIT[s] == k))[both].mean() for k in (0, -1, 1)]
++
++
++def carried(ends, groups, m, most):
++    """The lowest ends that differ from each other in more than a quarter of the units at work"""
++    out = []
++    for value, _, code in sorted(ends, key=lambda e: e[0]):
++        if len(out) &lt; most and all(np.mean([(code[m.group[g]] != c[m.group[g]]).any() for g in groups]) &gt; .25 for _, c in out):
++            out.append((value, code))
++    return out
++
++
++def branch(m, t, W, y, rng, steps, options, most, say):
++    """relays.branch, but several ends of the first fit are carried to the end of the trial"""
++    start, usual = m.state(), {**options, 'told': None}
++    live = np.zeros((relays.P, m.c.at[-1]), bool)
++    ks.learn_zones(m, W, y, rng, steps, 8, **usual)
++    one, plain = t.objective(live), m.state()
++    m.back(start)
++    size = np.bincount(m.zone)
++    base = size.argmax()
++    m.mute, m.teacher, t.ends = m.zone != base, None, None
++    ks.learn_zones(m, W, y, rng, steps // 2, 8, **{**options, 'told': m.zone.copy()})
++
++    def join(z):
++        for w in m.Z:
++            w[z] = w[base]
++        m.mute = m.mute &amp; (m.zone != z)
++        m.sync()
++        m.run(W)
++    order = [z for z in np.argsort(-size) if z != base and size[z]]
++    join(order[0])
++    t.fit(live, order[0])
++    ends = carried(*t.ends, m, most) if t.ends else [(t.objective(live), m.codes()[order[0]].copy())]
++    kept, mute, clock, seeds = m.state(), m.mute, (t.now, t.last), (rng.bit_generator.state, t.rng.bit_generator.state)
++    done = []
++    for i, (value, code) in enumerate(ends):
++        if i:
++            m.back(kept)
++            m.mute, m.teacher, (t.now, t.last) = mute, None, clock
++            rng.bit_generator.state, t.rng.bit_generator.state = seeds
++            m.put(order[0], np.arange(m.d), code)
++            m.run(W)
++            t.objective(live)
++        for z in order[1:]:
++            join(z)
++            t.fit(live, z)
++        m.mute, m.teacher, t.R = None, t, m.R
++        middle, fitted = t.objective(live), m.deviations(live)
++        ks.learn_zones(m, W, y, rng, steps - steps // 2, 8, **usual)
++        two = t.objective(live)
++        done.append((two, i, m.state(), fitted, middle, rng.bit_generator.state, t.rng.bit_generator.state, t.now, t.last))
++        exact, left, right = shifted(m, base, order[0], live)
++        say.append(f'{value:.0f}, then {two:.0f} with {100 * exact:.0f}% exactly, {100 * left:.0f}% left, {100 * right:.0f}% right')
++    best = min(done, key=lambda e: e[:2])
++    m.back(plain if one &lt;= best[0] else best[2])
++    if one &lt;= best[0]:
++        best = done[0]  # its random numbers, as without the option
++    _, i, _, fitted, middle, rng.bit_generator.state, t.rng.bit_generator.state, t.now, t.last = best
++    m.teacher, t.R = t, m.R
++    say.append('kept: ' + ('as usual' if one &lt;= best[0] else f'end {i + 1}'))
++    return f'trial: as usual {one:.0f}, largest zone first {best[0]:.0f} ({fitted} settings fitted at half time, then {middle:.0f})'
++
++
+ if __name__ == '__main__':
+-    starts = 8
++    starts, carry, say = 8, 1, []
++    if '--carry' in sys.argv:
++        i = sys.argv.index('--carry')
++        carry = int(sys.argv[i + 1])
++        del sys.argv[i:i + 2]
+     if '--starts' in sys.argv:
+         i = sys.argv.index('--starts')
+         starts = int(sys.argv[i + 1])
+@@ -62,6 +143,14 @@
+         fit(t, live, z, *((2, 1) if limits else (starts,)))
+         assert abs(t.objective(live) - min(float(x) for x in notes[-1])) &lt; 1e-6 * t.objective(live)
+     relays.Teacher.fit = new
++    if carry &gt; 1:
++        relays.branch = lambda *x: branch(*x, carry, say)
++        turned = relays.turned
++
++        def also(m, a, b, live):
++            say.append('at the end of the run, main zones: {:.0f}% exactly, {:.0f}% left, {:.0f}% right'.format(*(100 * x for x in shifted(m, a, b, live))))
++            return turned(m, a, b, live)
++        relays.turned = also
+     sys.argv[0] = 'relays.py'
+     source = open(relays.__file__).read()
+     p = source[source.index("    p = argparse.ArgumentParser()"):]
+@@ -69,3 +158,5 @@
+     exec(textwrap.dedent(p), {**vars(relays), 'argparse': argparse})
+     if notes and 'check' not in sys.argv:
+         print('fitted together, every different end: ' + '; '.join(' '.join(f'{v:.0f} ({n} sweeps)' for v, n in e.items()) for e in notes))
++    if say and 'check' not in sys.argv:
++        print('carried ends, upside down of the first zone fitted against the largest: ' + '; '.join(say))
