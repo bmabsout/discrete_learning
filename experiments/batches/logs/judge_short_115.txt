@@ -1,0 +1,40 @@
+# judge_short_115, report of the batch session
+
+judge_short_115 at abf7cf8: IT HELD. All 8 runs finished, none failed or left out, "left: 0".
+
+REGISTERED RULE
+- Mean held, judge minus plain: 2.925 - 2.650 = +0.275 points, at most 0.4: yes
+- Mean seconds, judge / plain: 2116 / 4136 = 51%, at most 60%: yes
+
+Data 115, 1024:5:1, 1000:3000 4000:1700, train 0.0 in all 8, held %
+seed         |   1  |   2  |   3  |   4  | mean  | seconds              | mean s | processor s | comparators | wires | gates per place
+plain        |  2.8 |  2.5 |  2.5 |  2.8 | 2.650 | 4124 4166 4128 4127  | 4136   | 3071        | 348.3       | 2998  | 4268
+short judge  |  2.9 |  2.9 |  3.0 |  2.9 | 2.925 | 2107 2129 2085 2144  | 2116   | 1072        | 348.5       | 3196  | 4256
+judge-plain  | +0.1 | +0.4 | +0.5 | +0.1 | +0.275
+
+WHAT IT DOES AND DOES NOT SHOW
+- The accuracy margin was met by the mean, which is what the rule asks. The 95% interval is -0.05 to +0.60 (paired t, 3 df), so a true loss above 0.4 is not excluded.
+- The judge does seem to cost some accuracy. It was worse in 4 of 4 seeds here and in 4 of 5 on data 7. Putting both together (NOT registered, my own look afterwards): +0.24 over 9 pairs, 95% interval about +0.07 to +0.42, worse in 8 of 9. I would now describe it as "about a quarter point worse, about three times cheaper", not as "no difference shown".
+- The time ratio of 51% is pessimistic. 8 runs shared 4 cores, and the plain runs had whole cores after the judges ended. In processor time the ratio is 35%, close to the 33% on data 7.
+- Plain gave 2.65 on this unused data, against 2.70 on data 7 (5 seeds), so choosing the schedule on data 7 did not flatter it noticeably.
+
+THE RESTART: as reported, the container was restarted after 20 minutes, before any result. All 8 continued together from states at 1201 to 1204 s. The printed seconds include the time before it and miss the few seconds since the last save. Even 60 s more or less on either mean would leave the ratio between 0.50 and 0.53. You had not asked for a fresh start, so this is the registered run.
+
+PREDICTIONS
+1. Judge minus plain +0.2 (-0.1 to +0.5), at most 0.4 (85%): right, +0.275.
+2. Time ratio 0.45 (0.35 to 0.55), at most 0.60 (95%): right, 0.51. Processor time about 0.32: 0.35.
+3. Holds (80%): right.
+4. Plain 3.0 (1.8 to 4.5): 2.65, right. Train 0.0 in all 8: right.
+5. Plain better in 3 of 4 seeds: it was 4 of 4.
+
+COMPLETE LOG (8 lines, in order of finishing)
+counting.py learn --data 115 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --judge 16000 --tries 8 --seeds 3 || positions [36, 36] | seed 3 | wrong: train   0.0% held   3.0% | 1664 shared gates with 4 wires | 2085 s | 351 comparators on 3188 wires, 4280 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 115 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --judge 16000 --tries 8 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   0.0% held   2.9% | 1664 shared gates with 4 wires | 2107 s | 344 comparators on 3170 wires, 4244 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 115 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --judge 16000 --tries 8 --seeds 2 || positions [36, 36] | seed 2 | wrong: train   0.0% held   2.9% | 1664 shared gates with 4 wires | 2129 s | 354 comparators on 3198 wires, 4277 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 115 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --judge 16000 --tries 8 --seeds 4 || positions [36, 36] | seed 4 | wrong: train   0.0% held   2.9% | 1664 shared gates with 4 wires | 2144 s | 345 comparators on 3227 wires, 4223 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 115 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   0.0% held   2.8% | 1664 shared gates with 4 wires | 4124 s | 350 comparators on 2927 wires, 4264 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 115 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 4 || positions [36, 36] | seed 4 | wrong: train   0.0% held   2.8% | 1664 shared gates with 4 wires | 4127 s | 354 comparators on 3005 wires, 4308 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 115 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 3 || positions [36, 36] | seed 3 | wrong: train   0.0% held   2.5% | 1664 shared gates with 4 wires | 4128 s | 343 comparators on 3050 wires, 4245 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 115 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 2 || positions [36, 36] | seed 2 | wrong: train   0.0% held   2.5% | 1664 shared gates with 4 wires | 4166 s | 346 comparators on 3008 wires, 4253 two-input gates per place | 0 prepared bits on 0 wires
+
+The checkout is unchanged (git status empty, detached at abf7cf8). Nothing committed, pushed or posted.
