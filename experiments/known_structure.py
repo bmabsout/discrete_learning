@@ -139,7 +139,18 @@ def divide(G, members):
     return members[v > cut], value[-1] * (1 - best), v
 
 
-def learn_zones(m, X, y, rng, steps, pick, wires=128, price=.3, inputs=.5, told=None, splits=None, tries=2, sure=3., sharp0=.03, sharp=1., worth=1., log=None):
+def evidence(x, step, worth, recent=0):
+    """Mean gain of separate versions, that of the common one, how many standard errors the gain is above `worth`, and from
+    how many gates. x: (gain, common, step) of every gate looked at. With `recent` only the last so many steps count"""
+    gain, common, at = np.array(x).T
+    if recent:
+        gain, common = gain[at >= step - recent], common[at >= step - recent]
+    if not len(gain):
+        return 0., 0., -np.inf, gain
+    return gain.mean(), common.mean(), (gain.mean() - worth) / (gain.std() / len(gain) ** .5 + 1e-9), gain
+
+
+def learn_zones(m, X, y, rng, steps, pick, wires=128, price=.3, inputs=.5, told=None, splits=None, tries=2, sure=3., sharp0=.03, sharp=1., worth=1., recent=0, log=None):
     """
     Moves for a gate: the best way to divide the zones into groups with a version each, for the same candidate wires.
     A new zone comes from the gradients: for a shared gate, which other wire and table would help is a vector at every
@@ -150,7 +161,8 @@ def learn_zones(m, X, y, rng, steps, pick, wires=128, price=.3, inputs=.5, told=
     When to divide a zone: by evidence. The division is proposed by earlier steps. In the present step the best versions
     for its two sides, and the best common one, are chosen on one half of the examples and compared on the other half.
     A zone is divided once the gain of separate versions, over gates and at least 30 steps, is `sure` standard errors above
-    `worth` nats. With `splits` (shares of the steps) it happens at fixed times instead.
+    `worth` nats. With `recent` only the gains of the last so many steps count, not all since the last division, so that
+    early steps, with other proposals and other circuits, are forgotten. With `splits` (shares of the steps) it happens at fixed times instead.
     """
     c, E, n = m.c, X.shape[1], get_num_threads()
     d, at, K, J = c.d, c.at, c.K, c.J
@@ -175,11 +187,10 @@ def learn_zones(m, X, y, rng, steps, pick, wires=128, price=.3, inputs=.5, told=
         if when is None and m.R < m.most:
             if step - since >= 30 and (step - since) % 10 == 0:
                 for z, x in gains.items():
-                    x, base = np.array(x).T
+                    mean, base, t, x = evidence(x, step, worth, recent)
                     if z in sides and len(x) >= 40:
-                        t = (x.mean() - worth) / (x.std() / len(x) ** .5 + 1e-9)
                         if log is not None and ((step - since) % 50 == 0 or step - since == 30):
-                            log.append((step, t, m.zone * 2 + np.isin(np.arange(P), sides[z]), f'zone {z}: gain {x.mean():.2f} on {base.mean():.2f}, pays {100 * (x > price * m.word.mean()).mean():.0f}%, {len(x)}'))
+                            log.append((step, t, m.zone * 2 + np.isin(np.arange(P), sides[z]), f'zone {z}: gain {mean:.2f} on {base:.2f}, pays {100 * (x > price * m.word.mean()).mean():.0f}%, {len(x)}'))
                         if t > sure and (due is None or t > due[1]):
                             due = z, t
             if step - since >= 20:  # proposals from all steps so far, renewed now and then
@@ -242,7 +253,7 @@ def learn_zones(m, X, y, rng, steps, pick, wires=128, price=.3, inputs=.5, told=
                             (a1, b1), (a2, b2) = (((x[a].sum(0) @ ds.TABLES).ravel(), (x[~a].sum(0) @ ds.TABLES).ravel()) for x in (one, two))
                             both = (a2 + b2)[(a1 + b1).argmax()]
                             gain, common = gain + a2[a1.argmax()] + b2[b1.argmax()] - both, common + both - (a2 + b2)[now]
-                        gains.setdefault(z, []).append((gain, common))
+                        gains.setdefault(z, []).append((gain, common, step))
             groups, best = {}, (-np.inf, None)
             for part in partitions(zones):
                 value = -price * m.word[g] * (len(part) - 1)
@@ -375,7 +386,7 @@ def run(a):
     rng, start, log = np.random.default_rng(a.seed), time.perf_counter(), []
     if a.method in ('zones', 'told'):
         m = Zones(len(W), 10, a.gates // 4, 4, rng, a.zones if a.method == 'zones' else len(rules))
-        live = learn_zones(m, W, y, rng, a.steps, a.pick, price=a.price, told=region if a.method == 'told' else None, splits=a.splits, tries=a.tries, sure=a.sure, worth=a.worth, sharp0=a.sharp0, sharp=a.sharp, log=log)
+        live = learn_zones(m, W, y, rng, a.steps, a.pick, price=a.price, told=region if a.method == 'told' else None, splits=a.splits, tries=a.tries, sure=a.sure, worth=a.worth, recent=a.recent, sharp0=a.sharp0, sharp=a.sharp, log=log)
     else:
         m = ds.Shared(len(W), 10, a.gates // 4, 4, P, rng, 2 if a.method == 'types' else 0)
         m.free, m.types = True, a.method == 'types'
@@ -454,7 +465,23 @@ def check():
     live = learn_zones(m := Zones(608, 10, 64, 4, rng, 3), X, y, rng, 60, 4, splits=(.1, .3))
     S = m.count(m.S)
     assert (S == m.run(X)).all() and all((m.A[p] == m.Z[0][m.zone[p]]).all() for p in range(P)) and m.R == 3
-    print('rules undo themselves, a rewired circuit votes the same and is measured as the truth, zones stay consistent')
+    # evidence: by default all steps count, with `recent` early ones are forgotten, and a window over everything changes nothing
+    old = [(g, 1., s) for s in range(100) for g in (-1., 0., 1.)] + [(g, 2., s) for s in range(100, 150) for g in (1., 2., 3.)]
+    mean, base, t, x = evidence(old, 150, 1.)
+    g = np.array(old)[:, 0]
+    assert len(x) == 450 and mean == g.mean() and t == (g.mean() - 1) / (g.std() / 450 ** .5 + 1e-9) and t < 0
+    mean, base, t, x = evidence(old, 150, 1., 50)
+    assert len(x) == 150 and mean == base == 2 and t > 3 and evidence(old, 300, 1., 50)[2] == -np.inf
+    assert evidence(old, 150, 1., 150)[:3] == evidence(old, 150, 1.)[:3]
+    region, rules = regions('aba', 1)  # in learning: long enough a window is the default, a short one is not
+    X = apply(np.repeat(rng.integers(0, 2, (608, 300, 1)), P, 2).astype(np.uint8), region, rules)
+    y, out = X[0, :, 0] + 2 * X[1, :, 0], []
+    for recent in (0, 1000, 20):
+        log = []
+        learn_zones(m := Zones(608, 10, 64, 4, np.random.default_rng(1), 3), X, y, np.random.default_rng(1), 120, 4, sharp0=1.4, sharp=1.4, recent=recent, log=log)
+        out.append(([(s, t, tuple(z), what) for s, t, z, what in log], [w.tobytes() for w in m.Z]))
+    assert out[0] == out[1] and out[0][0] and out[2][0] != out[0][0]
+    print('rules undo themselves, a rewired circuit votes the same and is measured as the truth, zones stay consistent, recent evidence forgets early steps and is off by default')
 
 
 if __name__ == '__main__':
@@ -474,6 +501,7 @@ if __name__ == '__main__':
     p.add_argument('--splits', type=float, nargs='*', help='a new zone after these shares of the steps, not by evidence')
     p.add_argument('--sure', type=float, default=3., help='standard errors of evidence for a new zone')
     p.add_argument('--worth', type=float, default=1., help='nats per gate that a new zone must gain')
+    p.add_argument('--recent', type=int, default=0, help='judge a new zone by the last so many steps, 0: by all since the last')
     p.add_argument('--tries', type=int, default=2, help='positions that try another zone, per step')
     p.add_argument('--seed', type=int, default=1, help='of the circuit and of the borders')
     a = p.parse_args()

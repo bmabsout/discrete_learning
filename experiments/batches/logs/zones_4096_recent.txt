@@ -1,0 +1,179 @@
+# zones_4096_recent, report of the batch session
+
+RESULT: judging a division on the last 100 steps does not help. On every circuit where both rules ran it made exactly the old rule's divisions and gave the same circuit. The old rule at --worth .5 makes the missing division on all 9 circuits, and test error falls by 1.2 points on the 5 pairs run to 5000 steps. I would not use --recent as the fix. All 43 runs done, none failed. Nothing committed, pushed or posted.
+
+1) SECOND DIVISION ON three (4096 slots, price .1, tuning data 7; step at which it was made)
+seed | old, worth 1 | recent 100, worth 1 | old, worth .5
+1    | missed | missed | 80
+24   | missed | missed | 90
+53   | missed | missed | 110
+78   | 130    | 130    | 70
+138  | missed | missed | 80
+140  | missed | missed | 110
+152  | missed | missed | 60
+230  | missed | missed | 70 (one position off, agreement .91)
+248  | missed | missed | 110
+Total: 1 of 9, 1 of 9, 9 of 9 (8 exactly right, 1 off by one position). The first division was right at step 30 in every run.
+Sources: 500-step runs, except seed 1 old and seed 1 worth .5, which are the 5000-step runs you already have.
+Why recent fails: forgetting early steps raises the evidence a little (best logged value for the right division, in standard errors above 1 nat: seed 24 .98 -&gt; 1.36, seed 53 .18 -&gt; .82), but 3 are needed. The gain itself is about 1 nat, so the threshold of 1 is the obstacle, not the early steps. The window data had already suggested this.
+
+2) TEST ERROR ON three, 5000 steps, % (one value has a standard error of about .5)
+seed | old | worth .5 | difference | loss
+1    | 6.8 | 5.3 | -1.5 | 373 -&gt; 300
+24   | 6.7 | 5.7 | -1.0 | 382 -&gt; 322
+53   | 6.4 | 5.5 |  -.9 | 374 -&gt; 334
+138  | 6.6 | 5.3 | -1.3 | 339 -&gt; 294
+140  | 6.8 | 5.5 | -1.3 | 369 -&gt; 310
+Mean -1.2, 5 of 5 below 0. Without seed 1, which was known before: -1.1, 4 of 4. Train error is 0 everywhere.
+
+3) DIVISIONS THAT SHOULD NOT BE, 5000 steps
+one: one wrong division in EVERY run, by all three rules, and no second one.
+  seed 1: step 30 by all three; same circuit; test 2.6
+  seed 2: old and recent at step 60, worth .5 at step 30; the same division; test 3.3 / 3.3 / 3.4
+aba: only the right division, step 30, by all three; same circuit; test 5.1 (seed 1), 4.5 (seed 2)
+So worth .5 added no wrong division, but on one, seed 2, it made the wrong one 30 steps earlier. None of the rules leaves "one" undivided. At step 30 the measured gain there is 3.16 (seed 1) and 1.61 (seed 2) nats; by step 60, inside the new zones, it is below 0. My guess, not tested: a lead of the first steps that would fade. A later first look might avoid it.
+
+4) PREDICTIONS
+- Old 1 of 9, recent 1 of 9, worth .5 9 of 9 by step 150: as found.
+- one, wrong division at step 30 on both seeds by all rules, no second: right on seed 1; on seed 2 old and recent made it at 60, not 30.
+- aba, only the right one: as found.
+- Test on three -.8: found -1.2, right direction, larger.
+READING FIXED BEFOREHAND: worth .5 works (9 of 9, no wrong division the old rule does not make). recent is no better than old. The division matters for the error (mean &lt;= -.5, at least 4 of 5 below 0).
+
+5) LIMITS
+- One border layout only, one data set (tuning), one size, one price. The 9 circuits share their borders, and the 5 pairs share their test examples.
+- Seeds 24, 53, 138, 140 were chosen because the old rule had missed there. So -1.2 is the gain when a missed division is made, not the average gain of using worth .5.
+- worth .5 was tried because of seed 1, so seed 1 is not independent evidence.
+- "No extra wrong divisions" rests on 4 circuits (one and aba, 2 seeds each). border was not run with worth .5.
+- Only N = 100 was tried, no decaying average. recent on three ran 500 steps only, so later divisions by it there are not excluded.
+- Seed 78 at 500 steps: worth .5 divided earlier, yet test was 9.2 against 8.4 for old. A single pair, not run to 5000.
+SUGGESTION, for you to decide: keep the default until worth .5 has been tried on other borders and on border; and look at the first division separately, since "one" fails under every rule.
+
+6) THE CHANGE (experiments/known_structure.py only)
+New option --recent N, default 0 = as now. Checks: `known_structure.py check` passes (rerun just now; before the batch also with f09bb4b's modules). Two 300-step runs at the default printed the old output apart from the seconds.
+sha256
+0dc52822d1c2a44d607ae6c8a7bc050321f53dd03111704695657d6d7818bc69 known_structure.py before
+a2b23686ddf30b1d4be86b24be6205db5d9cd5303ebfa301768149715e374869 known_structure.py after
+4a103c7e18c92fe5306c71382d3e1ca83382f043926f1c2c646b6327533adf3d the diff below (99 lines, newline at the end)
+e9aa243b97b1dacd9a8c04c987fd2d1461267d743e56ab61109548ccc519ab78 batches/zones_4096_recent.txt
+42ae1bb34a5b1df9464dbaf1195e91db08dd1cbeaf47c6b7d329683c63a71c41 zones_4096_recent.log (43 lines)
+
+```diff
+diff --git a/experiments/known_structure.py b/experiments/known_structure.py
+index 4cf9bc1..1c7f76e 100644
+--- a/experiments/known_structure.py
++++ b/experiments/known_structure.py
+@@ -139,7 +139,18 @@ def divide(G, members):
+     return members[v &gt; cut], value[-1] * (1 - best), v
+ 
+ 
+-def learn_zones(m, X, y, rng, steps, pick, wires=128, price=.3, inputs=.5, told=None, splits=None, tries=2, sure=3., sharp0=.03, sharp=1., worth=1., log=None):
++def evidence(x, step, worth, recent=0):
++    """Mean gain of separate versions, that of the common one, how many standard errors the gain is above `worth`, and from
++    how many gates. x: (gain, common, step) of every gate looked at. With `recent` only the last so many steps count"""
++    gain, common, at = np.array(x).T
++    if recent:
++        gain, common = gain[at &gt;= step - recent], common[at &gt;= step - recent]
++    if not len(gain):
++        return 0., 0., -np.inf, gain
++    return gain.mean(), common.mean(), (gain.mean() - worth) / (gain.std() / len(gain) ** .5 + 1e-9), gain
++
++
++def learn_zones(m, X, y, rng, steps, pick, wires=128, price=.3, inputs=.5, told=None, splits=None, tries=2, sure=3., sharp0=.03, sharp=1., worth=1., recent=0, log=None):
+     """
+     Moves for a gate: the best way to divide the zones into groups with a version each, for the same candidate wires.
+     A new zone comes from the gradients: for a shared gate, which other wire and table would help is a vector at every
+@@ -150,7 +161,8 @@ def learn_zones(m, X, y, rng, steps, pick, wires=128, price=.3, inputs=.5, told=
+     When to divide a zone: by evidence. The division is proposed by earlier steps. In the present step the best versions
+     for its two sides, and the best common one, are chosen on one half of the examples and compared on the other half.
+     A zone is divided once the gain of separate versions, over gates and at least 30 steps, is `sure` standard errors above
+-    `worth` nats. With `splits` (shares of the steps) it happens at fixed times instead.
++    `worth` nats. With `recent` only the gains of the last so many steps count, not all since the last division, so that
++    early steps, with other proposals and other circuits, are forgotten. With `splits` (shares of the steps) it happens at fixed times instead.
+     """
+     c, E, n = m.c, X.shape[1], get_num_threads()
+     d, at, K, J = c.d, c.at, c.K, c.J
+@@ -175,11 +187,10 @@ def learn_zones(m, X, y, rng, steps, pick, wires=128, price=.3, inputs=.5, told=
+         if when is None and m.R &lt; m.most:
+             if step - since &gt;= 30 and (step - since) % 10 == 0:
+                 for z, x in gains.items():
+-                    x, base = np.array(x).T
++                    mean, base, t, x = evidence(x, step, worth, recent)
+                     if z in sides and len(x) &gt;= 40:
+-                        t = (x.mean() - worth) / (x.std() / len(x) ** .5 + 1e-9)
+                         if log is not None and ((step - since) % 50 == 0 or step - since == 30):
+-                            log.append((step, t, m.zone * 2 + np.isin(np.arange(P), sides[z]), f'zone {z}: gain {x.mean():.2f} on {base.mean():.2f}, pays {100 * (x &gt; price * m.word.mean()).mean():.0f}%, {len(x)}'))
++                            log.append((step, t, m.zone * 2 + np.isin(np.arange(P), sides[z]), f'zone {z}: gain {mean:.2f} on {base:.2f}, pays {100 * (x &gt; price * m.word.mean()).mean():.0f}%, {len(x)}'))
+                         if t &gt; sure and (due is None or t &gt; due[1]):
+                             due = z, t
+             if step - since &gt;= 20:  # proposals from all steps so far, renewed now and then
+@@ -242,7 +253,7 @@ def learn_zones(m, X, y, rng, steps, pick, wires=128, price=.3, inputs=.5, told=
+                             (a1, b1), (a2, b2) = (((x[a].sum(0) @ ds.TABLES).ravel(), (x[~a].sum(0) @ ds.TABLES).ravel()) for x in (one, two))
+                             both = (a2 + b2)[(a1 + b1).argmax()]
+                             gain, common = gain + a2[a1.argmax()] + b2[b1.argmax()] - both, common + both - (a2 + b2)[now]
+-                        gains.setdefault(z, []).append((gain, common))
++                        gains.setdefault(z, []).append((gain, common, step))
+             groups, best = {}, (-np.inf, None)
+             for part in partitions(zones):
+                 value = -price * m.word[g] * (len(part) - 1)
+@@ -375,7 +386,7 @@ def run(a):
+     rng, start, log = np.random.default_rng(a.seed), time.perf_counter(), []
+     if a.method in ('zones', 'told'):
+         m = Zones(len(W), 10, a.gates // 4, 4, rng, a.zones if a.method == 'zones' else len(rules))
+-        live = learn_zones(m, W, y, rng, a.steps, a.pick, price=a.price, told=region if a.method == 'told' else None, splits=a.splits, tries=a.tries, sure=a.sure, worth=a.worth, sharp0=a.sharp0, sharp=a.sharp, log=log)
++        live = learn_zones(m, W, y, rng, a.steps, a.pick, price=a.price, told=region if a.method == 'told' else None, splits=a.splits, tries=a.tries, sure=a.sure, worth=a.worth, recent=a.recent, sharp0=a.sharp0, sharp=a.sharp, log=log)
+     else:
+         m = ds.Shared(len(W), 10, a.gates // 4, 4, P, rng, 2 if a.method == 'types' else 0)
+         m.free, m.types = True, a.method == 'types'
+@@ -454,7 +465,23 @@ def check():
+     live = learn_zones(m := Zones(608, 10, 64, 4, rng, 3), X, y, rng, 60, 4, splits=(.1, .3))
+     S = m.count(m.S)
+     assert (S == m.run(X)).all() and all((m.A[p] == m.Z[0][m.zone[p]]).all() for p in range(P)) and m.R == 3
+-    print('rules undo themselves, a rewired circuit votes the same and is measured as the truth, zones stay consistent')
++    # evidence: by default all steps count, with `recent` early ones are forgotten, and a window over everything changes nothing
++    old = [(g, 1., s) for s in range(100) for g in (-1., 0., 1.)] + [(g, 2., s) for s in range(100, 150) for g in (1., 2., 3.)]
++    mean, base, t, x = evidence(old, 150, 1.)
++    g = np.array(old)[:, 0]
++    assert len(x) == 450 and mean == g.mean() and t == (g.mean() - 1) / (g.std() / 450 ** .5 + 1e-9) and t &lt; 0
++    mean, base, t, x = evidence(old, 150, 1., 50)
++    assert len(x) == 150 and mean == base == 2 and t &gt; 3 and evidence(old, 300, 1., 50)[2] == -np.inf
++    assert evidence(old, 150, 1., 150)[:3] == evidence(old, 150, 1.)[:3]
++    region, rules = regions('aba', 1)  # in learning: long enough a window is the default, a short one is not
++    X = apply(np.repeat(rng.integers(0, 2, (608, 300, 1)), P, 2).astype(np.uint8), region, rules)
++    y, out = X[0, :, 0] + 2 * X[1, :, 0], []
++    for recent in (0, 1000, 20):
++        log = []
++        learn_zones(m := Zones(608, 10, 64, 4, np.random.default_rng(1), 3), X, y, np.random.default_rng(1), 120, 4, sharp0=1.4, sharp=1.4, recent=recent, log=log)
++        out.append(([(s, t, tuple(z), what) for s, t, z, what in log], [w.tobytes() for w in m.Z]))
++    assert out[0] == out[1] and out[0][0] and out[2][0] != out[0][0]
++    print('rules undo themselves, a rewired circuit votes the same and is measured as the truth, zones stay consistent, recent evidence forgets early steps and is off by default')
+ 
+ 
+ if __name__ == '__main__':
+@@ -474,6 +501,7 @@ if __name__ == '__main__':
+     p.add_argument('--splits', type=float, nargs='*', help='a new zone after these shares of the steps, not by evidence')
+     p.add_argument('--sure', type=float, default=3., help='standard errors of evidence for a new zone')
+     p.add_argument('--worth', type=float, default=1., help='nats per gate that a new zone must gain')
++    p.add_argument('--recent', type=int, default=0, help='judge a new zone by the last so many steps, 0: by all since the last')
+     p.add_argument('--tries', type=int, default=2, help='positions that try another zone, per step')
+     p.add_argument('--seed', type=int, default=1, help='of the circuit and of the borders')
+     a = p.parse_args()
+```
+
+7) THE LIST batches/zones_4096_recent.txt = these 5 comment lines, then the output of the bash below (I compared the result with the file byte for byte: same)
+```
+# When to divide a zone, 4096 slots, tuning data 7: judged by all steps since the last division (as now, --worth 1), by the last 100 steps (--recent 100, --worth 1), or by all steps with --worth .5
+# Known before: differences of the logged sums give the gain in windows of 50 steps. On the eight circuits with the borders of three seed 1 that missed the division (seed 1 too) it is .5 to 1.3 from step 60 to 180 and falls after that, never clearly above 1. A window of 100 steps (1600 gates, standard error about .08) asks for about 1.24. So early bad steps are not what stops the division
+# Part 1: three, seed 1 and the 8 seeds with its borders, 500 steps. Runs that make the same divisions are the same run, so full length is only needed where they differ. Part 2, full length: three on seeds 24, 53, 138, 140 (missed within 300 steps; seed 1 is there already), old rule against --worth .5; one and aba, seeds 1-2, all three rules (aba by the old rule is there already), for divisions that should not be, also late ones
+# Predictions, written before any run. Right second division on three: old 1 of 9 (seed 78), recent 1 of 9 (the same), worth .5 9 of 9 by step 150. one: a wrong division at step 30 on both seeds by all rules, no second one. aba: only the right one, by all rules. Test on three over the 5 seeds, worth .5 minus old: -.8
+# Reading fixed beforehand. A rule works if it divides rightly on 7 or more of 9 and makes no wrong division that the old rule does not make. recent is no better than old if it is within 1 of it. The division matters for the error if the mean of the 5 pairs is -.5 or lower and at least 4 of 5 are below 0; between -.5 and -.2 undecided; else no difference seen
+```
+```bash
+b="known_structure.py learn --steps"; z="--method zones --price .1 --gates 4096 --pick 16"
+echo "$b 500 --task three $z --recent 100 --seed 1"
+for s in 24 53 78 138 140 152 230 248; do for r in "" " --recent 100" " --worth .5"; do echo "$b 500 --task three $z$r --seed $s"; done; done
+for s in 24 53 138 140; do for r in "" " --worth .5"; do echo "$b 5000 --task three $z$r --seed $s"; done; done
+for s in 1 2; do for r in "" " --recent 100" " --worth .5"; do echo "$b 5000 --task one $z$r --seed $s"; done
+for r in " --recent 100" " --worth .5"; do echo "$b 5000 --task aba $z$r --seed $s"; done; done
+```
+The log itself is only in my container; ask if you want its lines.

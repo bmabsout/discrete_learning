@@ -1,0 +1,27 @@
+# digits_16384_20000, report of the batch session
+
+16384 gates with 20000 examples is done: tuning error 1.90%, against 1.80% with 10000 examples (same seed 1, same 2000 tuning images). So it did not improve, and both of my tuning predictions for it failed. Real peak memory: 9816828 KB (9.4 GiB). 30000 is yours to decide; nothing is running.
+
+Complete line ("split per position" dropped):
+images.py learn --folder /home/user/images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --examples 20000 --steps 3000 --depth 4 --version fixed --regions 2 --gates 16384 --pick 128 --place --images mnist --sharp0 .8 --sharp .8 --seed 1 || tuning 1.90% train 0.00% | split off 0.00% | at work per position 11384, different gates 27840 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 532 bits per window | steps without a change 0 0 0 0 0% | 13895 s
+
+Tuning error, seed 1, wrong out of 2000 in brackets:
+gates | 10000 examples | 20000 examples
+8192 | 1.95% (39) | 1.75% (35)
+16384 | 1.80% (36) | 1.90% (38)
+At 10000 examples seed 2 gave 2.00% (8192) and 1.70% (16384). There is no second seed at 20000.
+
+Predictions for 16384 at 20000, written 10:41:22 UTC before the run:
+- 1.50%: the result is 1.90%, failed.
+- Lower than 1.80%, given 80%: failed.
+- Training error 0.00 to 0.10%: held (0.00%).
+For 8192: lower than 1.95% held; I predicted 1.65%, the result was 1.75%.
+
+One seed each, and differences of 4 and 2 images in opposite directions: these two runs do not show that doubling the examples helps at 3000 steps, and they can't exclude a small effect either.
+
+For your decision on 30000 at 16384 gates:
+- Memory, extrapolated and not measured: about 14.7 million KB (14.0 GiB), with about 15.1 GiB available when idle and no swap. It probably fits, with about 1 GiB to spare, and nothing else could run beside it. If it is killed for memory, the saved state survives.
+- Time: about 5.5 hours, extrapolated from 8622 s at 10000 and 13895 s at 20000, so three or four 2-hour tasks.
+- My registered prediction for it (1.35%, lower than 1.80% with 85%) was written before these results. I leave it as it is.
+
+How it ran: 7a923f4 plus the memory diff (sha256 d3714304...; the three files' checksums were unchanged at the end), one thread, 4 CPUs, 16 GB, nothing beside it. Three tasks, 12:19 to 16:16 UTC. The first two ended at the planned time limit (exit 124) and continued from the saved state, so the few minutes since the last save were repeated each time; the third ended with "left: 0", exit 0. Peak per task: 9816828, 9717496, 9716788 KB. Nothing else unusual. No commits, pushes or posts.
