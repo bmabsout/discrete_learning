@@ -1,0 +1,37 @@
+# one_rule_design, report of the batch session
+
+Plan change taken: the running batch holds only mirrored seed 2 for now; the ordinary runs will not be continued (the next two-hour task uses a list without them). The design you asked for, written before any code (sha256 of design.txt d0844785...); I go on with the code now.
+
+ONE RULE FOR ALL STRUCTURE CHANGES: design
+
+STATE. Positions 0..P-1 are cut into runs; every run belongs to a zone. One circuit; a gate has one version per group of zones. Zone 0 reads the inputs as they are, any other zone through a translation: each of the 38 units (one filter at one place of the window, 16 thresholds) has one of the 8 settings of relays.py `generic` (as is, left, right, mirrored in the window; each also turned). So "a version is a translation of another" is: same gates, other settings.
+
+CODE LENGTH, nats, all at price 1
+- borders: ln P + ln C(P-1, B) for B borders, ln P for the number of zones R, ln(R-1) for each run after the second (a run never repeats the one before it)
+- translation, per zone but the first: ln 8 for the setting most units have, ln 39 + ln C(38, n) + n ln 7 for n exceptions (units that no gate at work reads are not exceptions)
+- gates: every gate at work, FIRST VERSION INCLUDED: ln 16 for the table + ln(wires it could have) for each wire that the table really reads (0, 1 or 2)
+- versions: ln(G+1) + ln C(G, s) for which s of the G gates at work are split, each further version as a gate, + ln(Bell(R) - 1) per split gate for which zones go together
+Consequence: upside down from a border on costs about 13 nats as a translation, thousands as gate versions.
+
+GAIN. Four fixed blocks of examples. A step chooses its proposals on some blocks and judges them on another, which rotates. Estimate = (loss before - loss after on the judging block) * E / (size of the block); accept if it is larger than the growth of the code. Both sides exact: the real loss after the change, the real code (gates that fall out of use are refunded).
+Uncertainty: NO constant. The judging block did not choose, so accepting on the mean minimises the expected total. Risks: near-neutral changes are accepted by noise, and the blocks were learned from in earlier steps. So I log estimate and standard error of accepted changes and compare their sum with the real change over all examples. If that shows a bias, the one possible constant is k standard errors, the same for every kind.
+
+MOVES (proposed by; cost of proposing)
+- gate: wire + table over all partitions of the zones, which splits a gate or merges its versions (exact flips at every position; as learn_zones, the main cost)
+- a unit of a zone gets another setting (first-order gain of the 8 settings, `wishes`; one pass over the zone's positions)
+- position at a border goes to the neighbour's zone (borders in turn; 1 position evaluated)
+- zone vanishes into another (pairs in turn; its positions evaluated)
+- zone is born: run [i,j) with one of the 8 settings (a trial)
+Birth proposal: for a shared gate, the gain of reading input w at position p is a vector f_p(w). If p sees the world through setting k, f_p(k(w)) looks like f_q(w). Products between positions for every k, added over gates and steps: 8 matrices P x P. Proposed is the run and k that agree best with the rest, against agreeing as they are. k = 0, a plain copy that may grow versions, competes. This only proposes, it never decides.
+
+TRIAL. The candidate learns beside the circuit without the change, both the same number of steps; the latter is the main line and loses nothing. One block is kept from both, for choosing and judging, and decides at the end by the same criterion. Length 10 steps, doubled after a failure, back to 10 after a success; births and deaths of zones take turns, the next trial starts when one ends. No point in the schedule; trials cost at most about half the time (reported).
+
+COMPARISON. Data 7, 50, 98; 2000 examples, 256 gates, equal seconds: fixed, told, zones (.3 and .1, the better counts), learned. A second arm of mine as a DIAGNOSIS, not a repair: the first version of a gate is free, as in all specialised methods.
+
+PREDICTIONS (test error against the best specialised method, at this size)
+- one: NOT within 1 point, 1.5 to 4 worse, because price 1 on every gate (~16 nats) buys a circuit of maybe a third of the size. No split in at least 8 of 9 runs. First version free: within .7.
+- border, aba: turned zone found in most runs, borders within 1 position. All gates paid: level within 2 points. First version free: at least 1 better than zones.
+- three: both zones found in about half of the runs, otherwise clearly worse than told.
+- detail: most likely missed; within 1 point of fixed at the same price.
+- gate versions, as opposed to translations, hardly ever bought.
+MAIN RISKS. (1) The price of the first version, not structure, decides the comparison. (2) The settings contain the rules of known_structure.py exactly, which zones and told cannot use, so a win over them is partly a win of the language. (3) Trials too short early on.
