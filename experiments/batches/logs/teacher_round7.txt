@@ -1,0 +1,74 @@
+# teacher_round7, report of the batch session
+
+ROUND 7 REPORT: all three items are done.
+
+Short answers
+1. Labels at 8192 gates give 2.78 held; C at the same size, steps and pick gives 1.95. The advantage of C stays at about 0.8 (0.82 here, 0.78 at 4096/3000).
+2. C at 4096 gates with pick 64 gives 2.25, r .957. Pick explains only a small part of the rise in r; for r it is mostly size. For the held error the split is less certain.
+3. On data 94, C 8192 gives 2.25 (2.20, 2.30), r .973. That is higher than the 1.95 on data 7, but the teachers are also worse there, and the gap to them is about the same: 0.42 against 0.35.
+
+(a) TABLE
+All of it is TUNING data (2000 kept-out examples of data seed 7 or 94); no final test was used. 2 circuit seeds each. 3 new circuit settings, all named in advance and all shown; nothing was chosen on data 94. Window 8, whole:4+pairs:2:1,2,3,4 on 6 bits, --single, vote sharpness 1.4, batch 2000. "≠teacher" = share of examples given another class than the teacher gives, train/held. r is on kept-out examples. "Added" = votes of the 2 seeds added.
+
+circuit | data | gates/steps/pick | train | held (seeds 1, 2) | ≠teacher | r | gates in use | added
+labels (NEW) | 7 | 8192/1000/64 | 0.1 0.1 | 2.78 (2.65 2.90) | - | - | 4356 | 2.55
+C (NEW) | 7 | 4096/1000/64 | 0.7 0.7 | 2.25 (2.35 2.15) | 0.7/1.55 | .957 | 2795 | 2.15
+C (NEW) | 94 | 8192/1000/64 | 0.3 0.2 | 2.25 (2.20 2.30) | 0.15/1.4 | .973 | 5311 | 2.10
+teachers (NEW) | 94 | | 0.0 | 1.95 / 1.70, pair 1.8
+From rounds 5 and 6, for comparison:
+C | 7 | 8192/1000/64 | 0.2 0.3 | 1.95 (1.95 1.95) | 0.25/1.1 | .973 | 5308 | 1.75
+C | 7 | 4096/3000/32 | 0.6 0.4 | 2.25 (2.15 2.35) | 0.5/1.35 | .962 | 2784 | 2.10
+C | 7 | 4096/2000/32 | 0.6 0.7 | 2.48 (2.60 2.35) | 0.7/1.6 | .959 | 2802 | 2.60
+C | 7 | 4096/1000/32 | 0.8 0.9 | 2.38 (2.65 2.10) | 0.9/1.7 | .951 | 2674 | 2.20
+labels | 7 | 4096/3000/32 | 0.2 0.1 | 3.03 (2.90 3.15) | - | - | 2083 | 2.45
+labels | 7 | 2048/1000/32 | 0.8 0.9 | 3.23 | - | - | 1116 | -
+teachers | 7 | | 0.0 | 1.65 / 1.55, pair 1.7
+
+"Gates in use" excludes the gates that make the input bits (about 5570 at 8192, 5350 at 4096).
+
+Differences in held error, points, with 95% bootstrap range over the EXAMPLES only (mean of 2 seeds):
+labels 8192 - C 8192: 0.82 (0.38 to 1.28)
+labels 8192 - C 4096/1000/pick 64: 0.53 (0.05 to 1.02)
+labels 8192 - C 4096/3000: 0.53 (0.05 to 1.00)
+labels 4096/3000 - labels 8192/1000: 0.25 (-0.15 to 0.68)
+labels 2048/1000 - labels 8192/1000: 0.45 (-0.03 to 0.93)
+labels 8192 - teachers: 1.18 (0.68 to 1.70)
+C 4096/pick 64 - C 8192/pick 64: 0.30 (0.00 to 0.62)
+C 4096: pick 32 - pick 64, 1000 steps: 0.12 (-0.23 to 0.47)
+C 8192 - teachers, data 7: 0.35 (0.03 to 0.70)
+C 8192 - teachers, data 94: 0.42 (0.00 to 0.88)
+the same, mean of both data seeds: 0.39 (0.12 to 0.66)
+Held error of C 8192: data 7 1.95 (1.40 to 2.55), data 94 2.25 (1.68 to 2.88)
+
+PREDICTIONS (written before any run)
+1. Labels 2.9, added 2.5, train 0.2, C better by about 0.9: right (2.78, 2.55, 0.1, 0.82).
+2. r .957, held 2.35: r right (.957), held slightly better (2.25). I also wrote "clearly short of 8192 gates, so the gain was size, not pick": clear for r (.957 against .973), but NOT clear for held, where the range of 0.30 touches 0.
+3. Data 94, teachers 1.7 each and pair 1.8: actual 1.95/1.70, pair 1.8. C r .973: right. Held 2.1: actual 2.25. About 0.4 behind the teachers: right (0.42).
+
+(b) CONCLUSIONS
+- Learning from the teacher at every position beats labels at equal slots, steps and pick for 8192 gates as well. C with 4096 slots and 2795 gates in use also beats labels with 8192 slots and 4356 in use (0.53), so the advantage does not come from C using more gates.
+- Labels improve slowly with size (3.23, 3.03, 2.78, with steps and pick also changing), and none of the single steps is certain.
+- Pick 64 at 1000 steps does about what pick 32 does at 2000 steps (r .957 and .959; both try at most 64,000 gates). Going to 8192 gates at the same pick adds .016 in r. So r is limited mainly by size here.
+- On data 94, r is the same and the distance to the teachers is similar. That supports the method, but not the number 1.95: averaged over both data seeds C 8192 is at 2.10 and the teachers at 1.71.
+
+WHAT SPEAKS AGAINST IT
+- 2 circuit seeds per setting. The ranges cover the examples only, not the variation between circuits.
+- The comparison of labels with C at 8192 exists only on data 7. I did not run labels on data 94, so the ADVANTAGE of C has not been repeated on a second data seed; only its level and its gap to the teacher have.
+- Data 7 has been used for many choices, and 1.95 was the best of many settings there. The higher 2.25 on data 94 fits some optimism from that, but also plain differences between data sets (the teachers rose too, by about 0.2). Two data seeds cannot tell these apart.
+- On data 94 the lower end of the gap to the teachers is 0.00, so that gap alone is only borderline.
+- Labels at 8192 had 1000 steps. They fit the training set already (0.1%), so I would not expect much from more steps, but I did not test it.
+- C costs an extra stage: two networks of about 528,000 weights are trained first. The final circuit doesn't contain them.
+
+TIMES (one thread a run): labels 8192 about 8650 s, C 8192 about 4400 s, C 4096/pick 64 about 2280 s, teachers 333 s for both. Labels are again slower than C, and I still have not found out why.
+
+INTERRUPTIONS
+The first 2-hour task was stopped by its limit with 3 runs unfinished (labels 8192, both seeds; C on data 94, seed 2). The same command continued them from KEEP_STATE. All runs completed; none failed.
+
+(c) CODE
+No code change, so no new diff: input_bits.py is still sha256 34a9dceb3e3f166b1f8401fa04f1313ca12821331771c392fbaa775864155ae3 on dc614b3. Nothing committed, pushed or posted. Votes are in this session's scratchpad (round7/v_*.npy, teachers round7/t/), which disappears with the container.
+
+To reproduce item 3, teachers first, then the circuit:
+input_bits.py window --data 94 --held 2000 --pool 16000 --round 6 --encoding whole:4+pairs:2:1,2,3,4 --stride 1 --exact --width 512 --rate 1e-3 --decay 1 --window 8 --epochs 100 --seeds 1 2 --save t/w8 --votes t/w8
+input_bits.py circuit --data 94 --held 2000 --pool 16000 --round 6 --encoding whole:4+pairs:2:1,2,3,4 --window 8 --stride 1 --inputs .5 --single --batch 2000 --sharp0 1.4 --sharp 1.4 --gates 8192 --steps 1000 --pick 64 --teacher t/w8.1.npz,t/w8.2.npz --local 1 --votes FILE --seeds 1
+
+NEXT, if you want more: labels 8192/1000/pick 64 on data 94, seeds 1 and 2. It is the one missing piece for saying that C beats labels on a second data seed, and takes about 2.5 hours. After that I would fix the setting (C 8192/1000/64) and leave the final test to you.
