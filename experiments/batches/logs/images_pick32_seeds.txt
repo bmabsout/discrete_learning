@@ -1,0 +1,57 @@
+# images_pick32_seeds, report of the batch session
+
+images_pick32_seeds (284f8f9) is complete: all 8 runs. Pick 32 is not better than pick 8 for 2048 gates on Fashion. Over seeds 3 to 6 it is 0.14 points worse on average (standard error 0.35), and over all six seeds the two are level (9.16% and 9.17%). The 7.75% run did not repeat, so I would use pick 8, which takes a quarter of the time.
+
+Tuning error on 2000 images, and the paired difference (pick 32 minus pick 8, negative means pick 32 is better):
+
+| seed | pick 32 | pick 8 | difference |
+|---|---|---|---|
+| 3 | 9.45% | 9.40% | +0.05 |
+| 4 | 10.10% | 9.10% | +1.00 |
+| 5 | 8.80% | 9.50% | -0.70 |
+| 6 | 9.20% | 9.00% | +0.20 |
+| **mean of 3 to 6** | **9.39%** | **9.25%** | **+0.14 (standard error 0.35)** |
+| 1 (earlier) | 7.75% | 9.10% | -1.35 |
+| 2 (earlier) | 9.65% | 8.90% | +0.75 |
+| mean of all six | 9.16% | 9.17% | -0.01 (standard error 0.36) |
+
+Other means over seeds 3 to 6:
+
+| pick | training | different gates | gates at work per position | votes of the four seeds added | seconds |
+|---|---|---|---|---|---|
+| 32 | 0.41% | 32400 | 1296 | 8.70% | 3391 |
+| 8 | 1.41% | 32183 | 1288 | 8.75% | 861 |
+
+What I read from it:
+- My rule, written down before the runs, was: pick 32 counts as better only if the mean difference over seeds 3 to 6 is negative by more than twice its standard error. It is not even negative. Seeds 1 and 2 were left out of the rule because they prompted the test.
+- This does not exclude a small effect either way: with four seeds, anything up to about 0.7 points (two standard errors) could be missed, and somewhat more given so few seeds.
+- Pick 32 varies more between seeds: standard deviation 0.82 against 0.23 points over six seeds. Much of that comes from the 7.75% run, and I only looked at this afterwards, so take it as a hint.
+- Adding four seeds' votes gains 0.69 points for pick 32 and 0.50 for pick 8, and both end at about 8.7%. The 8.15% I reported for the added votes of seeds 1 and 2 owed much to the unusual seed 1.
+- About 5.3 to 5.6% of the images are wrong for all four seeds with either pick, so adding more seeds of this kind has a limit.
+- The best estimate for 2048 separate gates on 58000 images with 3000 steps is now about 9.2% rather than 9.0% (pick 8, six seeds).
+
+Predictions, written before any run:
+1. Pick 32: mean 9.0% (8.6 to 9.5), training 0.42% (0.35 to 0.5), at most one of four seeds below 8.3%. Right (9.39, 0.41, none).
+2. Pick 8: mean 9.1% (8.7 to 9.5), training 1.4% (1.3 to 1.5). Right (9.25, 1.41).
+3. Difference -0.1 (-0.5 to +0.4), signs mixed. Right (+0.14, mixed).
+4. Four seeds added: 7.9% for pick 32 and 8.2% for pick 8 (each 7.5 to 8.6), gain 0.8 to 1.3. WRONG: 8.70 and 8.75, gains 0.69 and 0.50. Adding votes helps less than I expected.
+
+One interruption: the container restarted while pick 32, seed 5 was running. I continued it from KEEP_STATE at step 1800 of 3000 with the same command. The repository's check in discover_sharing.py is written to test that a continued run ends exactly like an uninterrupted one, but I did not run that check or repeat seed 5 without a break. Its seconds leave out the work lost between the last save and the restart. The other seven runs were not interrupted.
+
+Memory: 8.78 GB (pick 32) and 8.42 GB (pick 8), measured earlier at 100 steps, so I ran one at a time.
+
+Limits: the same 2000 tuning images as in all lists (one image is 0.05 points), Fashion only, one size, sharpness not tuned again, and all runs were still accepting changes at every step at the end (idle 0%).
+
+`images.py check` passed at 284f8f9, and a 100-step run gave the same errors as at a43c6f4. My vote script reproduces the tuning error of all 8 runs exactly. No code changed, no test images, no commits, pushes or posts. The saved circuits are only in this machine's temporary folder; tell me if you want more computed from them.
+
+Lines. All start with `images.py learn --folder ../../images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --regions 2 --depth 4 --version free --images fashion --sharp0 .4 --sharp .4 --examples 58000 --steps 3000 --gates 2048`; all have 25 positions, 524 bits per window, idle 0 0 0 0 0%; "split per position" and `--save` dropped:
+```
+--pick 32 --seed 3 || tuning 9.45% train 0.41% | split 99.76% | work 1294, diff 32355 | layer 99.7 99.7 99.8 99.8 | 3458 s
+--pick 8 --seed 3 || tuning 9.40% train 1.42% | split 98.41% | work 1290, diff 32239 | layer 98.4 98.4 98.5 98.4 | 862 s
+--pick 32 --seed 4 || tuning 10.10% train 0.40% | split 99.75% | work 1294, diff 32340 | layer 99.7 99.8 99.8 99.8 | 3258 s
+--pick 8 --seed 4 || tuning 9.10% train 1.42% | split 98.41% | work 1290, diff 32253 | layer 98.3 98.6 98.5 98.4 | 861 s
+--pick 32 --seed 5 || tuning 8.80% train 0.43% | split 99.76% | work 1293, diff 32331 | layer 99.7 99.8 99.9 99.8 | 3331 s (continued once)
+--pick 8 --seed 5 || tuning 9.50% train 1.41% | split 98.56% | work 1285, diff 32109 | layer 98.3 98.5 98.7 98.7 | 867 s
+--pick 32 --seed 6 || tuning 9.20% train 0.41% | split 99.78% | work 1303, diff 32573 | layer 99.8 99.8 99.8 99.8 | 3515 s
+--pick 8 --seed 6 || tuning 9.00% train 1.38% | split 98.47% | work 1285, diff 32129 | layer 98.5 98.6 98.5 98.4 | 852 s
+```
