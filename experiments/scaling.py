@@ -474,15 +474,28 @@ def check():
         print(f'{signal}: the effect of a flip is right for all gates and cases ({tried} gates so far)')
 
 
-def mnist1d(examples, bits, seed=42):
-    """MNIST-1D (Greydanus and Kobak, pip install mnist1d): noisy shifted curves of 40 numbers, each as `bits` thresholds"""
+def curves(examples, seed, pool=0, tests=2000):
+    """
+    MNIST-1D (Greydanus and Kobak, pip install mnist1d): training curves, classes, test curves, classes. Without a pool
+    every number of examples gives other curves, test curves too. With pool=N the N training curves and the test curves
+    depend on N, tests and the seed only, and the examples are the first ones of the N: so sizes can be compared in pairs
+    """
     from mnist1d.data import get_dataset_args, make_dataset
     args = get_dataset_args()
-    args.num_samples, args.train_split, args.seed = examples + 2000, examples / (examples + 2000), seed
+    n = pool or examples
+    assert not pool or examples <= n and (n + tests) % 10 == 0, 'the pool holds all examples, and classes are equally large'
+    args.num_samples, args.train_split, args.seed = n + tests, n / (n + tests), seed
     data = make_dataset(args)
-    levels = np.quantile(data['x'], np.arange(1, bits + 1) / (bits + 1))
-    X, Xt = (np.concatenate([x > v for v in levels], 1).T.astype(np.uint8) for x in (data['x'], data['x_test']))
-    Y, Yt = ((y == np.arange(10)[:, None]).astype(np.uint8) for y in (data['y'], data['y_test']))
+    assert not pool or len(data['x']) == n  # a rounded share could move one curve
+    return data['x'][:examples], data['y'][:examples], data['x_test'], data['y_test']
+
+
+def mnist1d(examples, bits, seed=42, pool=0, tests=2000):
+    """The curves of 40 numbers, each number as `bits` thresholds, which come from the training curves"""
+    x, y, xt, yt = curves(examples, seed, pool, tests)
+    levels = np.quantile(x, np.arange(1, bits + 1) / (bits + 1))
+    X, Xt = (np.concatenate([z > v for v in levels], 1).T.astype(np.uint8) for z in (x, xt))
+    Y, Yt = ((z == np.arange(10)[:, None]).astype(np.uint8) for z in (y, yt))
     return X, Y, Xt, Yt
 
 

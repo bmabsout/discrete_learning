@@ -467,8 +467,13 @@ def check():
 
 
 def prepare(a):
-    """The curves as the options say: bits of each window (bits, examples, positions) and classes, to learn and to test"""
-    X, Y, Xt, Yt = mnist1d(a.examples, 8, a.data)
+    """
+    The curves as the options say: bits of each window (bits, examples, positions) and classes, to learn and to test.
+    With a.pool = N the test curves (a.tests of them) are the same for all a.examples up to N, see scaling.curves.
+    All thresholds still come from the examples that are used
+    """
+    pool, tests = getattr(a, 'pool', 0), getattr(a, 'tests', 2000)
+    X, Y, Xt, Yt = mnist1d(a.examples, 8, a.data, pool, tests)
     y, yt = Y.argmax(0), Yt.argmax(0)
     if a.shuffled or a.half_shuffled:
         r = np.random.default_rng(0)
@@ -484,7 +489,7 @@ def prepare(a):
     (W, P), (Wt, _) = windows(X, 8, a.window, a.stride), windows(Xt, 8, a.window, a.stride)
     if a.encoding:
         from input_bits import curves, encode, window_bits
-        x, _, xt, _ = curves(a.examples, a.data)
+        x, _, xt, _ = curves(a.examples, a.data, pool, tests)
         if a.shuffled or a.half_shuffled:
             x, xt = x[:, order], xt[:, order]
         if a.half_mirrored:

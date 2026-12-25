@@ -54,6 +54,7 @@ import time
 import numpy as np
 from numba import get_num_threads, get_thread_id, njit, prange
 
+import scaling
 from discover_sharing import TABLES, quadrants, swap
 from scaling import Circuit, follow, forward, kind, liveness, mnist1d, readers
 from shared_scaling import counts, effects, pool, softmax, windows
@@ -62,13 +63,10 @@ LENGTH = 40
 REAL = np.array([kind(t) == 3 for t in range(16)], np.float32)  # tables that need both inputs
 
 
-def curves(examples, seed):
+def curves(examples, seed, pool=0, tests=2000):
     """The numbers behind scaling.mnist1d: training curves, classes, test curves, classes"""
-    from mnist1d.data import get_dataset_args, make_dataset
-    args = get_dataset_args()
-    args.num_samples, args.train_split, args.seed = examples + 2000, examples / (examples + 2000), seed
-    data = make_dataset(args)
-    return data['x'].astype(np.float32), data['y'], data['x_test'].astype(np.float32), data['y_test']
+    x, y, xt, yt = scaling.curves(examples, seed, pool, tests)
+    return x.astype(np.float32), y, xt.astype(np.float32), yt
 
 
 def load(a, world=lambda z: z):

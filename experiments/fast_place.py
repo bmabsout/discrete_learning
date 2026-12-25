@@ -16,6 +16,7 @@ groups of 512 examples (one cache line for each position); the examples are shuf
   python fast_place.py check
   NUMBA_NUM_THREADS=1 OMP_NUM_THREADS=1 python fast_place.py learn --data 50 --examples 16000 --gates 4096 --batch 2048 --seconds 5400
 With KEEP_STATE=FOLDER in the environment an unfinished run is saved every four minutes, and the same command continues it.
+With KEEP_CIRCUIT=FOLDER the finished circuit is saved, with what it says about every test curve: to compare runs curve by curve.
 """
 import argparse
 import hashlib
@@ -29,7 +30,7 @@ from numba import njit
 from numba.cpython.unsafe.numbers import trailing_zeros
 
 import discover_sharing as ds
-from scaling import Circuit
+from scaling import Circuit, curves
 from structure_descent import kind
 
 GROUP = 8  # words of 64 examples that are drawn together
@@ -451,15 +452,20 @@ def fetch(V, d, need, live, A, B, T, groups, U, have):
             compute(T[k - d], U[A[k - d]], U[B[k - d]], U[k])
 
 
-def wrong(c, W, y):
-    """Errors in percent on packed data"""
+def classes(c, W, n):
+    """What the circuit says about the first n examples of packed data"""
     V = np.zeros((c.at[-1],) + W.shape[1:], np.uint64)
     V[:c.d] = W
     for k in range(c.d, len(V)):
         compute_whole(V, k, c.A[k - c.d], c.B[k - c.d], c.T[k - c.d])
     Z = np.zeros((c.J, 64 * W.shape[2]), np.int32)
     count_votes(V, c.at[-2], c.votes, Z)
-    return 100 * float((Z[:, :len(y)].argmax(0) != y).mean())
+    return Z[:, :n].argmax(0)
+
+
+def wrong(c, W, y):
+    """Errors in percent on packed data"""
+    return 100 * float((classes(c, W, len(y)) != y).mean())
 
 
 def wrong_there(c, X, y):
@@ -543,6 +549,28 @@ def check():
         print(f'{E} examples, batch {batch or E}: {main.tries} tries, {main.tested} tested, {main.accepted} accepted; loss and kept values equal a plain evaluation, {flips} flips and {gains} sets of gains are right, continued run is the same')
 
 
+def check_data():
+    """Without a pool the data are bit for bit those from before there was one; with a pool the test curves stay the same"""
+    def data(E, mirrored, **more):
+        return ds.prepare(argparse.Namespace(data=7, examples=E, window=8, stride=1, encoding='levels:16+slope:16:1,2,3+compare:16:2,3,4', half_mirrored=mirrored,
+                                             shuffled=False, half_shuffled=False, flip=0., place=True, **more))
+    def same(u, v):
+        return len(u) == len(v) and all(p.shape == q.shape and (p == q).all() for p, q in zip(u, v))
+    for mirrored, known in ((False, 'c988fb25559f3daa'), (True, 'd9d541c846b0751f')):
+        old = data(600, mirrored)
+        h = hashlib.sha256()
+        for w in old:
+            h.update(repr(w.shape).encode() + np.ascontiguousarray(w).astype(np.uint8).tobytes())
+        assert h.hexdigest()[:16] == known, h.hexdigest()[:16]
+        assert same(old, data(600, mirrored, pool=0, tests=2000)) and same(old, data(600, mirrored, pool=600))
+    x, y, xt, yt = curves(600, 7, 600)
+    for E in (100, 350):
+        u = curves(E, 7, 600)
+        assert same(u, (x[:E], y[:E], xt, yt)) and same(u[1:2] + u[3:], data(E, True, pool=600)[1::2])
+    assert len(curves(100, 7, 600, 5000)[2]) == 5000
+    print('without a pool the data are the old ones; with a pool all sizes have the same test curves and the smaller sets are part of the larger ones')
+
+
 def main(a):
     a.shuffled = a.half_shuffled = False
     a.flip = 0.
@@ -556,7 +584,8 @@ def main(a):
         c = Circuit(len(X), 10, a.gates // a.depth, a.depth, rng)
         before, counts, track, path = 0., (0, 0, 0), [], None
         if os.environ.get('KEEP_STATE'):
-            name = hashlib.sha256(repr((sorted((k, v) for k, v in vars(a).items() if k != 'seeds'), seed)).encode()).hexdigest()[:16]
+            usual = dict(pool=0, tests=2000)  # left out, so that runs saved before these options are still found
+            name = hashlib.sha256(repr((sorted((k, v) for k, v in vars(a).items() if k != 'seeds' and (k, v) not in usual.items()), seed)).encode()).hexdigest()[:16]
             path = os.path.join(os.environ['KEEP_STATE'], f'fast_place_{name}.pickle')
             if os.path.exists(path):
                 with open(path, 'rb') as f:
@@ -585,6 +614,9 @@ def main(a):
         train, test = wrong(c, W, y[order]), wrong(c, Wt, yt)
         there = wrong_there(c, X, y), wrong_there(c, Xt, yt)
         assert abs(train - there[0]) + abs(test - there[1]) < 1e-6, (train, test, there)
+        if os.environ.get('KEEP_CIRCUIT'):
+            name = f'{"half_mirrored" if a.half_mirrored else "ordinary"}_data{a.data}_pool{a.pool}_tests{a.tests}_examples{a.examples}_gates{a.gates}_seed{seed}.npz'
+            np.savez_compressed(os.path.join(os.environ['KEEP_CIRCUIT'], name), A=c.A, B=c.B, T=c.T, said=classes(c, Wt, len(yt)).astype(np.uint8), test=yt.astype(np.uint8))
         if path and os.path.exists(path):
             os.remove(path)
         print(f'{"half mirrored" if a.half_mirrored else "in order"}, {len(y)} examples, {a.gates} gates, batch {s.take_groups * 64 * GROUP if a.batch else "all"} | seed {seed} | wrong: train {train:5.2f}% test {test:5.2f}% | loss {s.loss:.0f} at sharpness {a.sharp:g} | {len(s.at_work)} gates at work | {s.tries} tries, {s.tested} tested, {s.accepted} accepted | after seconds: train/test (accepted): {", ".join(f"{t}: {u:.1f}/{v:.1f} ({n})" for t, u, v, _, n in track)} | {now:.0f} s', flush=True)
@@ -595,6 +627,8 @@ if __name__ == '__main__':
     p.add_argument('mode', choices=['check', 'learn'])
     p.add_argument('--data', type=int, default=7)
     p.add_argument('--examples', type=int, default=4000)
+    p.add_argument('--pool', type=int, default=0, help='take the examples from so many curves: then the test curves are the same for all --examples')
+    p.add_argument('--tests', type=int, default=2000, help='test curves')
     p.add_argument('--window', type=int, default=8)
     p.add_argument('--stride', type=int, default=1)
     p.add_argument('--encoding', default='levels:16+slope:16:1,2,3+compare:16:2,3,4')
@@ -612,6 +646,7 @@ if __name__ == '__main__':
     a = p.parse_args()
     if a.mode == 'check':
         check()
+        check_data()
     else:
         if not (a.seconds or a.tries or a.accepted):
             p.error('say when to stop: --seconds, --tries or --accepted')

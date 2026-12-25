@@ -1,0 +1,13 @@
+# Paired data comparison: 8000 / 16000 / 32000 examples of one pool, the same 10000 test curves, 16384 gates, 9000 s, data 7 and 98, seed 1. Two at a time. KEEP_STATE, KEEP_CIRCUIT
+fast_place.py learn --data 7 --pool 32000 --tests 10000 --examples 8000 --batch 4096 --seconds 9000 --gates 16384 --seeds 1
+fast_place.py learn --data 7 --pool 32000 --tests 10000 --examples 32000 --batch 4096 --seconds 9000 --gates 16384 --seeds 1
+fast_place.py learn --data 7 --pool 32000 --tests 10000 --examples 16000 --batch 4096 --seconds 9000 --gates 16384 --seeds 1
+fast_place.py learn --data 7 --pool 32000 --tests 10000 --examples 16000 --batch 4096 --seconds 9000 --gates 16384 --half-mirrored --seeds 1
+fast_place.py learn --data 7 --pool 32000 --tests 10000 --examples 8000 --batch 4096 --seconds 9000 --gates 16384 --half-mirrored --seeds 1
+fast_place.py learn --data 7 --pool 32000 --tests 10000 --examples 32000 --batch 4096 --seconds 9000 --gates 16384 --half-mirrored --seeds 1
+fast_place.py learn --data 98 --pool 32000 --tests 10000 --examples 8000 --batch 4096 --seconds 9000 --gates 16384 --seeds 1
+fast_place.py learn --data 98 --pool 32000 --tests 10000 --examples 32000 --batch 4096 --seconds 9000 --gates 16384 --seeds 1
+fast_place.py learn --data 98 --pool 32000 --tests 10000 --examples 16000 --batch 4096 --seconds 9000 --gates 16384 --seeds 1
+fast_place.py learn --data 98 --pool 32000 --tests 10000 --examples 16000 --batch 4096 --seconds 9000 --gates 16384 --half-mirrored --seeds 1
+fast_place.py learn --data 98 --pool 32000 --tests 10000 --examples 8000 --batch 4096 --seconds 9000 --gates 16384 --half-mirrored --seeds 1
+fast_place.py learn --data 98 --pool 32000 --tests 10000 --examples 32000 --batch 4096 --seconds 9000 --gates 16384 --half-mirrored --seeds 1
