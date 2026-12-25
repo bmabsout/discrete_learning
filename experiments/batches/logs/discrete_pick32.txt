@@ -1,0 +1,54 @@
+# discrete_pick32, report of the batch session
+
+discrete_pick32 (b0fd21b) is finished: 8 of 8 lines, data 7 only. Larger circuits scored slightly lower error at pick 32, but no difference between the new runs is larger than about 1.4 standard errors. Pick 32 with 1500 steps was not better than pick 8 with 6000 steps at 4096 gates.
+
+Held error in %, unrounded (counted from the saved votes; every count agrees with its log line):
+
+| gates | pick | steps | seed 1 | seed 2 | mean | gates in use (mean) |
+|---|---|---|---|---|---|---|
+| 2048 | 32 | 1500 | 3.00 | 2.55 | 2.775 | 1345 |
+| 4096 | 32 | 1500 | 2.65 | 2.50 | 2.575 | 2634 |
+| 8192 | 32 | 1500 | 2.55 | 2.40 | 2.475 | 5030 |
+| 4096 | 8 | 6000 | 2.45 | 2.35 | 2.400 | 2595 |
+| 2048 (earlier) | 8 | 6000 | 2.8 | 3.0 | 2.90 | |
+
+Train error is 0.0 in all 8 new runs. "Gates in use" is the `size` field; the gates for the inputs (4743 to 5563) come on top.
+
+Paired differences on the same 2000 held curves, averaged over the 2 seeds. The standard error covers the choice of curves only, not the seeds:
+
+| comparison | difference (points) | standard error | seed 1 | seed 2 |
+|---|---|---|---|---|
+| 2048 - 4096, pick 32 | 0.20 | 0.22 | 0.35 | 0.05 |
+| 2048 - 8192, pick 32 | 0.30 | 0.22 | 0.45 | 0.15 |
+| 4096 - 8192, pick 32 | 0.10 | 0.17 | 0.10 | 0.10 |
+| 4096: pick 32 - pick 8 | 0.18 | 0.17 | 0.20 | 0.15 |
+
+All four have the same sign in both seeds, but two seeds are weak evidence.
+
+Predictions (written before the runs; the pick 32 ones were written when the list still said 6000 steps):
+- 2048 pick 32: 2.8 (2.4-3.2), got 2.775. In range.
+- 4096 pick 32: 2.6 (2.2-3.0), got 2.575. In range.
+- 8192 pick 32: 2.5 (2.0-3.0), got 2.475. In range.
+- 8192 lower than 2048 by 0.3 (-0.1 to 0.7): got 0.30. In range.
+- 2048, pick 32 against pick 8 less than 0.3 apart: got about 0.13. Held.
+- 4096 pick 8: 2.75 (2.3-3.2), got 2.40. In range, but lower than my central value.
+- 4096 pick 8 lower than 2048 pick 8 by 0.15: got about 0.50, so I underestimated it. This can't be paired, because the earlier 2048 pick 8 runs saved no votes.
+- 4096, pick 8 within 0.4 of pick 32: got 0.18. Held.
+- Gates in use 1400 / 2500 / 4500: got 1345 / 2634 / 5030. 8192 uses more than I expected.
+
+Reading: the largest gap in the table is 2048 against 4096 at pick 8 (about 0.5), and it is the one without a paired test. If you want to settle it, rerunning 2048 pick 8 seeds 1-2 with --votes would allow one. I have not started that.
+
+Limits: 2 seeds, 2000 held curves, tuning data, so these numbers are for choosing and are not a final result. Don't compare the times in the lines: the runs were stopped and continued and shared the machine with different numbers of other runs.
+
+What happened during the runs: 2 container restarts, 1 out-of-memory kill of 8192 seed 1 (then --jobs 2 and a reordered copy of the missing lines), and 2-hour task limits. All runs were continued from their saved states. The lines differ from the repository list only by --votes. No code or list changed, nothing committed, working tree clean. Log: /root/work/discrete_pick32.txt, votes: /root/work/votes/ (both only in this container).
+
+Lines verbatim:
+
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --encoding whole:4+pairs:2:1,2,3,4 --gates 2048 --pick 32 --votes /root/work/votes/pick32_2048 --steps 1500 --seeds 1 || train 0.0% held 3.0% (each 3.0) | size 1353 | inputs 507, used 404 | 4356 s | gates for the inputs 4743
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --encoding whole:4+pairs:2:1,2,3,4 --gates 4096 --pick 32 --votes /root/work/votes/pick32_4096 --steps 1500 --seeds 1 || train 0.0% held 2.6% (each 2.6) | size 2648 | inputs 507, used 481 | 9055 s | gates for the inputs 5378
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --encoding whole:4+pairs:2:1,2,3,4 --gates 2048 --pick 32 --votes /root/work/votes/pick32_2048 --steps 1500 --seeds 2 || train 0.0% held 2.5% (each 2.5) | size 1337 | inputs 507, used 424 | 4343 s | gates for the inputs 4944
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --encoding whole:4+pairs:2:1,2,3,4 --gates 4096 --pick 8 --votes /root/work/votes/pick8_4096 --steps 6000 --seeds 1 || train 0.0% held 2.5% (each 2.5) | size 2578 | inputs 507, used 474 | 10157 s | gates for the inputs 5340
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --encoding whole:4+pairs:2:1,2,3,4 --gates 4096 --pick 32 --votes /root/work/votes/pick32_4096 --steps 1500 --seeds 2 || train 0.0% held 2.5% (each 2.5) | size 2619 | inputs 507, used 488 | 6949 s | gates for the inputs 5432
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --encoding whole:4+pairs:2:1,2,3,4 --gates 8192 --pick 32 --votes /root/work/votes/pick32_8192 --steps 1500 --seeds 1 || train 0.0% held 2.5% (each 2.5) | size 5035 | inputs 507, used 504 | 17382 s | gates for the inputs 5559
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --encoding whole:4+pairs:2:1,2,3,4 --gates 4096 --pick 8 --votes /root/work/votes/pick8_4096 --steps 6000 --seeds 2 || train 0.0% held 2.4% (each 2.4) | size 2612 | inputs 507, used 480 | 8967 s | gates for the inputs 5338
+input_bits.py circuit --data 7 --held 2000 --pool 16000 --round 6 --inputs .5 --window 8 --stride 1 --single --sharp0 1.4 --sharp 1.4 --encoding whole:4+pairs:2:1,2,3,4 --gates 8192 --pick 32 --votes /root/work/votes/pick32_8192 --steps 1500 --seeds 2 || train 0.0% held 2.4% (each 2.4) | size 5024 | inputs 507, used 505 | 13560 s | gates for the inputs 5563
