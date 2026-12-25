@@ -1,0 +1,60 @@
+# judge_larger, report of the batch session
+
+RESULT, larger circuit with the short judge (data 7, seeds 1-3, commit ab4966c): NO clear win. MAIN is 0.07 points lower than plain on average, not on all seeds, at 1.21 times the processor time. The added control BIG PLAIN (2.50) is no worse than MAIN (2.60), so by the rule fixed in advance any gain is the size, not the judge's extra steps. All 13 runs finished, none failed.
+
+Judge runs: 1000:9000 4000:5100 --judge 16000 --tries 8. Plain runs: 1000:3000 4000:1700. All 5:1 windows.
+
+MEANS over seeds 1-3 (train 0.0% in every run)
+name       circuit        held % by seed   mean  seconds  processor s  comparators  wires  gates/place
+PLAIN      1024, 64 v     2.8 2.5 2.7      2.67  3256     3260         350          3007   4283
+CONTROL    1024, 64 v J   2.8 2.8 3.2      2.93  3424     see (a)      345          2890   4238
+SECOND     1024, 128 v J  2.5 2.8 2.8      2.70  3547     3711 (b)     356          4052   4321
+MAIN       2048, 128 v J  2.5 2.6 2.7      2.60  3886     3943 (b)     374          6234   4436
+BIG PLAIN  2048, 128 v    2.5 2.5 2.5      2.50  5566     5618 (b)     385          6971   4490
+(J = short judge.) 
+(a) CONTROL seeds 1-2 are the earlier fair-test runs, no processor time here; seed 3 took 3199 s against 3152 s for PLAIN seed 3.
+(b) Runs stopped at the 2-hour limit repeat the work since their last saved state, so their processor time is a little too high: all SECOND runs, MAIN seed 3, BIG PLAIN seed 3. Uninterrupted runs only, seeds 1-2: MAIN/PLAIN 1.20, BIG PLAIN/PLAIN 1.70.
+
+SEED BY SEED (held points)
+MAIN - PLAIN:       -0.3 +0.1  0.0   mean -0.07
+SECOND - PLAIN:     -0.3 +0.3 +0.1   mean +0.03
+CONTROL - PLAIN:     0.0 +0.3 +0.5   mean +0.27
+BIG PLAIN - PLAIN:  -0.3  0.0 -0.2   mean -0.17
+MAIN - BIG PLAIN:    0.0 +0.1 +0.2   mean +0.10
+MAIN - CONTROL:     -0.3 -0.2 -0.5   mean -0.33
+
+FIXED RULES
+- "MAIN beats plain" needed lower on all 3 seeds, at least 0.3 on average, at most 1.15 times the processor time. All three parts fail. The lower mean is formally the "lean" case, but 0.07 points is between 1 and 2 of 2000 held examples; I would not spend unused data on it.
+- "MAIN against BIG PLAIN": BIG PLAIN is lower than MAIN, so: the gain is the size, and the judge's extra steps buy nothing extra here.
+- Not covered by a rule, noticed afterwards: at 2048/128 the judge costs 0.70 times BIG PLAIN's processor time for +0.10 points. With the judge, the larger circuit is lower than the smaller on all 3 seeds (-0.33). At equal steps-for-time on 1024/64, adding CONTROL seed 3 moves the fair test from "no difference shown" (2 seeds) to judge +0.27 worse (3 seeds, never lower).
+
+PREDICTIONS
+right: MAIN in range (2.0-2.8) and lower mean than plain; MAIN - PLAIN in range; SECOND in range; CONTROL seed 3 in range, at its upper edge; order MAIN &lt; SECOND &lt; CONTROL; train 0.0 everywhere; BIG PLAIN 2.50 and lower than plain; MAIN - BIG PLAIN in range; processor time of SECOND (1.14) and CONTROL seed 3 (1.01) within 1.0-1.15.
+wrong: MAIN's gain, -0.27 expected, -0.07 found; SECOND was not lower than plain; MAIN was not lower than BIG PLAIN; MAIN's processor time 1.21, expected at most 1.15; BIG PLAIN's processor time 1.72, expected 1.0-1.2.
+
+CORRECTION: I said earlier that cost per step hardly depends on circuit size. That came from short timing runs with the judge. Plain at full length costs 1.7 times as much for 2048/128 as for 1024/64, and the judge about 1.2 times. I did not measure why. So my size choice did not match the processor time as you asked, by about 20%.
+
+LIMITS: 3 seeds, one data set; the same 2000 held examples used in earlier picking; 0.05 points is one example; MAIN and BIG PLAIN have twice the gates (3328 against 1664) and about twice the wires. BIG PLAIN has no comparison at equal processor time: a 1024/64 plain run with 1.7 times the steps was not run on this design. PLAIN seeds 1-3 repeated their earlier errors exactly (2.8 2.5 2.7).
+
+No code changed; no commits, pushes or posts.
+
+LOG LINES. Every line starts with this prefix, cut here:
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond
+and every result has "positions [36, 36]", "train   0.0%", "shared gates with 4 wires" and "0 prepared bits on 0 wires"; the rest per line:
+--layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 1 || held 2.8% | 1664 gates | 3287 s | 346 comparators on 3001 wires, 4246 two-input gates per place
+--layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 2 || held 2.5% | 1664 gates | 3330 s | 353 comparators on 2995 wires, 4302 two-input gates per place
+--layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 3 || held 2.7% | 1664 gates | 3151 s | 352 comparators on 3025 wires, 4302 two-input gates per place
+--layers 2048:5:1 --votes 128 --stages 1000:9000 4000:5100 --judge 16000 --tries 8 --seeds 1 || held 2.5% | 3328 gates | 3950 s | 368 comparators on 6163 wires, 4410 two-input gates per place
+--layers 2048:5:1 --votes 128 --stages 1000:9000 4000:5100 --judge 16000 --tries 8 --seeds 2 || held 2.6% | 3328 gates | 4016 s | 377 comparators on 6302 wires, 4449 two-input gates per place
+--layers 2048:5:1 --votes 128 --stages 1000:9000 4000:5100 --judge 16000 --tries 8 --seeds 3 || held 2.7% | 3328 gates | 3692 s | 376 comparators on 6237 wires, 4449 two-input gates per place
+--layers 1024:5:1 --votes 128 --stages 1000:9000 4000:5100 --judge 16000 --tries 8 --seeds 1 || held 2.5% | 2304 gates | 3571 s | 351 comparators on 4141 wires, 4283 two-input gates per place
+--layers 1024:5:1 --votes 128 --stages 1000:9000 4000:5100 --judge 16000 --tries 8 --seeds 2 || held 2.8% | 2304 gates | 3554 s | 359 comparators on 3970 wires, 4330 two-input gates per place
+--layers 1024:5:1 --votes 128 --stages 1000:9000 4000:5100 --judge 16000 --tries 8 --seeds 3 || held 2.8% | 2304 gates | 3516 s | 359 comparators on 4045 wires, 4350 two-input gates per place
+--layers 1024:5:1 --votes 64 --stages 1000:9000 4000:5100 --judge 16000 --tries 8 --seeds 3 || held 3.2% | 1664 gates | 3199 s | 345 comparators on 2870 wires, 4236 two-input gates per place
+--layers 2048:5:1 --votes 128 --stages 1000:3000 4000:1700 --seeds 1 || held 2.5% | 3328 gates | 5637 s | 384 comparators on 7006 wires, 4492 two-input gates per place
+--layers 2048:5:1 --votes 128 --stages 1000:3000 4000:1700 --seeds 2 || held 2.5% | 3328 gates | 5675 s | 387 comparators on 6957 wires, 4506 two-input gates per place
+--layers 2048:5:1 --votes 128 --stages 1000:3000 4000:1700 --seeds 3 || held 2.5% | 3328 gates | 5387 s | 384 comparators on 6950 wires, 4472 two-input gates per place
+Known before (fair test, already reported):
+--layers 1024:5:1 --votes 64 --stages 1000:9000 4000:5100 --judge 16000 --tries 8 --seeds 1 || held 2.8% | 1664 gates | 3484 s | 347 comparators on 2929 wires, 4250 two-input gates per place
+--layers 1024:5:1 --votes 64 --stages 1000:9000 4000:5100 --judge 16000 --tries 8 --seeds 2 || held 2.8% | 1664 gates | 3590 s | 343 comparators on 2872 wires, 4227 two-input gates per place
+If you want the lines byte for byte for a committed log, tell me and I will send the raw file text.
