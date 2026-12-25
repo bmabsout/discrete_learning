@@ -1,0 +1,31 @@
+# convolution_pilot, report of the batch session
+
+The learner is written and its check passes. The runs at 4000 curves have started: 11 settings, data 7, 50, 98, 900 s each, 4 at a time. The first results on all three data sets come at about 02:00 UTC.
+
+Your suggestion: the learner already had this move (`column`). It takes the gain of a gate at every place from the same flips, picks the places where gain minus copy cost is positive, and the exact total decides once. If the total refuses, it retries with the better half of the places. New: `--alone` switches it off, so a new gate has to pay at one place first and copies only come one by one. That control is in the batch. My prediction, written before any main result: without it the total is 300 to 1000 nats higher and the error about 8 points higher.
+
+The run from the given circuit now comes in the third wave for data 7. There are two of them, both with price 1: the free learner with the copy code, and the given one, which stays shared and only gets pruned.
+
+PILOT (data 7, one seed, 150-220 s, 4000 curves; test error / loss + length; chance is 9210 nats)
+
+| setting | 32 slots, 4 votes | 128 slots, 12 votes |
+|---|---|---|
+| given, no price | 50.7% / 9088 | 23.8% / 9308 |
+| free, no price | 47.3% / 66607 | 45.7% / 215944 |
+| given, price 1, from silent | 38.3% / 6861 | 47.1% / 7833 |
+| free + price, no copy code | 64.3% / 8138 | 72.2% / 8581 |
+| free + price + copy code | 42.8% / 6652 | 47.9% / 6927 |
+| the same, places shuffled | 60.2% / 7951 | not run |
+
+(No-price arms: best start I tried, not the same for each. The loss of runs with fixed sharpness is not refitted, so their totals are slightly too high.)
+
+What it suggests, from one short run each:
+- Sharing appears. With 32 slots, 20 of 62 distinct gates are used at 10 or more places. Shuffled: none at 10 or more.
+- C4 may be wrong at 4000 curves. The given circuit with the lowest error has a HIGHER total than the learned one: its 286 distinct gates cost 6448 nats. Then price 1 itself would reject the better circuit there, not only the search. The start from the given circuit will tell.
+
+CHANGES to the design because of the pilot:
+- 128 slots per layer and 12 votes for all arms. With 32 slots the given circuit has only 104 distinct gates and was no upper reference.
+- Arms without a price start with random votes and sharpness fixed at 1 / sqrt(votes per class). Arms with a price start silent with fitted sharpness.
+- `window` without a price stays in as planned.
+
+The file comes with the first results, in case they show an error in it. Its sha256 now: 024346597fcf9551b1c5d061fe1c4441d3656d626266252d4de04d51de32de17. If you want it earlier, tell me. No commits, pushes or posts.
