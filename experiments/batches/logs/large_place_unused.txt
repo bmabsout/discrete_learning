@@ -1,0 +1,29 @@
+# large_place_unused, report of the batch session
+
+large_place_unused.txt: the prediction held, both parts. Mean over data 86 and 87: 1.80% wrong on ordinary curves (limit 2.2) and 4.75% with two regions (limit 5.0). Commit d9b844e (contains 5011373), list unchanged, `check` passed before, including the interrupted-run test.
+
+Errors in %:
+
+| curves | data 86 test | data 87 test | test mean | criterion | train 86 / 87 | tuning data 50 |
+|---|---|---|---|---|---|---|
+| ordinary | 1.5 | 2.1 | 1.80 | at most 2.2: held | 0.4 / 0.4 | 1.7 |
+| two regions | 4.2 | 5.3 | 4.75 | at most 5.0: held | 2.8 / 2.8 | 4.2 |
+
+Notes:
+- The two-region margin is narrow (0.25), and data 87 alone is above 5.0. The two data sets differ by 0.6 and 1.1, with one learner seed each. Both means are a little above the values on tuning data 50 (+0.1 and +0.55).
+- Both criteria are about the mean, so this is "held" as registered. Values are computed from the printed one-decimal errors.
+
+Clock times (UTC, 24 to 25 December), two at a time, one thread each:
+- 22:13:54 to 00:10:30: both data 86 runs, uninterrupted (6922 and 6980 s).
+- 00:10:38 to about 02:10: both data 87 runs. Ordinary finished just before the limit (7179 s). Two regions was cut off by the 2-hour limit; last saved step 4910 of 5000.
+- 02:10:47 to 02:13:26: that run continued from its saved state with the same command (7289 s in total as printed).
+So one of the 4 lines comes from a continued run. The first attempt on data 86 (20:03 to 22:03, commit 6fb6fb6) was cut off without any output, as reported, and these are its complete repeats from the start. I did not look at any error before all 4 were done.
+- My estimate of 2 h 25 min per run was too high; it is just under or just over 2 hours here.
+- Working tree clean, nothing committed or pushed, nothing running.
+
+The 4 lines, verbatim except that the "over time" and "per position" lists are cut:
+
+discover_sharing.py learn --free-pattern --data 86 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 1000 --together --window 8 --stride 1 --pick 8 --single --sharp0 1.4 --sharp 1.4 --examples 16000 --steps 5000 --place --gates 4096 --seeds 1 || in order, levels:16+slope:16:1,2,3+compare:16:2,3,4, place as input | price 1000, sharpness 1.4 to 1.4, one by one, pattern free, starts together | seed 1 | wrong: train   0.4% test   1.5% | shared 100% of gates (same version within ends 100, across 100) | description 0 nats + loss 1286, by chance 36841, objective 1286 | steps without a change 1 1 1 0 0% | gates in use: places 90816, distinct 2752; needing both inputs: places 86460, distinct 2620 | 6922 s
+discover_sharing.py learn --free-pattern --data 86 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 1000 --together --window 8 --stride 1 --pick 8 --single --sharp0 1.4 --sharp 1.4 --examples 16000 --steps 5000 --place --gates 4096 --half-mirrored --seeds 1 || half mirrored, levels:16+slope:16:1,2,3+compare:16:2,3,4, place as input | price 1000, sharpness 1.4 to 1.4, one by one, pattern free, starts together | seed 1 | wrong: train   2.8% test   4.2% | shared 100% of gates (same version within ends 100, across 100) | description 0 nats + loss 4521, by chance 36841, objective 4521 | steps without a change 1 1 1 0 1% | gates in use: places 88110, distinct 2670; needing both inputs: places 82830, distinct 2510 | 6980 s
+discover_sharing.py learn --free-pattern --data 87 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 1000 --together --window 8 --stride 1 --pick 8 --single --sharp0 1.4 --sharp 1.4 --examples 16000 --steps 5000 --place --gates 4096 --seeds 1 || in order, levels:16+slope:16:1,2,3+compare:16:2,3,4, place as input | price 1000, sharpness 1.4 to 1.4, one by one, pattern free, starts together | seed 1 | wrong: train   0.4% test   2.1% | shared 100% of gates (same version within ends 100, across 100) | description 0 nats + loss 1242, by chance 36841, objective 1242 | steps without a change 1 1 0 0 0% | gates in use: places 89463, distinct 2711; needing both inputs: places 85371, distinct 2587 | 7179 s
+discover_sharing.py learn --free-pattern --data 87 --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --price 1000 --together --window 8 --stride 1 --pick 8 --single --sharp0 1.4 --sharp 1.4 --examples 16000 --steps 5000 --place --gates 4096 --half-mirrored --seeds 1 || half mirrored, levels:16+slope:16:1,2,3+compare:16:2,3,4, place as input | price 1000, sharpness 1.4 to 1.4, one by one, pattern free, starts together | seed 1 | wrong: train   2.8% test   5.3% | shared 100% of gates (same version within ends 100, across 100) | description 0 nats + loss 4483, by chance 36841, objective 4483 | steps without a change 2 1 1 0 0% | gates in use: places 88341, distinct 2677; needing both inputs: places 82830, distinct 2510 | 7289 s
