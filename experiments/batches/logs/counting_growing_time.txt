@@ -1,0 +1,58 @@
+# counting_growing_time, report of the batch session
+
+counting_growing_time is done (e20b6da): 12 of 12 runs, no failure. `counting.py check` passed first, and old and new code gave the same errors on a short run.
+
+RESULT: at equal clock time the growing batch had the lower test error in 5 of 6 new pairs. Means are 2.60% against 3.12%, a paired difference of -0.52 points. By the rule I wrote down beforehand this is still NOT shown: the 95% t interval is -1.08 to +0.05 and just includes 0 (two-sided p about 0.07). I read it as likely, not settled, and stronger evidence than the first three seeds gave.
+
+All 9 pairs, data 77, difference = growing minus fixed:
+
+| seed | fixed steps | growing test % | fixed test % | test diff | growing train % | fixed train % | growing s | fixed s |
+|---|---|---|---|---|---|---|---|---|
+| 1 (unequal time, already seen) | 4000 | 3.0 | 3.0 | 0.0 | 1.2 | 1.6 | 4495 | 3674 |
+| 2 (unequal time, already seen) | 4000 | 2.8 | 2.5 | +0.3 | 1.1 | 1.6 | 4284 | 3597 |
+| 3 (unequal time, already seen) | 4000 | 2.4 | 3.2 | -0.8 | 1.1 | 1.9 | 4598 | 3594 |
+| 4 | 4900 | 2.5 | 3.0 | -0.5 | 1.3 | 1.7 | 3992 | 3869 |
+| 5 | 4900 | 2.6 | 2.9 | -0.3 | 1.1 | 1.7 | 3983 | 3971 |
+| 6 | 4900 | 2.8 | 3.1 | -0.3 | 1.2 | 1.7 | 4205 | 4067 |
+| 7 | 4900 | 2.5 | 3.1 | -0.6 | 1.2 | 1.8 | 4140 | 4088 |
+| 8 | 4900 | 3.0 | 2.9 | +0.1 | 1.2 | 1.6 | 4232 | 4207 |
+| 9 | 4900 | 2.2 | 3.7 | -1.5 | 1.2 | 1.7 | 4233 | 4209 |
+
+| pairs | growing test % | fixed test % | mean diff | SE | 95% interval | lower / tie / higher | time ratio |
+|---|---|---|---|---|---|---|---|
+| 4-9 (main test) | 2.60 | 3.12 | -0.52 | 0.22 | -1.08 to +0.05 | 5 / 0 / 1 | 1.015 |
+| 1-3 | 2.73 | 2.90 | -0.17 | 0.33 | -1.58 to +1.25 | 1 / 1 / 1 | 1.23 |
+| all 9 | 2.64 | 3.04 | -0.40 | 0.18 | -0.82 to +0.02 | 6 / 1 / 2 | 1.08 |
+
+The row of all 9 mixes two different fixed batches and three pairs already seen, so it is descriptive only.
+
+MY PREDICTIONS (sent before any run):
+1. Mean diff -0.1, between -0.5 and +0.3: WRONG, -0.52 is just outside. I underestimated the effect.
+2. Growing lower in 3 or 4 of 6: WRONG, 5 of 6.
+3. Interval contains 0: right, but only just.
+4. Train error lower for growing in all 6: right (in all 9, by 0.4 to 0.8 points).
+5. Mean seconds within 5%: right (1.5%).
+
+CAUTIONS:
+- Seed 9 alone (-1.5) supplies half of the summed difference. Checked afterwards, not planned: without it the mean is -0.32 with an interval of about -0.65 to +0.01, so the direction does not hang on it, but the size does.
+- 900 more steps did not visibly help the fixed batch (3.12 with 4900 steps, 2.90 with 4000). The seeds differ, so this is not a clean comparison.
+- All 9 pairs use one data set. The intervals cover training seeds only, not other data.
+- Equal time holds for this mix of neighbours: two growing and two fixed runs at once. The timing test showed that slowdown depends on the size of the steps.
+
+NEXT, if you want it settled: please do not simply add seeds to data 77 until the interval clears 0, which would bias the test. A fixed number of new pairs on unused data sets, for example 12 pairs over 3 or 4 of them, analysed on their own, would test both open points. With a spread near 0.54, 12 pairs would show a true gain of 0.5 with roughly 80% power or a little more.
+
+HOW IT WAS RUN: 4 jobs, one thread each, 3 tracked rounds of two pairs, each round started together. Test errors were looked at only after all 12 runs. Nothing detached; no code change, commit, push or post.
+
+LINES, verbatim (log sha256 3cd146463b12f49f520296fa55b0598b831919e20004cc740961d0f53682af4f):
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4900 --seeds 4 || positions [33, 33] | seed 4 | wrong: train   1.7% test   3.0% | 1664 shared gates with 4 wires | 3869 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4900 --seeds 5 || positions [33, 33] | seed 5 | wrong: train   1.7% test   2.9% | 1664 shared gates with 4 wires | 3971 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 5 || positions [33, 33] | seed 5 | wrong: train   1.1% test   2.6% | 1664 shared gates with 4 wires | 3983 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 4 || positions [33, 33] | seed 4 | wrong: train   1.3% test   2.5% | 1664 shared gates with 4 wires | 3992 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4900 --seeds 6 || positions [33, 33] | seed 6 | wrong: train   1.7% test   3.1% | 1664 shared gates with 4 wires | 4067 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4900 --seeds 7 || positions [33, 33] | seed 7 | wrong: train   1.8% test   3.1% | 1664 shared gates with 4 wires | 4088 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 7 || positions [33, 33] | seed 7 | wrong: train   1.2% test   2.5% | 1664 shared gates with 4 wires | 4140 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 6 || positions [33, 33] | seed 6 | wrong: train   1.2% test   2.8% | 1664 shared gates with 4 wires | 4205 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4900 --seeds 8 || positions [33, 33] | seed 8 | wrong: train   1.6% test   2.9% | 1664 shared gates with 4 wires | 4207 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 4000:4900 --seeds 9 || positions [33, 33] | seed 9 | wrong: train   1.7% test   3.7% | 1664 shared gates with 4 wires | 4209 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 8 || positions [33, 33] | seed 8 | wrong: train   1.2% test   3.0% | 1664 shared gates with 4 wires | 4232 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 77 --stages 1000:4000 4000:1500 16000:350 --seeds 9 || positions [33, 33] | seed 9 | wrong: train   1.2% test   2.2% | 1664 shared gates with 4 wires | 4233 s
