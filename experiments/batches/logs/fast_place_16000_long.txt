@@ -1,0 +1,25 @@
+# fast_place_16000_long, report of the batch session
+
+fast_place_16000_long is complete (4 of 4, no FAILED lines); fast_place_pool started 19:13:47 UTC from d440ce0. Seed 1 lines were in my last message. Seed 2, nothing dropped:
+
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 9000 --gates 16384 --seeds 2 || in order, 16000 examples, 16384 gates, batch 4096 | seed 2 | wrong: train  0.00% test  1.20% | loss 13 at sharpness 1.4 | 11232 gates at work | 1323817 tries, 1200002 tested, 76665 accepted | after seconds: train/test (accepted): 30: 6.5/6.4 (2474), 60: 3.2/3.6 (3967), 120: 1.8/2.7 (5982), 240: 0.7/2.2 (8676), 480: 0.2/2.0 (12120), 900: 0.0/1.5 (16530), 1800: 0.0/1.4 (23845), 3600: 0.0/1.2 (35630), 5400: 0.0/1.2 (48026) | 9000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 9000 --gates 16384 --half-mirrored --seeds 2 || half mirrored, 16000 examples, 16384 gates, batch 4096 | seed 2 | wrong: train  0.00% test  2.30% | loss 143 at sharpness 1.4 | 11547 gates at work | 1344841 tries, 1182798 tested, 46484 accepted | after seconds: train/test (accepted): 30: 22.8/23.8 (2207), 60: 11.9/13.4 (3686), 120: 6.1/7.5 (5831), 240: 3.2/4.6 (8815), 480: 1.7/4.0 (12226), 900: 0.6/2.9 (16475), 1800: 0.1/2.9 (22301), 3600: 0.0/2.4 (30236), 5400: 0.0/2.2 (36239) | 9000 s
+
+Test error, seeds 1 and 2 (mean):
+- 16000 examples, 6000 s: ordinary 1.45 1.30 (1.375), half mirrored 2.35 2.15 (2.25)
+- 16000 examples, 9000 s: ordinary 1.25 1.20 (1.225), half mirrored 2.00 2.30 (2.15)
+- 32000 examples, 9000 s: ordinary 0.95 1.20 (1.075), half mirrored 2.00 1.90 (1.95)
+More time alone, same test curves: -0.15 and -0.10; half mirrored seed 2 went up by 0.15. Equal time, 16000 to 32000: -0.15 and -0.20, but on DIFFERENT test curves, with standard errors of about 0.34 and 0.45. So these runs do not show that 32000 beats 16000 at equal time. About half of the earlier 0.3 gap goes with the extra time.
+
+Predictions (sha256 97f3da92...): P1 held (1.225, above 1.08). P2 held (2.15, above 1.95). P3 held, just: ordinary moved exactly 0.15, the limit. P4 held for the measured means (0.15 and 0.20), subject to the errors above. P5 held (training error 0.00 in all four). P6 held (1.299 to 1.345 million tries).
+
+fast_place_pool: I used d440ce0 itself, not the branch tip, since discover_sharing.py and input_bits.py changed after it. At d440ce0 all four file sums match my patch, the 12 lines are the same, and fast_place.py check exits 0. Peak memory at full size: 6.3 GB for 32000 examples, 2.5 GB for 8000. States are being saved and KEEP_CIRCUIT is set. End about 10:30 UTC tomorrow (26 December).
+
+Predictions, written 19:13:47 UTC before the first run, sha256 84de59868e35f271531a76f845955fa1e183a7353c0126e67bbe714cbc77d763. Differences are smaller size minus larger size, in points, so positive means more examples are better:
+P1 8000 to 16000 positive in all four cases: 88 %. Mean ordinary 0.45 (0.2 to 0.7), half mirrored 0.9 (0.5 to 1.4).
+P2 16000 to 32000 positive in all four cases: 60 %. Mean ordinary 0.15 (0.0 to 0.3), half mirrored 0.25 (0.0 to 0.5).
+P3 the second doubling gains less than the first, mean of each kind: 88 %.
+P4 half mirrored gains more than ordinary from 8000 to 16000, both data seeds: 80 %.
+P5 training error 0.00 in all twelve: 65 %.
+P6 tries at 32000 within 15 % of those at 8000, same data and kind, all four: 50 %.
+The analysis is as fixed earlier: a step counts as shown only if all four differences also agree in sign.
