@@ -1,0 +1,71 @@
+# growing_equal_101_104, report of the batch session
+
+growing_equal_101_104 is done (ac49600): 24 of 24 runs, no failure, no run interrupted.
+
+RESULT: HELD by your rule. The mean paired test difference (growing minus fixed) is -0.42 points, 95% t interval -0.65 to -0.18 (11 degrees of freedom), so it is below 0 and excludes 0. t = -3.9, two-sided p about 0.002. Mean test error is 2.26% for the growing batch and 2.68% for 4000:4900. Growing is lower in 10 pairs, tied in 1, higher in 1.
+
+| data | seed | growing test % | fixed test % | test diff | growing train % | fixed train % | growing s | fixed s |
+|---|---|---|---|---|---|---|---|---|
+| 101 | 1 | 2.2 | 2.5 | -0.3 | 1.1 | 1.8 | 4139 | 4115 |
+| 101 | 2 | 2.1 | 2.1 | 0.0 | 1.3 | 1.6 | 4152 | 4106 |
+| 101 | 3 | 2.1 | 2.8 | -0.7 | 1.2 | 1.6 | 4141 | 4015 |
+| 102 | 1 | 2.4 | 3.5 | -1.1 | 1.2 | 1.7 | 4173 | 4054 |
+| 102 | 2 | 2.4 | 3.1 | -0.7 | 1.1 | 1.4 | 4493 | 4329 |
+| 102 | 3 | 2.6 | 2.7 | -0.1 | 1.1 | 1.3 | 4546 | 4399 |
+| 103 | 1 | 1.6 | 2.3 | -0.7 | 1.1 | 1.6 | 4193 | 4189 |
+| 103 | 2 | 2.1 | 2.4 | -0.3 | 1.1 | 1.5 | 4218 | 4165 |
+| 103 | 3 | 1.9 | 2.2 | -0.3 | 1.2 | 1.7 | 4665 | 4640 |
+| 104 | 1 | 2.4 | 3.1 | -0.7 | 1.1 | 1.6 | 4675 | 4632 |
+| 104 | 2 | 2.6 | 2.9 | -0.3 | 1.1 | 1.6 | 4266 | 4239 |
+| 104 | 3 | 2.7 | 2.5 | +0.2 | 1.1 | 1.5 | 4208 | 4076 |
+| mean | | 2.26 | 2.68 | -0.42 | 1.14 | 1.58 | 4322 | 4247 |
+
+| data | 101 | 102 | 103 | 104 |
+|---|---|---|---|---|
+| mean test diff | -0.33 | -0.63 | -0.43 | -0.27 |
+
+ROBUSTNESS (checked afterwards, not part of the rule):
+- Pairs that share a data set may not be independent. Taking the 4 data sets as the units, the interval is still -0.67 to -0.16 (3 degrees of freedom).
+- No single pair carries it: leaving out any one gives a mean between -0.36 and -0.47, and the interval always excludes 0.
+
+MY PREDICTIONS (sent before any run), all right:
+1. Mean diff -0.4, between -0.7 and -0.1: -0.42.
+2. Held, probability about 60%: held.
+3. Growing lower in 9 of 12, between 7 and 11: 10 and a tie, so 10.5.
+4. Below 0 on at least 3 of 4 data sets: all 4.
+5. Train error lower in all 12: yes, by 0.2 to 0.7 points.
+6. Mean seconds within 5%: 1.8%. In every pair the growing run was the slower one, by 0.1% to 3.8%, which is a small advantage for it.
+
+WHAT THIS DOES NOT SHOW:
+- It covers this one setting: 1024:8:1, 64 votes, 4 wires, 16000 examples, these three stages against 4000:4900.
+- It does not say why it helps. Sharpness follows the share of steps done, so batch size and softness change together, and the large batches fall in the late, sharp steps. I also can't say which stage matters.
+- 4000:4900 was chosen for equal time, not tuned. A better fixed batch at this time is possible.
+- Equal time holds for two growing and two fixed runs side by side. The timing test showed the slowdown depends on the neighbours, and full-length time without neighbours is not measured for the fixed batch.
+
+HOW IT WAS RUN: `counting.py check` passed first. Lines unchanged, 4 jobs, one thread each, 6 tracked rounds of two pairs, each round started together, KEEP_STATE set (nothing had to be continued). Test errors were looked at only after all 24 runs. Nothing detached; no code change, commit, push or post.
+
+LINES, verbatim result part, in log order. Every line starts with `counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 ` and every result with `positions [33, 33] | seed N | ` as well as `1664 shared gates with 4 wires`; I left out only these constant parts. sha256 of the full log: 82ad1b7a2e25549b62e40aa4ed44a3d8691e1adf931302e38122af6be52b8d7e
+--data 101 --stages 4000:4900 --seeds 2 || wrong: train   1.6% test   2.1% | 4106 s
+--data 101 --stages 4000:4900 --seeds 1 || wrong: train   1.8% test   2.5% | 4115 s
+--data 101 --stages 1000:4000 4000:1500 16000:350 --seeds 1 || wrong: train   1.1% test   2.2% | 4139 s
+--data 101 --stages 1000:4000 4000:1500 16000:350 --seeds 2 || wrong: train   1.3% test   2.1% | 4152 s
+--data 101 --stages 4000:4900 --seeds 3 || wrong: train   1.6% test   2.8% | 4015 s
+--data 102 --stages 4000:4900 --seeds 1 || wrong: train   1.7% test   3.5% | 4054 s
+--data 101 --stages 1000:4000 4000:1500 16000:350 --seeds 3 || wrong: train   1.2% test   2.1% | 4141 s
+--data 102 --stages 1000:4000 4000:1500 16000:350 --seeds 1 || wrong: train   1.2% test   2.4% | 4173 s
+--data 102 --stages 4000:4900 --seeds 2 || wrong: train   1.4% test   3.1% | 4329 s
+--data 102 --stages 4000:4900 --seeds 3 || wrong: train   1.3% test   2.7% | 4399 s
+--data 102 --stages 1000:4000 4000:1500 16000:350 --seeds 2 || wrong: train   1.1% test   2.4% | 4493 s
+--data 102 --stages 1000:4000 4000:1500 16000:350 --seeds 3 || wrong: train   1.1% test   2.6% | 4546 s
+--data 103 --stages 4000:4900 --seeds 2 || wrong: train   1.5% test   2.4% | 4165 s
+--data 103 --stages 4000:4900 --seeds 1 || wrong: train   1.6% test   2.3% | 4189 s
+--data 103 --stages 1000:4000 4000:1500 16000:350 --seeds 1 || wrong: train   1.1% test   1.6% | 4193 s
+--data 103 --stages 1000:4000 4000:1500 16000:350 --seeds 2 || wrong: train   1.1% test   2.1% | 4218 s
+--data 104 --stages 4000:4900 --seeds 1 || wrong: train   1.6% test   3.1% | 4632 s
+--data 103 --stages 4000:4900 --seeds 3 || wrong: train   1.7% test   2.2% | 4640 s
+--data 103 --stages 1000:4000 4000:1500 16000:350 --seeds 3 || wrong: train   1.2% test   1.9% | 4665 s
+--data 104 --stages 1000:4000 4000:1500 16000:350 --seeds 1 || wrong: train   1.1% test   2.4% | 4675 s
+--data 104 --stages 4000:4900 --seeds 3 || wrong: train   1.5% test   2.5% | 4076 s
+--data 104 --stages 1000:4000 4000:1500 16000:350 --seeds 3 || wrong: train   1.1% test   2.7% | 4208 s
+--data 104 --stages 4000:4900 --seeds 2 || wrong: train   1.6% test   2.9% | 4239 s
+--data 104 --stages 1000:4000 4000:1500 16000:350 --seeds 2 || wrong: train   1.1% test   2.6% | 4266 s
