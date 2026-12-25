@@ -1,0 +1,115 @@
+# counting_sharp_steps, report of the batch session
+
+Separating test done: all 4 runs finished, none failed ((b) stopped once at 114 min and continued with KEEP_STATE).
+
+RESULT: longer runs are not worse in themselves. Extra steps after full sharpness (b) and both stages lengthened in proportion (c) end where the short schedule does. By the reading fixed before the start: the harm came from the first stage ending too early in the sharpness schedule. Longer runs do not gain anything either.
+
+Plain, data 7, 1024:5:1, 64 votes, train 0.0 everywhere, held %
+run                                                  | seed 1 | seed 2 | mean | seconds | first stage ends at
+(a) 1000:3000 4000:1700                              | 2.8    | 2.5    | 2.65 | 4489    | 64% of the schedule
+(b) 1000:3000 4000:5100 --sharp-steps 4700           | 2.9    | 2.5    | 2.70 | 9302    | 64%
+(c) 1000:5300 4000:3000                              | 2.5    | 2.8    | 2.65 | 5670    | 64%
+earlier: 1000:3000 4000:5100, schedule over all 8100 | 3.1    | 3.1    | 3.10 | 9456    | 37%
+Differences by seed: (b)-(a) +0.1, 0.0; (c)-(a) -0.3, +0.3; earlier-(b) +0.2, +0.6.
+(b) and the earlier run have the same stages and the same number of steps; only the sharpness differs.
+Comparators / wires / two-input gates per place: (b) 331/2876/4111 and 337/2901/4204; (c) 350/2831/4294 and 339/2810/4231.
+
+(b) REALLY PASSES THROUGH (a): I took (b)'s saved states at steps 4655 (seed 1) and 4600 (seed 2) and continued them with (a)'s command. Both printed (a)'s old line in every figure except seconds (2.8, 346, 3001, 4246 and 2.5, 353, 2995, 4302). So (b)-(a) is exactly the effect of the 3400 added steps. Along them held wanders without a trend: seed 1 between 2.55 and 3.15, seed 2 between 2.3 and 2.55.
+
+CORRECTIONS THIS FORCES
+1. Judge at equal time: 1000:3000 4000:5100 and 4000:9000 with --judge had the same fault, the first stage ending at 37% and 25% of the schedule. So "longer judging is worse" (3.28 against 2.70) compared a badly proportioned schedule and does not show that the judge fails at equal time. That is my own suggestion that went wrong: I asked for more late steps only. A fair version is 1000:9000 4000:5100 with --judge 16000 --tries 8, about 14100 steps and roughly 4000 s. The short judge result (2.92 against 2.70, p = 0.14) is not affected.
+2. I wrote that train reaches 0 at about 70% of every schedule. That holds only for those four runs. Here it is first 0 at 82-83% of the 4700-step schedule in (b), and at 77-78% in (c).
+
+LIMITS
+- 2 seeds, one shared set of 2000 held examples on which (a) was also picked. (c) differs from (a) by 0.3 in opposite directions, so equality is known only to a few tenths.
+- (b) rules out length alone. (c) and the earlier run differ in how the steps are divided AND in where the switch falls in the schedule, so "switch at about 64%" is the simplest reading and not a tuned optimum. Not tested: other switch points.
+- Times of (c) are somewhat high, because my comparison runs were competing for the processor at its start.
+
+PREDICTIONS
+1. (b) 2.65 (2.3-3.0): 2.70, right. Below 3.1: right. Change from (a) 0.0: +0.05, right.
+2. (c) 2.85 (2.5-3.2): 2.65, inside the range. Below 3.1: right. Above (a), 70% sure: WRONG, equal.
+3. Train 0.0 in all 4: right.
+4. Time (b) 2 h 40: 2 h 34 and 2 h 36, right. (c) about 2 h: WRONG, 95 min.
+
+THE OPTION
+counting.py sha256 before ea487fa03c345ce243169f900f14be0ee545abb5fb9d81401ac7d389690ccf2c (07a082b)
+counting.py sha256 after  275df56c75bd0a4d9861ef25c30c8aa554a694d6edf2bbc435a04a6802d7e973
+Checks
+- counting.py check passes, exit 0.
+- Unused, old against new code, short runs (256:5:1, 16 votes, 1000:60 4000:20, seed 9): the kept circuits are identical, plain and with --judge 16000 --tries 4. The --keep file gains one entry, sharp_steps, among its saved arguments.
+- Unused, the KEEP_STATE file name is the same with old and new code (8ad4921295fe5703 for one test command).
+- --sharp-steps equal to the number of steps gives the identical circuit; half of it gives another one.
+- A 110-step run with --sharp-steps 80 equals the 80-step run after each of its 80 steps.
+- --verbose does not change a run.
+These tests are in my scratch folder; I did not add one to check().
+
+DIFF (apply in experiments/; check the sha256 afterwards)
+--- a/counting.py
++++ b/counting.py
+@@ -594,7 +594,7 @@
+         return at
+ 
+ 
+-def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, sharp=1., single=False, watch=None, free=None, judge=0, margin=0., tries=1, alone=False, probe=None, state=None):
++def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, sharp=1., single=False, watch=None, free=None, judge=0, margin=0., tries=1, alone=False, probe=None, state=None, ramp=0):
+     """
+     X (channels, examples, places), the last channel constant 0. free: Comparators, the channels after those of X.
+     batch: examples per step, or stages [(examples per step, steps), ...]
+@@ -603,6 +603,7 @@
+     tries: the best candidates of every gate are judged, not only the first. alone: changes are not tried all together before.
+     probe: a list, gets (step, changes, gain on the batch, gain on `judge` examples, its standard error, accepted), while the batch decides
+     state: keeps an unfinished run in a file, to continue after an interruption, see Kept
++    ramp: the sharpness rises as in a run of so many steps, and stays after them. 0: of all steps
+     """
+     rng, d, at, n = m.rng, m.d, m.at, get_num_threads()
+     stages = [(batch, steps)] if np.isscalar(batch) else batch
+@@ -637,7 +638,7 @@
+         else:
+             assert max(sizes) + judge &lt;= X.shape[1]
+     for step in range(done, steps):
+-        f = step / steps
++        f = step / (ramp or steps)
+         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / m.votes ** .5)
+         if E != sizes[step]:
+             E = sizes[step]
+@@ -1309,6 +1310,7 @@
+     p.add_argument('--inputs', type=float, default=.1, help='share of the candidate wires that come from the inputs')
+     p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start')
+     p.add_argument('--sharp', type=float, default=1., help='and from 80%% of the steps on. Equal to --sharp0: no schedule')
++    p.add_argument('--sharp-steps', type=int, default=0, help='the sharpness rises as in a run of so many steps, and stays after them. 0: of all steps')
+     p.add_argument('--single', action='store_true', help='if the changes of a step fail together, try them one after the other')
+     p.add_argument('--judge', type=int, default=0, help='accept changes on so many other examples, or on all if there are not more. 0: on the batch that proposed them')
+     p.add_argument('--margin', type=float, default=0., help='with --judge: the gain has to exceed so many standard errors')
+@@ -1353,7 +1355,7 @@
+             wrong = lambda x, z: 100 * float((votes(x).argmax(0) != z).mean())
+             seen, track, state = [], [], None
+             if os.environ.get('KEEP_STATE'):
+-                name = hashlib.sha256(repr((sorted((k, v) for k, v in vars(a).items() if k != 'seeds'), seed)).encode()).hexdigest()[:16]
++                name = hashlib.sha256(repr((sorted((k, v) for k, v in vars(a).items() if k != 'seeds' and (k != 'sharp_steps' or v)), seed)).encode()).hexdigest()[:16]
+                 os.makedirs(os.environ['KEEP_STATE'], exist_ok=True)
+                 state = Kept(os.path.join(os.environ['KEEP_STATE'], name), also=(seen, track))
+                 states.append(state)
+@@ -1366,7 +1368,7 @@
+                     track.append(int((free.n[c] == 0).sum()))
+                 say(s, loss, kept)
+             say = lambda s, loss, kept: seen.append(kept) or print(f'  step {s}: loss {loss:.3f}, kept {np.mean(seen[-a.steps // 10:]):.1f} per step, none in {100 * np.mean(np.array(seen[-a.steps // 10:]) == 0):.0f}%, test {wrong(Xt, yt):.1f}%, {clock():.0f} s', flush=True) if a.verbose and s % (a.steps // 10) == 0 else seen.append(kept)
+-            learn(m, X, y, a.steps, a.pick, a.candidates, stages, a.inputs, a.sharp0, a.sharp, a.single, follow, free, a.judge, a.margin, a.tries, a.alone, state=state)
++            learn(m, X, y, a.steps, a.pick, a.candidates, stages, a.inputs, a.sharp0, a.sharp, a.single, follow, free, a.judge, a.margin, a.tries, a.alone, state=state, ramp=a.sharp_steps)
+             seconds = clock()
+             if a.save:
+                 np.save(f'{a.save}.{seed}', np.concatenate([votes(Xt), yt[None]]))
+END OF DIFF
+
+COMPLETE RESULT LINES (all start with: counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64)
+--stages 1000:3000 4000:5100 --sharp-steps 4700 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   0.0% held   2.9% | 1664 shared gates with 4 wires | 9249 s | 331 comparators on 2876 wires, 4111 two-input gates per place | 0 prepared bits on 0 wires
+--stages 1000:3000 4000:5100 --sharp-steps 4700 --seeds 2 || positions [36, 36] | seed 2 | wrong: train   0.0% held   2.5% | 1664 shared gates with 4 wires | 9356 s | 337 comparators on 2901 wires, 4204 two-input gates per place | 0 prepared bits on 0 wires
+--stages 1000:5300 4000:3000 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   0.0% held   2.5% | 1664 shared gates with 4 wires | 5721 s | 350 comparators on 2831 wires, 4294 two-input gates per place | 0 prepared bits on 0 wires
+--stages 1000:5300 4000:3000 --seeds 2 || positions [36, 36] | seed 2 | wrong: train   0.0% held   2.8% | 1664 shared gates with 4 wires | 5619 s | 339 comparators on 2810 wires, 4231 two-input gates per place | 0 prepared bits on 0 wires
+
+CURVES FROM THE SAVED STATES (step:train/held)
+(b) s1: 1423:11.3/12.3 2397:5.775/6.95 3031:2.85/4.55 3175:2.05/3.9 3298:1.5/3.65 3426:0.825/3.25 3558:0.5/3.15 3735:0.025/2.9 3892:0/2.7 4060:0/2.8 4232:0/2.9 4385:0/2.85 4521:0/3.0 4655:0/2.9 4805:0/2.75 4989:0/2.55 5131:0/2.7 5252:0/2.6 5396:0/2.8 5541:0/2.8 5678:0/2.8 5829:0/2.85 5972:0/3.0 6108:0/2.85 6254:0/2.7 6395:0/2.9 6520:0/2.9 6648:0/2.95 6782:0/2.85 6921:0/3.15 7067:0/3.0 7191:0/3.1 7340:0/3.1 7487:0/2.85 7620:0/2.85 7753:0/2.8 7878:0/2.95 8019:0/2.85
+(b) s2: 1202:15.9/17.45 2260:6.9/7.85 3005:3.425/4.55 3146:2.525/4.1 3271:1.425/3.55 3396:0.875/3.2 3532:0.375/3.05 3704:0.025/2.9 3850:0/2.7 4005:0/2.5 4166:0/2.5 4323:0/2.55 4465:0/2.6 4600:0/2.45 4747:0/2.55 4934:0/2.55 5071:0/2.55 5189:0/2.45 5335:0/2.35 5474:0/2.5 5609:0/2.4 5751:0/2.4 5898:0/2.45 6034:0/2.55 6175:0/2.5 6315:0/2.35 6447:0/2.45 6582:0/2.45 6716:0/2.4 6862:0/2.45 7004:0/2.3 7125:0/2.35 7266:0/2.35 7425:0/2.45 7559:0/2.4 7683:0/2.4 7813:0/2.5 7957:0/2.45
+(c) s1: 1380:17.225/21.0 2795:8.925/10.25 3947:5.4/6.55 4838:3.775/5.3 5372:2.3/4.45 5530:1.775/4.15 5670:1.275/3.7 5834:0.9/3.4 6014:0.6/3.35 6179:0.175/2.9 6337:0.025/2.95 6500:0/2.9 6638:0/2.8 6782:0/2.7 6911:0/2.8 7055:0/2.75 7188:0/2.7 7364:0/2.7 7519:0/2.55 7706:0/2.6 7880:0/2.75 8040:0/2.75 8189:0/2.7
+(c) s2: 1404:15.725/19.2 2825:8.725/10.55 4038:4.85/6.25 4999:3.3/4.45 5410:2.175/4.3 5550:1.425/3.75 5702:1.075/3.75 5891:0.65/3.55 6079:0.2/3.3 6231:0.1/3.05 6379:0/3.1 6534:0/3.25 6684:0/2.9 6828:0/3.1 6956:0/3.2 7100:0/3.1 7227:0/3.05 7375:0/2.95 7539:0/2.8 7735:0/2.6 7926:0/2.45 8105:0/2.6 8259:0/2.7
+
+The checkout is unchanged (git status empty, detached at 07a082b; the edit is only in my scratch copy). Nothing committed, pushed or posted.

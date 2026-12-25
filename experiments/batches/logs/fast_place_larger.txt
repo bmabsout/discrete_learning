@@ -1,0 +1,50 @@
+# fast_place_larger, report of the batch session
+
+fast_place_larger: 4 of 4 finished, none FAILED. At commit 3ed8f09. Tuning data (50).
+
+RESULT, test at 6000 s (train 0.00 in all four)
+                       ordinary   half mirrored
+  32768 gates, seed 1    1.30        2.10
+  16384 gates, seed 2    1.30        2.15
+With the earlier runs (ordinary / half mirrored):
+   gates   seed 1        seed 2        mean
+    8192   1.20 / 2.65   1.45 / 2.30   1.32 / 2.48
+   16384   1.45 / 2.35   1.30 / 2.15   1.38 / 2.25
+   32768   1.30 / 2.10   not run
+- Ordinary: no gain beyond 8192 is visible. All five runs from 8192 up lie between 1.20 and 1.45.
+- Half mirrored: test error falls with size in each comparison with the same seed (seed 1: 2.65, 2.35, 2.10; seed 2: 2.30, 2.15). The steps are 0.15 to 0.30, and seeds differ by 0.20 to 0.35 at one size, so this is a consistent direction, not a settled size of effect. 32768 has one seed.
+
+Test / train at each mark (s)
+  ordinary        30       60       120      240      480      900      1800     3600     5400
+  16384 seed 1  7.6/7.4  4.2/3.4  2.8/1.8  2.1/0.8  1.9/0.3  1.7/0.1  1.6/0.0  1.3/0.0  1.2/0.0   (last batch)
+  16384 seed 2  6.8/6.6  3.7/3.4  2.9/1.9  2.3/0.8  2.0/0.2  1.5/0.0  1.5/0.0  1.2/0.0  1.1/0.0
+  32768 seed 1 10.5/10.3 4.7/4.1  2.9/1.8  2.0/0.8  1.8/0.2  1.4/0.0  1.4/0.0  1.1/0.0  1.3/0.0
+  mirrored
+  16384 seed 1 25.2/24.5 13.5/12.3 8.2/6.4 5.1/3.5  3.6/1.9  3.0/0.9  2.6/0.2  2.2/0.0  2.1/0.0   (last batch)
+  16384 seed 2 24.5/23.1 13.7/12.1 7.8/6.2 4.5/3.4  3.8/1.7  2.9/0.6  2.8/0.1  2.5/0.0  2.4/0.0
+  32768 seed 1 34.1/33.3 17.3/15.1 9.4/7.2 5.1/3.5  3.9/1.5  3.5/0.6  3.0/0.1  2.5/0.0  2.2/0.0
+On mirrored, 32768 is behind 16384 (seed 1) at every mark except 240 s (level), by 0.1 at 5400 s, and ahead only at the end (2.10 against 2.35). So its lead rests on the last 600 s, in which 16384 went from 2.1 to 2.35. Read the 32768 gain on mirrored with that in mind.
+
+PREDICTIONS (written down before any of these runs)
+Test, predicted -&gt; found: 32768 seed 1 1.35/2.3 -&gt; 1.30/2.10; 16384 seed 2 1.35/2.3 -&gt; 1.30/2.15.
+1. 32768 within 0.4 points of 16384 seed 1 in both kinds: MET (0.15, 0.25 better).
+2. 16384 mean of two seeds against 8192: within 0.2 on ordinary, lower on mirrored: MET (1.38 against 1.32; 2.25 against 2.48).
+3. Train at most 0.02 at the end in all four: MET.
+4. Tries for 32768 at least 85% of those for 16384: MET (90% and 89% of seed 2, which had the same load).
+5. At 240 s 32768 within 0.5 of 16384 (seed 1): MET (2.0 against 2.1, 5.1 against 5.1).
+
+A CORRECTION TO THE LAST REPORT ON LOAD
+There I said four at a time cost 16384 nothing, from a 70 s test. Over a full run that looks wrong: 16384 made 864 and 886 thousand tries now, two at a time, against 792 and 778 thousand then, four at a time: 9 and 14% more. The seed differs too, so I cannot say how much is the load. 8192 also made 2 to 4% fewer tries four at a time. The sizes within the last batch shared one load, but may not have suffered from it equally. "Time per try hardly depends on size" becomes: at equal load, 32768 makes about 10% fewer tries than 16384.
+The comparison of 32768 with 16384 seed 1 is therefore two at a time against four at a time.
+
+HOW IT WAS RUN
+- 32768 needs 6.1 GB at peak, so two at a time; a 16384 run (3.4 GB) beside them would not have fitted safely. Each size ran as a pair, ordinary with mirrored.
+- The 16384 pair was stopped on purpose by the task limit and continued from its state saved at about 12 minutes.
+- input_bits.py changed between 3d622c6 and 3ed8f09. I checked that the prepared train and test data are byte-identical for both kinds, so the runs are comparable.
+- fast_place.py is unchanged (sha256 f569fca6...). No commits, pushes, posts or detached processes; the repository is unchanged; nothing is running.
+
+LOG (verbatim)
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 32768 --seeds 1 || in order, 16000 examples, 32768 gates, batch 4096 | seed 1 | wrong: train  0.00% test  1.30% | loss 13 at sharpness 1.4 | 22212 gates at work | 781451 tries, 744240 tested, 78558 accepted | after seconds: train/test (accepted): 30: 10.3/10.5 (2341), 60: 4.1/4.7 (4272), 120: 1.8/2.9 (6871), 240: 0.8/2.0 (10388), 480: 0.2/1.8 (15192), 900: 0.0/1.4 (21359), 1800: 0.0/1.4 (30156), 3600: 0.0/1.1 (48810), 5400: 0.0/1.3 (70514) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 32768 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 32768 gates, batch 4096 | seed 1 | wrong: train  0.00% test  2.10% | loss 144 at sharpness 1.4 | 22615 gates at work | 790816 tries, 741091 tested, 52559 accepted | after seconds: train/test (accepted): 30: 33.3/34.1 (2128), 60: 15.1/17.3 (3998), 120: 7.2/9.4 (6765), 240: 3.5/5.1 (10555), 480: 1.5/3.9 (15391), 900: 0.6/3.5 (20939), 1800: 0.1/3.0 (28153), 3600: 0.0/2.5 (39792), 5400: 0.0/2.2 (49533) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 16384 --half-mirrored --seeds 2 || half mirrored, 16000 examples, 16384 gates, batch 4096 | seed 2 | wrong: train  0.00% test  2.15% | loss 226 at sharpness 1.4 | 11467 gates at work | 885642 tries, 789007 tested, 37810 accepted | after seconds: train/test (accepted): 30: 23.1/24.5 (2169), 60: 12.1/13.7 (3630), 120: 6.2/7.8 (5766), 240: 3.4/4.5 (8744), 480: 1.7/3.8 (12353), 900: 0.6/2.9 (16484), 1800: 0.1/2.8 (22286), 3600: 0.0/2.5 (29926), 5400: 0.0/2.4 (35952) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 16384 --seeds 2 || in order, 16000 examples, 16384 gates, batch 4096 | seed 2 | wrong: train  0.00% test  1.30% | loss 26 at sharpness 1.4 | 11378 gates at work | 863867 tries, 793817 tested, 51106 accepted | after seconds: train/test (accepted): 30: 6.6/6.8 (2408), 60: 3.4/3.7 (3885), 120: 1.9/2.9 (5905), 240: 0.8/2.3 (8580), 480: 0.2/2.0 (12161), 900: 0.0/1.5 (16465), 1800: 0.0/1.5 (23617), 3600: 0.0/1.2 (34750), 5400: 0.0/1.1 (46774) | 6000 s

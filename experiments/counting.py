@@ -594,7 +594,7 @@ class Kept(State):
         return at
 
 
-def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, sharp=1., single=False, watch=None, free=None, judge=0, margin=0., tries=1, alone=False, probe=None, state=None):
+def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, sharp=1., single=False, watch=None, free=None, judge=0, margin=0., tries=1, alone=False, probe=None, state=None, ramp=0):
     """
     X (channels, examples, places), the last channel constant 0. free: Comparators, the channels after those of X.
     batch: examples per step, or stages [(examples per step, steps), ...]
@@ -603,6 +603,7 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
     tries: the best candidates of every gate are judged, not only the first. alone: changes are not tried all together before.
     probe: a list, gets (step, changes, gain on the batch, gain on `judge` examples, its standard error, accepted), while the batch decides
     state: keeps an unfinished run in a file, to continue after an interruption, see Kept
+    ramp: the sharpness rises as in a run of so many steps, and stays after them. 0: of all steps
     """
     rng, d, at, n = m.rng, m.d, m.at, get_num_threads()
     stages = [(batch, steps)] if np.isscalar(batch) else batch
@@ -637,7 +638,7 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
         else:
             assert max(sizes) + judge <= X.shape[1]
     for step in range(done, steps):
-        f = step / steps
+        f = step / (ramp or steps)
         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / m.votes ** .5)
         if E != sizes[step]:
             E = sizes[step]
@@ -1309,6 +1310,7 @@ if __name__ == '__main__':
     p.add_argument('--inputs', type=float, default=.1, help='share of the candidate wires that come from the inputs')
     p.add_argument('--sharp0', type=float, default=.03, help='how sharply votes count at the start')
     p.add_argument('--sharp', type=float, default=1., help='and from 80%% of the steps on. Equal to --sharp0: no schedule')
+    p.add_argument('--sharp-steps', type=int, default=0, help='the sharpness rises as in a run of so many steps, and stays after them. 0: of all steps')
     p.add_argument('--single', action='store_true', help='if the changes of a step fail together, try them one after the other')
     p.add_argument('--judge', type=int, default=0, help='accept changes on so many other examples, or on all if there are not more. 0: on the batch that proposed them')
     p.add_argument('--margin', type=float, default=0., help='with --judge: the gain has to exceed so many standard errors')
@@ -1353,7 +1355,7 @@ if __name__ == '__main__':
             wrong = lambda x, z: 100 * float((votes(x).argmax(0) != z).mean())
             seen, track, state = [], [], None
             if os.environ.get('KEEP_STATE'):
-                name = hashlib.sha256(repr((sorted((k, v) for k, v in vars(a).items() if k != 'seeds'), seed)).encode()).hexdigest()[:16]
+                name = hashlib.sha256(repr((sorted((k, v) for k, v in vars(a).items() if k != 'seeds' and (k != 'sharp_steps' or v)), seed)).encode()).hexdigest()[:16]
                 os.makedirs(os.environ['KEEP_STATE'], exist_ok=True)
                 state = Kept(os.path.join(os.environ['KEEP_STATE'], name), also=(seen, track))
                 states.append(state)
@@ -1366,7 +1368,7 @@ if __name__ == '__main__':
                     track.append(int((free.n[c] == 0).sum()))
                 say(s, loss, kept)
             say = lambda s, loss, kept: seen.append(kept) or print(f'  step {s}: loss {loss:.3f}, kept {np.mean(seen[-a.steps // 10:]):.1f} per step, none in {100 * np.mean(np.array(seen[-a.steps // 10:]) == 0):.0f}%, test {wrong(Xt, yt):.1f}%, {clock():.0f} s', flush=True) if a.verbose and s % (a.steps // 10) == 0 else seen.append(kept)
-            learn(m, X, y, a.steps, a.pick, a.candidates, stages, a.inputs, a.sharp0, a.sharp, a.single, follow, free, a.judge, a.margin, a.tries, a.alone, state=state)
+            learn(m, X, y, a.steps, a.pick, a.candidates, stages, a.inputs, a.sharp0, a.sharp, a.single, follow, free, a.judge, a.margin, a.tries, a.alone, state=state, ramp=a.sharp_steps)
             seconds = clock()
             if a.save:
                 np.save(f'{a.save}.{seed}', np.concatenate([votes(Xt), yt[None]]))

@@ -1,0 +1,67 @@
+# real_net_105_106, report of the batch session
+
+Real-valued networks on fast_place.py's data: done. All 60 runs finished (44 tuning, 16 final), none failed. The file real_net.py follows whole in the next message (10490 bytes, sha256 d7d859ce407d9f5a1402a8f5cbd3e53bbc1c1320850bc9d5acade860329fce82).
+
+RESULT, test error % (networks: seeds 1 / 2; fast learner: one seed)
+| curves | learner | data 105 | data 106 | mean |
+|---|---|---|---|---|
+| ordinary | fast learner | 1.65 | 1.25 | 1.45 |
+| ordinary | window network, same bits | 1.70 / 1.65 | 0.90 / 1.00 | 1.31 |
+| ordinary | CNN, original numbers | 0.95 / 0.55 | 0.30 / 0.25 | 0.51 |
+| half-mirrored | fast learner | 3.05 | 2.30 | 2.68 |
+| half-mirrored | window network, same bits | 2.10 / 2.15 | 1.20 / 1.30 | 1.69 |
+| half-mirrored | CNN, original numbers | 1.00 / 1.30 | 0.60 / 0.80 | 0.93 |
+
+WHAT IT SHOWS
+- Half-mirrored, same bits: real weights are about 1 point better, in every run on both data seeds.
+- Ordinary, same bits: NOT SETTLED. The mean is 0.14 better, but on data 105 the network is level with the circuit (1.68 against 1.65); the gain is all on 106.
+- The CNN is better than both everywhere, about a third of the circuit's error. It differs from the circuit in two ways at once (numbers instead of bits, and overlapping layers of convolutions instead of one window of 8), so this does not say which one matters.
+
+1. DID ONE EXIST? Partly. batches/baselines.py has a tuned CNN on the numbers with 16000 ordinary curves: 0.80 on data 50, 0.65 on data 53 (3 seeds each). It never ran on 105/106, nor on half-mirrored with 16000. The input_bits.py networks used other bits and data. So I wrote a file with two networks:
+- window: the counterpart of the circuit. The same 640 bits including the place bits, the same 33 windows, two hidden layers, votes added up. 595978 weights.
+- cnn: the 40 numbers plus one channel for the place, 4 convolutions of width 5 with batch norm and dropout, mean over places. 249866 weights.
+
+DATA CHECK: `real_net.py check` runs fast_place.py's own command lines until its data are ready and compares every array: training bits, classes, test bits, test classes, for data 50, 105, 106 and both kinds. All identical. The CNN's numbers, encoded again, give exactly the circuit's bits. The check also shows that a repeated run gives the same result. My first check run failed on a sanity limit of mine for a tiny window network (error 72.7, limit 70, guessing 90); I raised it to 80 before any tuning. The final file passes (exit 0).
+
+2. TUNING on data 50 only: 14000 examples to learn, judged on the last 2000 of the 16000. 8 settings (2 widths x 2 rates x 2 lengths) per network and kind with seed 1, the best three again with seed 2, lowest mean wins. Test curves were not used. Chosen (width, rate, epochs | held error):
+- cnn ordinary 128, .003, 100 | 0.33
+- cnn half-mirrored 128, .01, 30 | 0.60
+- window ordinary 512, .003, 30 | 0.88
+- window half-mirrored 512, .001, 100 | 1.38
+
+3. PREDICTIONS, written 06:15:35 UTC before any network was trained on 105/106
+- cnn ordinary 0.5 (0.3-0.9): got 0.51
+- cnn half-mirrored 0.9 (0.6-1.4): got 0.93
+- window ordinary 1.05 (0.7-1.5): got 1.31, in range but worse than my guess
+- window half-mirrored 1.7 (1.2-2.3): got 1.69
+- cnn below the fast learner on both kinds, 97%: yes
+- window below it, ordinary 85%, half-mirrored 93%: yes for both means, but see above for ordinary
+- 105 harder than 106 on half-mirrored for all three, 65%: yes
+
+WHAT SPEAKS AGAINST IT
+- Two data seeds, and the fast learner has one learning seed on each. 105 and 106 differ by more than some of the gaps between learners. On 2000 test curves, one standard error is about 0.27 points at 1.5%.
+- The window network may not be at its best. 512 was the widest I tried and the best. On ordinary curves the choice was close: 512, .001, 100 epochs had 0.90 against 0.875 (half an example) with a clearly lower held loss (0.027 against 0.036). I kept to the rule and ran nothing further after seeing results.
+- Small leak in tuning: bit thresholds (window) and the scale of the numbers (CNN) come from all 16000 curves, held ones included. No labels are involved, and the final runs are not affected.
+- Decay, dropout and depth were fixed, not tuned (CNN close to setting C1 of baselines.md; window decay 1, as in window_network.md).
+
+TIME per final run, one thread, 4 at once: cnn 762-826 s ordinary, 244-274 s half-mirrored; window 568-652 s and 1800-2126 s; the fast learner had 6000 s. Final runs 06:15:35 to 07:18:30 UTC.
+
+FINAL RUNS (net, kind, data, seed | train % | test % | test loss)
+cnn ordinary 105 s1 | 0.000 | 0.95 | 0.0238
+cnn ordinary 105 s2 | 0.000 | 0.55 | 0.0238
+cnn ordinary 106 s1 | 0.000 | 0.30 | 0.0073
+cnn ordinary 106 s2 | 0.000 | 0.25 | 0.0075
+cnn half-mirrored 105 s1 | 0.144 | 1.00 | 0.0353
+cnn half-mirrored 105 s2 | 0.088 | 1.30 | 0.0388
+cnn half-mirrored 106 s1 | 0.106 | 0.60 | 0.0209
+cnn half-mirrored 106 s2 | 0.088 | 0.80 | 0.0251
+window ordinary 105 s1 | 0.263 | 1.70 | 0.0502
+window ordinary 105 s2 | 0.219 | 1.65 | 0.0518
+window ordinary 106 s1 | 0.288 | 0.90 | 0.0324
+window ordinary 106 s2 | 0.294 | 1.00 | 0.0333
+window half-mirrored 105 s1 | 0.013 | 2.10 | 0.0592
+window half-mirrored 105 s2 | 0.019 | 2.15 | 0.0602
+window half-mirrored 106 s1 | 0.025 | 1.20 | 0.0404
+window half-mirrored 106 s2 | 0.019 | 1.30 | 0.0416
+
+torch 2.16.0+cpu is in a separate environment outside the repository. The checkout is still at 88a5c56 and clean; no commits, pushes or posts. I can send the full tuning log if you want it.
