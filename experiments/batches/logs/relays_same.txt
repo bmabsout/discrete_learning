@@ -1,0 +1,123 @@
+# relays_same, report of the batch session
+
+RESULT: --same with --carry 3 does NOT rescue mirrored 98 s2 (13% exactly upside down), and aba 7 s1 drops from 82% to 18%. I would not adopt it. All six runs finished, none failed.
+
+Option: after the usual 8 starts, every fit gets one more start per setting, with all units at that setting (8 for generic, none singled out). The random numbers those starts use are given back.
+
+TABLE: --carry 3 alone -&gt; --carry 3 --same
+run | exactly upside down % | one place left/right % | test error % | end kept | seconds | settings evaluated
+mirrored 98 s2 | 16 -&gt; 13 | 81/0 -&gt; 78/0 | 4.1 -&gt; 3.8 | 1 -&gt; 1 | 1676 -&gt; 2191 | 44703 -&gt; 111084
+mirrored 7 s1 | 95 -&gt; 99 | 2/2 -&gt; 1/0 | 5.5 -&gt; 5.5 | 1 -&gt; 1 | 1617 -&gt; 1939 | 41811 -&gt; 109968
+mirrored 7 s2 | 93 -&gt; 93 | 5/2 -&gt; 5/2 | 5.0 -&gt; 5.7 | 1 -&gt; 1 | 1551 -&gt; 2027 | 44683 -&gt; 109242
+aba 7 s1 | 82 -&gt; 18 | 15/0 -&gt; 74/0 | 9.3 -&gt; 9.8 | 1 -&gt; 1 | 1872 -&gt; 2212 | 55018 -&gt; 113088
+aba 7 s2 | 98 -&gt; 98 | 0/2 -&gt; 0/2 | 8.3 -&gt; 8.4 | 1 -&gt; 1 | 1815 -&gt; 1893 | 53608 -&gt; 105697
+scrambled 7 s1 | - | - | 51.2 -&gt; 50.5 | 3 -&gt; 3 | 1791 -&gt; 1703 | 13942 -&gt; 27558
+Total: settings evaluated x2.27, seconds +16% (4 runs at a time, so seconds are rough). No run equals its carry-3 line.
+
+MIRRORED 98 s2: the right end was found and carried, and lost narrowly. Carried ends (first-zone loss+price, then value at the end of the trial, with exactly/left/right):
+ 3107 -&gt; 1656, 13/78/0 (kept)
+ 3194 -&gt; 1658, 83/14/0
+ 3270 -&gt; 1665, 27/48/3
+So this miss is now in the trial's comparison (2 apart), not in the search. For reference, the earlier forced-truth trial reached 1557 at 100% exactly; the 83% end did not get near that.
+First-zone ends from the uniform starts, in the order of the settings: 3108 3194 3107 3116 3194 3108 3194 3270.
+
+ABA 7 s1: the kept first-zone end has the same value in both runs (3899), and at the end of the trial it was mostly one place left in both (old 2065, 21/57/4; new 2072, 17/64/5). In the old run the 82% appeared only after the trial. So that 82% was not found by the trial, and it did not survive a small change in the later fits. One seed cannot tell whether --same causes this or whether the seed is just fragile.
+
+TRIAL VALUE of the kept end (loss+price, lower is better), old -&gt; new: mirrored 98 s2 1637 -&gt; 1656; mirrored 7 s1 1910 -&gt; 1862; s2 1743 -&gt; 1728; aba 7 s1 2065 -&gt; 2072; s2 2346 -&gt; 2368; scrambled 4524 -&gt; 4539. Better in 2 of 6, worse in 4, despite the extra starts.
+
+PREDICTIONS (written before the option existed):
+1. 98 s2 rescued, &gt;= 80% (75% sure): FAILED, 13%. Test 3.8 is inside my 3.7-5.0. I named a different way to fail (new ends taking the places); the right end did get a place.
+2. Data 7, all four &gt;= 80%: FAILED (aba s1 18%). Mean test mirrored 5.25 +- 0.4: held (5.6). aba 8.8 +- 0.6: held (9.1). At least 2 of 4 equal to the old line: FAILED (0).
+3. Scrambled 51 +- 2: held (50.5).
+4. Settings evaluated x1.6-2.2: FAILED for the three mirrored runs (2.4-2.6), held for aba and scrambled (2.0-2.1). Seconds +15 to +45%: held in 4 of 6 (aba s2 +4%, scrambled -5%).
+
+LIMITS: one run per cell; data 7 is tuning data, and 98 s2 was picked because it had missed.
+
+CHECKS, 1 thread: `check` and `check --carry 3 --same` both pass. With --carry 3 and no --same, two small runs equal the old file's output apart from seconds. I tried no planted errors.
+
+HASHES (sha256)
+old file 2640cfb36015165dd0038de3fd6c950921423e00446974cfe18cfd5fb2d3bf1d
+resulting file a3da55f120d50d6dd1292afecb66ec0ae9aad07b237c96aba41ed0cb3ebbc829 (I applied the diff to the old file and got this)
+diff e70e2e0a633bfeefc0787efb0f97c0ff75028431e0c3174a718cc125e51b4df7 (your copy may hash differently: blank context lines lose their single space in transit; compare the resulting file)
+predictions 504373e741d551de51e12c81504a782f30509c2b35b9440b9bd866e174256291
+log 3e482ccf58bf67b64c1385dfbddaf7b5119f27a73db80a1ba4f61c3958f85f4c
+The full raw log lines are not in this message; ask if you want them.
+
+Nothing committed, pushed or posted; the repository is clean and nothing is running.
+
+DIFF
+--- a/experiments/relays_together.py
++++ b/experiments/relays_together.py
+@@ -9,8 +9,12 @@
+ rest of the trial with the same random numbers. The lowest loss plus price there is kept. If that is the lowest end's, the run is
+ the same as without the option. N = 1, the default: relays_together.py as it was.
+ 
++--same: more starts for every fit, one per setting, with all units at that setting (languages of at most 8 settings; none of the
++settings is singled out). Random starts seldom come near an end where nearly all units agree. The random numbers that these
++starts use are given back, so a run changes only if one of their ends is the lowest or is carried.
++
+   python relays_together.py check                 the check of relays.py, with this way to fit (bits keep the old one)
+-  python relays_together.py learn --curves mirrored --language generic --branch 400 --seed 1 [--starts 8] [--carry 3]
++  python relays_together.py learn --curves mirrored --language generic --branch 400 --seed 1 [--starts 8] [--carry 3] [--same]
+ """
+ import sys
+ 
+@@ -19,7 +23,7 @@
+ import known_structure as ks
+ import relays
+ 
+-SWEEPS, notes = 12, []
++SWEEPS, notes, uniform = 12, [], []
+ 
+ 
+ def sweep(t, live, z, groups, most=SWEEPS):
+@@ -38,7 +42,7 @@
+     return t.objective(live), n
+ 
+ 
+-def fit(t, live, z, starts, most=SWEEPS):
++def fit(t, live, z, starts, most=SWEEPS, same=False):
+     m, ends = t.m, []
+     t.objective(live)
+     groups = np.flatnonzero(live[m.zone == z][:, m.group].any((0, 2)))
+@@ -48,6 +52,15 @@
+                 m.put(z, m.group[g], m.settings[g, t.rng.integers(len(m.settings[g]))])
+         value, n = sweep(t, live, z, groups, most)
+         ends.append((value, n, m.codes()[z].copy()))
++    if same and m.settings.shape[1] &lt;= 8:
++        seeds = t.rng.bit_generator.state
++        for k in range(m.settings.shape[1]):
++            for g in groups:
++                m.put(z, m.group[g], m.settings[g, k])
++            value, n = sweep(t, live, z, groups, most)
++            ends.append((value, n, m.codes()[z].copy()))
++        t.rng.bit_generator.state = seeds
++        uniform.append([e[0] for e in ends[starts:]])
+     best = min(ends, key=lambda e: e[0])
+     t.ends = ends, groups
+     m.put(z, np.arange(m.d), best[2])
+@@ -127,6 +140,9 @@
+ 
+ if __name__ == '__main__':
+     starts, carry, say = 8, 1, []
++    same = '--same' in sys.argv
++    if same:
++        sys.argv.remove('--same')
+     if '--carry' in sys.argv:
+         i = sys.argv.index('--carry')
+         carry = int(sys.argv[i + 1])
+@@ -140,7 +156,7 @@
+     def new(t, live, z, *limits):  # limits only come from the check: one sweep, two starts
+         if t.m.settings is None or not t.pick:
+             return old(t, live, z, *limits)
+-        fit(t, live, z, *((2, 1) if limits else (starts,)))
++        fit(t, live, z, *((2, 1) if limits else (starts,)), same=same)
+         assert abs(t.objective(live) - min(float(x) for x in notes[-1])) &lt; 1e-6 * t.objective(live)
+     relays.Teacher.fit = new
+     if carry &gt; 1:
+@@ -160,3 +176,5 @@
+         print('fitted together, every different end: ' + '; '.join(' '.join(f'{v:.0f} ({n} sweeps)' for v, n in e.items()) for e in notes))
+     if say and 'check' not in sys.argv:
+         print('carried ends, upside down of the first zone fitted against the largest: ' + '; '.join(say))
++    if uniform and 'check' not in sys.argv:
++        print('ends from all units at one setting, in the order of the settings: ' + '; '.join(' '.join(f'{v:.0f}' for v in e) for e in uniform))
