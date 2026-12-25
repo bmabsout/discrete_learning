@@ -1,0 +1,46 @@
+# counting_judge_fair, report of the batch session
+
+Fair judging test at bb03d92: all 4 runs finished, none failed, "left: 0". Nothing had to be stopped.
+
+RESULT: at equal time and with the switch at 64% for both, there is no sign that the judge is better or worse: 2.80 against 2.65. The earlier loss of the long judge runs (3.45 on these seeds) is gone, so it came from the badly proportioned stages.
+
+Held % (train 0.0 everywhere), proportioned stages, no --sharp-steps
+rule                                              | seed 1 | seed 2 | mean | seconds     | mean s | comparators | wires     | gates per place
+judge 1000:9000 4000:5100, --judge 16000 --tries 8 | 2.8   | 2.8    | 2.80 | 3484 3590   | 3537   | 347 343     | 2929 2872 | 4250 4227
+plain 1000:3000 4000:1700                         | 2.8    | 2.5    | 2.65 | 3489 3449   | 3469   | 346 353     | 3001 2995 | 4246 4302
+judge - plain                                     | 0.0    | +0.3   | +0.15
+Time ratio 1.02, all 4 side by side on the same machine. Plain repeated its old lines in every figure except seconds.
+
+All judge schedules on seeds 1, 2
+stages              | switch at | held           | seconds
+1000:3000 4000:1700 | 64%       | 2.6 3.0 (2.80) | 1287
+1000:9000 4000:5100 | 64%       | 2.8 2.8 (2.80) | 3537 (this list)
+1000:3000 4000:5100 | 37%       | 3.4 3.5 (3.45) | 2575
+1000:3000 4000:9000 | 25%       | 3.1 3.1 (3.10) | 4853
+Seconds of the other three are from earlier lists under other loads; the short judge would probably be faster too under today's.
+
+READING, by the rule fixed before the start: the difference is below 0.4 and not on both seeds, so it says nothing either way.
+- What replaces "longer judging is worse (3.28 against 2.70)": three times the steps in proportion neither helps nor hurts the judge, as for plain (2.65 at 5670 s). Time beyond the short schedule buys nothing with either rule.
+- The practical case for the judge is therefore the short schedule, 2.92 against 2.70 over 5 seeds (p = 0.14) in about a third of the time.
+- For both rules the proportioned schedule beats the 37% one on both seeds. That is 4 comparisons in the same direction (judge -0.6, -0.7; plain (c) -0.6, -0.3).
+
+PREDICTIONS
+1. Judge 2.80, train 0.0: right (2.80).
+2. Judge minus plain +0.15 (-0.2 to +0.5): right (+0.15).
+3. Better than 3.45 and 3.10: right on both.
+4. No change from the short judge: right (0.0).
+5. Plain repeats exactly: right.
+6. Time: plain 3400 to 4600, right (3469). Judge 3500 to 5000: mean 3537 inside, but one run at 3484 just under.
+Hitting 2.80 and +0.15 exactly is luck: a single run varies by about 0.16 to 0.2.
+
+LIMITS: 2 seeds, one set of 2000 held examples, on which plain 1000:3000 4000:1700 was also picked. A real difference of a few tenths either way is still possible.
+
+IF YOU WANT TO SETTLE IT: judge 1000:9000 4000:5100 on seeds 3-5 (about 1 hour, plain seeds exist) gives a paired 5-seed comparison, with an interval of about +-0.3, so it would only find a large effect. I would rather spend the time on data not used for picking: plain and short judge on another --data seed, since the short judge's speed is the result that matters.
+
+COMPLETE LOG (4 lines, in order of finishing)
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 2 || positions [36, 36] | seed 2 | wrong: train   0.0% held   2.5% | 1664 shared gates with 4 wires | 3449 s | 353 comparators on 2995 wires, 4302 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:9000 4000:5100 --judge 16000 --tries 8 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   0.0% held   2.8% | 1664 shared gates with 4 wires | 3484 s | 347 comparators on 2929 wires, 4250 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:3000 4000:1700 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   0.0% held   2.8% | 1664 shared gates with 4 wires | 3489 s | 346 comparators on 3001 wires, 4246 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:9000 4000:5100 --judge 16000 --tries 8 --seeds 2 || positions [36, 36] | seed 2 | wrong: train   0.0% held   2.8% | 1664 shared gates with 4 wires | 3590 s | 343 comparators on 2872 wires, 4227 two-input gates per place | 0 prepared bits on 0 wires
+
+The checkout is unchanged (git status empty, detached at bb03d92). Nothing committed, pushed or posted.
