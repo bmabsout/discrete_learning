@@ -1,0 +1,69 @@
+# fashion_votes_corners, report of the batch session
+
+Both settings are done: all 12 runs, none failed.
+
+**Result:** the gain does not visibly go on beyond 50 votes at .8. Both new settings fit the training images much better, in 6 of 6 seeds, but neither is better on the tuning images beyond the noise.
+- **100 votes at .8:** .11 points better on tuning (standard error .27), better in 3 of 6 seeds.
+- **50 votes at 1.13:** .31 points worse on tuning (standard error .19), worse in 4 of 6, equal in 1.
+
+Setup: width 512, 58000 Fashion images, 3600 s, code of c8869ae.
+
+## Per seed
+Tuning error / training error in %, then steps.
+
+| seed | 50 votes at .8 (earlier) | 100 votes at .8 | 50 votes at 1.13 |
+|---|---|---|---|
+| 1 | 9.60 / 5.69, 8481 | 10.45 / 3.94, 11730 | 10.40 / 5.06, 8605 |
+| 2 | 10.35 / 5.69, 7903 | 10.65 / 3.88, 12839 | 10.90 / 4.97, 9672 |
+| 3 | 10.60 / 5.60, 8726 | 9.90 / 3.87, 13530 | 11.10 / 4.86, 10204 |
+| 4 | 10.55 / 5.65, 9244 | 10.65 / 3.82, 12969 | 11.00 / 4.85, 10739 |
+| 5 | 10.40 / 5.71, 8611 | 9.50 / 3.80, 13351 | 9.95 / 4.91, 10207 |
+| 6 | 10.15 / 5.61, 7854 | 9.85 / 3.76, 15444 | 10.15 / 4.79, 12284 |
+| mean | 10.28 / 5.66, 8470 | 10.17 / 3.84, 13311 | 10.58 / 4.91, 10285 |
+| tuning minus training | 4.6 | 6.3 | 5.7 |
+| gates at work | 3488 | 5526 | 3487 |
+| idle steps, last fifth | 60% | 57% | 66% |
+
+## Paired differences over the 6 seeds (standard error)
+| comparison | tuning | training | steps |
+|---|---|---|---|
+| 100 at .8 minus 50 at .8 | -.11 (.27) | -1.81 (.03) | +4841 (615) |
+| 50 at 1.13 minus 50 at .8 | +.31 (.19) | -.75 (.03) | +1815 (576) |
+| 100 at .8 minus 50 at 1.13, same load | -.42 (.17) | -1.06 (.02) | +3025 (162) |
+| 100 at .8 minus 25 at .8 | -.73 (.20), 6 of 6 better | -3.33 (.03) | +6076 (416) |
+
+## All five settings, and a correction to my last report
+| votes | sharpness | scale of one vote | tuning / training |
+|---|---|---|---|
+| 25 | .566 | low | 11.31 / 7.87 |
+| 50 | .8 | low | 10.28 / 5.66 |
+| 25 | .8 | high | 10.89 / 7.17 |
+| 50 | 1.13 | high | 10.58 / 4.91 |
+| 100 | .8 | half of high | 10.17 / 3.84 |
+
+I wrote that the gain comes from the votes, not from the scale. That holds for training error at both scales. **For tuning error it was too strong:** 50 votes beats 25 by 1.03 (.22) at the low scale, but only by .31 (.32) at the high scale, which is not resolved. So on tuning, the value of more votes may depend on the scale.
+
+At 25 and at 50 votes, a higher scale lowers the training error by about .7. On tuning, its direction differs between the two and neither is resolved.
+
+## Predictions, written before the memory test
+| # | predicted | outcome |
+|---|---|---|
+| 24 | 100 votes: tuning about 10.1, not resolved; training about 4.8; about 5480 gates at work | tuning held (10.17); training missed, much lower (3.84); gates 5526 |
+| 25 | 50 at 1.13: tuning within .3 of 10.28; training about 5.1, lower in 6 of 6 | tuning at the edge (.31); training held (4.91) |
+| 26 | steps: 100 votes within 10% of 50; 1.13 has 5 to 10% fewer | both wrong: 57% and 21% more |
+| 27 | 100 votes takes about 5.2 GB, 3 at a time does not fit | held: 5.28 GB |
+
+## Limits
+- **The load was lighter than for the 50-at-.8 runs.** Those ran 3 large at a time; these ran 2 large plus a run of width 256. The step differences against 50 at .8 are therefore partly load, and so may be part of the lower training error. Only 100 at .8 against 50 at 1.13 saw the same load: there 100 votes made 29% more steps.
+- **No gain found is not no gain.** With a standard error of .27, 100 votes could still be about .6 better or .4 worse than 50.
+- 100 votes also means more gates at work (5526 against 3488).
+- The tuning images are reused, and the same six 50-at-.8 runs serve several comparisons. Of these, seed 1 (9.60) is the lowest.
+
+The load runs (width 256, 25 votes, .8, 3600 s, seeds 11 to 16) gave 11.08 / 7.66 on average. They have other seeds and shared the machine differently, so I would not compare them closely with 512.
+
+## What I would do
+Keep 50 votes at .8. 100 votes has the lowest mean, but it needs 58% more gates at work and its lead is not resolved.
+
+More votes and a higher scale now mostly widen the gap between tuning and training error, from 4.6 to 6.3 points at 100 votes. So I would stop adding capacity and try something against overfitting, for example training images shifted by a pixel or mirrored left to right. That needs a code change, so it is your decision; I have not started anything.
+
+Tuning images only, no --final. No commits, pushes or posts, and the branch is unchanged. Nothing is still running. The log is corners.log in my scratchpad (18 lines, 6 of them the load runs).
