@@ -27,19 +27,28 @@ With --round 6 and a bank of whole and pairs (input_bits.py) everything is integ
 given in two-input gates for one position of the votes: every counting gate is built from the cheapest of a few
 constructions (adders, or one wire after the other), inversions are free and equal parts are built once.
 
+With the environment variable KEEP_STATE=FOLDER an unfinished run of `learn` is saved every few minutes, and the same
+command continues it, with exactly the result of an uninterrupted run (see Kept).
+
   python counting.py check
   python counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --round 6 --encoding none --free 32:7
   python counting.py learn --layers 128:8:1 128:5:2 128:5:2 --votes 16 --wires 16 --data 7
   python counting.py learn --single --wires 4 --layers 512:8:1 --votes 32 --round 6 --encoding whole:4+pairs:2:1,2,3,4 --held 2000
 """
 import argparse
+import contextlib
+import hashlib
+import io
+import os
 import pickle
+import sys
+import tempfile
 import time
 
 import numpy as np
 from numba import get_num_threads, get_thread_id, njit, prange
 
-from input_bits import LENGTH, Net, bank_units, encode
+from input_bits import LENGTH, Net, State, bank_units, encode
 from input_bits import load as load_curves
 from shared_scaling import softmax
 from stacked import Stack
@@ -548,7 +557,44 @@ class Judge:
         return fall.sum(), fall.std() * len(fall) ** .5
 
 
-def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, sharp=1., single=False, watch=None, free=None, judge=0, margin=0., tries=1, alone=False, probe=None):
+class Kept(State):
+    """
+    An unfinished run of `learn` in a file. What the judge knows is not in it: it follows from the circuit and the order of
+    the examples. also: lists that `watch` fills
+    """
+    own = 'places', 'w', 'n', 'lim', 'theta', 'span', 'where', 'name', 'found'  # of the comparators
+
+    def __init__(self, path, every=240., also=()):
+        super().__init__(path, every)
+        self.also = also
+
+    def save(self, step, m, free, other, order, now):
+        if time.perf_counter() - self.last < self.every:
+            return
+        with open(self.path + '.new', 'wb') as f:
+            pickle.dump(((step, order, now), (m.src, m.N, m.t, m.tests), {k: getattr(free, k) for k in self.own} if free else None,
+                         [r.bit_generator.state for r in (m.rng, other)], self.also, self.seconds()), f)
+        os.replace(self.path + '.new', self.path)
+        self.last = time.perf_counter()
+
+    def load(self, m, free, other):
+        """Steps done, order of the examples and place in it, or None if there is nothing to continue"""
+        if not os.path.exists(self.path):
+            return None
+        with open(self.path, 'rb') as f:
+            at, (m.src[:], m.N[:], m.t[:], m.tests), own, states, also, self.before = pickle.load(f)
+        if free:
+            assert free.rng is m.rng
+            vars(free).update(own)
+            free.look(m)
+        m.rng.bit_generator.state, other.bit_generator.state = states
+        for new, old in zip(self.also, also):
+            new[:] = old
+        print('continues at step', at[0], file=sys.stderr, flush=True)
+        return at
+
+
+def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, sharp=1., single=False, watch=None, free=None, judge=0, margin=0., tries=1, alone=False, probe=None, state=None):
     """
     X (channels, examples, places), the last channel constant 0. free: Comparators, the channels after those of X.
     batch: examples per step, or stages [(examples per step, steps), ...]
@@ -556,6 +602,7 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
     then the circuit is kept on all examples, and the batches are parts of them. margin: the gain has to exceed so many standard errors.
     tries: the best candidates of every gate are judged, not only the first. alone: changes are not tried all together before.
     probe: a list, gets (step, changes, gain on the batch, gain on `judge` examples, its standard error, accepted), while the batch decides
+    state: keeps an unfinished run in a file, to continue after an interruption, see Kept
     """
     rng, d, at, n = m.rng, m.d, m.at, get_num_threads()
     stages = [(batch, steps)] if np.isscalar(batch) else batch
@@ -575,19 +622,21 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
         free.used, x = np.arange(len(free.where)), None
     for g, l in enumerate(m.layer):
         m.src[g] = draw(l, K, inputs)
+    saved = state.load(m, free, other) if state else None
     W, N, t = m.unroll()
-    order, now, jury = np.zeros(0, np.int64), 0, None
+    done, order, now = saved or (0, np.zeros(0, np.int64), 0)
+    jury = None
     m.jury = None
     if judge:
         assert not (free and free.test), 'the second batch of --place-test and the examples of --judge do the same'
         assert probe is None or not (free and free.price), 'the gains of the probe are without prices'
         jury = m.jury = Judge(m, X, y, judge, free)
         if jury.all:
-            mixed = rng.permutation(X.shape[1])
-            jury.load(mixed, W, N, t)
+            order = order if saved else rng.permutation(X.shape[1])  # stays
+            jury.load(order, W, N, t)
         else:
             assert max(sizes) + judge <= X.shape[1]
-    for step in range(steps):
+    for step in range(done, steps):
         f = step / steps
         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / m.votes ** .5)
         if E != sizes[step]:
@@ -609,7 +658,7 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
             if probe is not None:  # here the batch has a life of its own
                 V, U = V.copy(), U.copy()
             if free:
-                x, free.part, free.V = np.ascontiguousarray(jury.x[:, part]), mixed[part], V
+                x, free.part, free.V = np.ascontiguousarray(jury.x[:, part]), order[part], V
         else:
             if now + E + (judge if jury else 0) > len(order):
                 order, now = rng.permutation(X.shape[1]), 0
@@ -792,6 +841,8 @@ def learn(m, X, y, steps, pick=8, wires=64, batch=1000, inputs=.1, sharp0=.03, s
                     probed([plan], before - loss, False)
         if watch:
             watch(step, before / E, kept)
+        if state:
+            state.save(step + 1, m, free, other, order, now)
 
 
 def constant(X):
@@ -987,6 +1038,7 @@ def check():
     print(f'{tried} counting gates and a learned circuit are right when built from two-input gates; its size: %d counting gates = %d gates, %d comparisons = %d gates' % size(m, a.encoding, x, 6))
     check_free()
     check_judge()
+    check_kept()
 
 
 def check_free():
@@ -1151,6 +1203,60 @@ def check_judge():
     print(f'judging on other examples: the state that is kept and {sum(whole)} gains are those of an evaluation from nothing, also with prices for the place')
 
 
+def check_kept():
+    """A run that is stopped and continued ends like one that is not"""
+    data = np.random.default_rng(3)
+    curve, y = data.integers(0, 64, (400, LENGTH)), data.integers(0, 3, 400)
+    X, settings, tested = constant(data.integers(0, 2, (4, 400, LENGTH)).astype(np.uint8)), 0, 0
+
+    class Stopped(Exception):
+        pass
+
+    class Often(Kept):  # every 7 steps, so that the steps after it are lost
+        def save(self, step, *what):
+            if step % 7 == 0:
+                super().save(step, *what)
+
+    with tempfile.TemporaryDirectory() as folder:
+        for forms, how, more in ((None, {}, {}), (None, {'judge': 400}, {}), (['one', 'pair', 'place'], {}, {}), (['one', 'place'], {}, {'price': .02, 'test': True}), (['one', 'pair'], {'judge': 150, 'alone': True}, {}),
+                                 (['one', 'pair', 'place'], {'judge': 400, 'tries': 4}, {}), (['one', 'place'], {'judge': 400, 'tries': 4, 'margin': 1.}, {'price': .5})):
+            def run(cuts, path=None):
+                """Stopped in these steps, and every time all begins again but for the file"""
+                begun = []
+                for cut in [*cuts, None]:
+                    rng, seen = np.random.default_rng(4), []
+                    free = Comparators(curve, len(X), 40, '6:7', forms, .5, True, rng, 20, **more) if forms else None
+                    m = Counting(len(X) + 40 * bool(free), LENGTH, [(12, 8, 1), (9, 3, 2)], 3, 3, rng, 4)
+                    first = []
+
+                    def watch(step, loss, kept):
+                        first.append(step)
+                        seen.append((step, loss, kept))
+                        if step == cut:
+                            raise Stopped
+                    state = Often(path, 0., [seen]) if path else None
+                    try:
+                        with contextlib.redirect_stderr(io.StringIO()):
+                            learn(m, X, y, None, 4, 20, [(60, 40), (100, 50)], .3, .3, single=True, watch=watch, free=free, state=state, **how)
+                    except Stopped:
+                        assert cut is not None
+                    begun.append(first[0])
+                    if state and cut is None:
+                        state.done()
+                units = (free.name, free.found, free.where, *(getattr(free, k).tolist() for k in ('places', 'w', 'n', 'lim', 'theta', 'span'))) if free else ()
+                votes = free.votes(m, X, curve) if free else m.run(X)
+                jury = (m.jury.now.tobytes(), m.jury.U.tobytes(), m.jury.S.tobytes()) if m.jury else ()
+                return begun, (m.src.tolist(), m.N.tolist(), m.t.tolist(), m.tests, votes.tolist(), units, jury, seen, rng.bit_generator.state)
+            _, whole = run([])
+            begun, parts = run([3, 24, 38, 60, 75], f'{folder}/state')  # before the first save, twice in the first stage, over its end at 40, in the second
+            assert begun == [0, 0, 21, 35, 56, 70] and not os.listdir(folder), begun
+            assert whole == parts, (forms, how, more)
+            assert sum(k for _, _, k in whole[7][70:]) > 0  # there still was something to do
+            settings, tested = settings + 1, tested + len(whole[3])
+    assert tested
+    print(f'runs that were stopped five times end bit for bit like uninterrupted ones, in {settings} settings')
+
+
 def alive(m):
     """Gates that a vote depends on"""
     on = m.layer == m.L
@@ -1237,7 +1343,7 @@ if __name__ == '__main__':
         stages = [tuple(int(v) for v in z.split(':')) for z in a.stages] if a.stages else [(a.batch, a.steps)]
         a.steps = sum(k for _, k in stages)
         X, y, Xt, yt, x, xt = load(a, world)
-        X, Xt = constant(X), constant(Xt)
+        X, Xt, states = constant(X), constant(Xt), []
         for seed in a.seeds:
             start = time.perf_counter()
             rng = np.random.default_rng(seed)
@@ -1245,7 +1351,13 @@ if __name__ == '__main__':
             m = Counting(len(X) + (a.slots if free else 0), LENGTH, [tuple(int(v) for v in l.split(':')) for l in a.layers], a.votes, 10, rng, a.wires)
             votes = (lambda z: free.votes(m, z, x if z is X else xt)) if free else m.run
             wrong = lambda x, z: 100 * float((votes(x).argmax(0) != z).mean())
-            seen, track = [], []
+            seen, track, state = [], [], None
+            if os.environ.get('KEEP_STATE'):
+                name = hashlib.sha256(repr((sorted((k, v) for k, v in vars(a).items() if k != 'seeds'), seed)).encode()).hexdigest()[:16]
+                os.makedirs(os.environ['KEEP_STATE'], exist_ok=True)
+                state = Kept(os.path.join(os.environ['KEEP_STATE'], name), also=(seen, track))
+                states.append(state)
+            clock = state.seconds if state else lambda: time.perf_counter() - start  # with the seconds before an interruption
 
             def follow(s, loss, kept):
                 if free and free.place and s % max(1, a.steps // 20) == 0:
@@ -1253,9 +1365,9 @@ if __name__ == '__main__':
                     c = c[(c[:, 0] == 0) & (c[:, 1] >= len(X)), 1] - len(X)
                     track.append(int((free.n[c] == 0).sum()))
                 say(s, loss, kept)
-            say = lambda s, loss, kept: seen.append(kept) or print(f'  step {s}: loss {loss:.3f}, kept {np.mean(seen[-a.steps // 10:]):.1f} per step, none in {100 * np.mean(np.array(seen[-a.steps // 10:]) == 0):.0f}%, test {wrong(Xt, yt):.1f}%, {time.perf_counter() - start:.0f} s', flush=True) if a.verbose and s % (a.steps // 10) == 0 else seen.append(kept)
-            learn(m, X, y, a.steps, a.pick, a.candidates, stages, a.inputs, a.sharp0, a.sharp, a.single, follow, free, a.judge, a.margin, a.tries, a.alone)
-            seconds = time.perf_counter() - start
+            say = lambda s, loss, kept: seen.append(kept) or print(f'  step {s}: loss {loss:.3f}, kept {np.mean(seen[-a.steps // 10:]):.1f} per step, none in {100 * np.mean(np.array(seen[-a.steps // 10:]) == 0):.0f}%, test {wrong(Xt, yt):.1f}%, {clock():.0f} s', flush=True) if a.verbose and s % (a.steps // 10) == 0 else seen.append(kept)
+            learn(m, X, y, a.steps, a.pick, a.candidates, stages, a.inputs, a.sharp0, a.sharp, a.single, follow, free, a.judge, a.margin, a.tries, a.alone, state=state)
+            seconds = clock()
             if a.save:
                 np.save(f'{a.save}.{seed}', np.concatenate([votes(Xt), yt[None]]))
             discrete = a.round and not free and all(z.split(':')[0] in ('whole', 'pairs') for z in a.encoding.split('+'))
@@ -1264,3 +1376,5 @@ if __name__ == '__main__':
             if a.keep:
                 with open(f'{a.keep}.{seed}', 'wb') as f:
                     pickle.dump({'arguments': vars(a), 'src': m.src, 'N': m.N, 't': m.t, 'layer': m.layer, 'first': m.first, 'units': free.name if free else None, 'prepared': len(X)}, f)
+        for state in states:  # not before: a stop in a later seed would begin with the first one again
+            state.done()
