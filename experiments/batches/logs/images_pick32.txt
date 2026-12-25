@@ -1,0 +1,45 @@
+# images_pick32, report of the batch session
+
+images_pick32 (a43c6f4) is complete: all 4 runs, no failures. On Fashion, trying 32 changes per step instead of 8 does nothing for 1024 gates (9.88% against 9.85%). For 2048 gates the result is unclear, because the two seeds disagree: 7.75% and 9.65%. Please don't quote their mean (8.70%) as a gain without more seeds.
+
+Fashion, 58000 images, 3000 steps, means over seeds 1 and 2 (tuning error on 2000 images, each seed in brackets):
+
+| gates | pick | tuning | training | different gates | gates at work per position | votes of both seeds added |
+|---|---|---|---|---|---|---|
+| 1024 | 8 | 9.85% (10.35, 9.35) | 3.24% | 14664 | 587 | not saved |
+| **1024** | 32 | 9.88% (9.95, 9.80) | 2.07% | 14951 | 598 | 9.05% |
+| 2048 | 8 | 9.00% (9.10, 8.90) | 1.39% | 32046 | 1282 | not saved |
+| **2048** | 32 | 8.70% (7.75, 9.65) | 0.42% | 32350 | 1294 | 8.15% |
+
+What I read from it:
+- Pick 32 acts like more steps did: training error falls clearly for both sizes, tuning error does not follow. The help seen for small circuits on the harder curves does not show here.
+- It also costs almost 4 times as long (about 3000 to 3500 s against 800 to 1000 s).
+- Adding the votes of two seeds gives 9.05% for 1024 gates (0.83 below their mean) and 8.15% for 2048 (0.55 below their mean, but worse than seed 1 alone). All four circuits added give 8.45%.
+
+The 7.75% run, which I checked because it looked odd:
+- It is the lowest tuning error of any separate circuit in these lists, yet its training error equals that of seed 2 (0.41 and 0.42%).
+- I found no fault. The saved circuit gives exactly 7.75% when evaluated again, by my script that builds the inputs anew but uses the repository's own functions. The two circuits are different files. Seed 1 is better in all four quarters of the tuning images, and mostly on shirts (38 wrong against 49) and pullovers (21 against 27).
+- 27 images are wrong only for seed 1 and 65 only for seed 2, more than chance on these images would explain for two equally good circuits. So this circuit is probably better, but whether pick 32 makes such circuits more likely cannot be told from one. It is also the best of many runs judged on the same 2000 images, so expect it to do somewhat worse on new ones.
+- To settle it: 2048 gates with pick 32, seeds 3 to 6, beside pick 8 with the same seeds. That is about 4 hours for pick 32 and 1 hour for pick 8, one at a time.
+
+Predictions, written before any run:
+1. 1024 gates: 9.5% (9.0 to 10.0), training 2.6% (2.0 to 3.2). In range (9.88, 2.07), with no tuning gain.
+2. 2048 gates: 9.1% (8.7 to 9.6), training 0.8% (0.4 to 1.2), no tuning gain. The means are just inside the ranges (8.70, 0.42), but neither seed is inside the tuning range, so I count this as open.
+3. Votes added: 0.6 to 1.0 below the mean of the seeds, 2048 at 8.3%. Right for 1024 (0.83); for 2048 the size was slightly WRONG (0.55), the level close (8.15).
+4. Larger gain from pick 32 for 1024 gates than for 2048. WRONG: none for 1024.
+
+How the votes were added: I ran the lines with `--save FOLDER` added at the end, which only stores the learned circuits. A small script of mine outside the repository then sums the votes on the tuning images. It reproduces the tuning error of all four runs exactly.
+
+Time and memory, one thread each: 1024 gates 5.58 GB, 2980 and 3015 s, side by side; 2048 gates 8.78 GB, 3505 and 3343 s, one at a time (memory measured at 100 steps).
+
+Limits: two seeds, the same 2000 tuning images as always (one image is 0.05 points), sharpness not tuned again, and the runs were still accepting changes at every step at the end (idle 0%). The votes for pick 8 were not saved, so I can't say whether adding votes helps more or less with pick 32.
+
+`images.py check` passed at a43c6f4. No code changed, no test images, no commits, pushes or posts.
+
+Lines. All start with `images.py learn --folder ../../images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --regions 2 --depth 4 --version free --images fashion --sharp0 .4 --sharp .4 --examples 58000 --steps 3000`; all have 25 positions, 524 bits per window, idle 0 0 0 0 0%; "split per position" (99 or 100 everywhere) and `--save` dropped:
+```
+--gates 1024 --pick 32 --seed 1 || tuning 9.95% train 2.06% | split 99.92% | work 600, diff 14990 | layer 99.9 99.9 100.0 99.9 | 3015 s
+--gates 1024 --pick 32 --seed 2 || tuning 9.80% train 2.07% | split 99.91% | work 596, diff 14912 | layer 99.8 99.9 100.0 99.9 | 2980 s
+--gates 2048 --pick 32 --seed 1 || tuning 7.75% train 0.41% | split 99.75% | work 1290, diff 32255 | layer 99.7 99.8 99.9 99.7 | 3505 s
+--gates 2048 --pick 32 --seed 2 || tuning 9.65% train 0.42% | split 99.75% | work 1298, diff 32444 | layer 99.7 99.7 99.9 99.7 | 3343 s
+```
