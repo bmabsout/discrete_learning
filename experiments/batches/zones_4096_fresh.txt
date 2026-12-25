@@ -1,0 +1,109 @@
+# Two questions on dividing zones, 4096 slots, tuning data 7. (1) Does --worth .5 also help on fresh borders? (2) Does a later first look (--first) remove the wrong first division on one without costing the right ones?
+# Known before, from zones_4096_first_look.log (one seeds 1-4, never divided): the gain on one, seeds 1 and 2, is 3.16 and 1.61 at step 30 and about .4 and 1.0 in steps 50-100, .4 and .3 in steps 100-150. On three, aba and border the first division gains 4 to 24. So all steps with --worth 1 should pass from step 100 on, but --worth .5 should still divide at 100, unless early steps are forgotten too
+# Part 1, 500 steps, four rules: A --first 60; B --first 100; C --worth .5 --first 100; D --worth .5 --first 150 --recent 50. On one seeds 1-8, three 3-8, aba 3 4, border 4 7. Old and --worth .5 without a later look: one 3 4 7 8 here, the rest from part 2 or from before (a longer run repeats a shorter one). Part 2, 5000 steps, old and --worth .5: three seeds 3-8 (six pairs of borders not used at this size), aba 3 4, border 4 7, one 5 6
+# Predictions, written before any of these runs. (1) three, right second division: old 2 of 6, worth .5 5 of 6; test, worth .5 minus old, mean of 6: -.6; aba and border: the right first division everywhere, nothing wrong; one: wrong on 1 of 2 by both. (2) one, wrong divisions of 8: old 3, worth .5 5, A 2, B 0, C 4, D 1. First divisions on three, aba, border: all right, at the first look. Right second on three, of 6: A 2, B 2, C 5, D 3
+# Reading fixed beforehand. Right = every border at most one position off. (1) worth .5 helps if it makes at least 2 more right second divisions of 6 than old, makes no more wrong divisions than old over the 12 circuits, and the mean of the 6 test pairs is -.5 or lower with at least 5 of 6 not above 0; mean between -.5 and -.2 undecided. (2) A rule passes if it makes no wrong division on one (8 circuits) by step 500, all 10 first divisions are right, and it has at most 1 right second division less on three than the same worth without a later look. If one passes, it is run to 5000 steps on three 3-8; if several, the one with most right second divisions, then the simplest
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 1
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 1
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 1
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 1
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 2
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 2
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 2
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 2
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 3
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 3
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 3
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 3
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 4
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 4
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 4
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 4
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 5
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 5
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 5
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 5
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 6
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 6
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 6
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 6
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 7
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 7
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 7
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 7
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 8
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 8
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 8
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 8
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 3
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 3
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 3
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 3
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 4
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 4
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 4
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 4
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 5
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 5
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 5
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 5
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 6
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 6
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 6
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 6
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 7
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 7
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 7
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 7
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 8
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 8
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 8
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 8
+known_structure.py learn --steps 500 --task aba --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 3
+known_structure.py learn --steps 500 --task aba --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 3
+known_structure.py learn --steps 500 --task aba --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 3
+known_structure.py learn --steps 500 --task aba --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 3
+known_structure.py learn --steps 500 --task aba --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 4
+known_structure.py learn --steps 500 --task aba --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 4
+known_structure.py learn --steps 500 --task aba --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 4
+known_structure.py learn --steps 500 --task aba --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 4
+known_structure.py learn --steps 500 --task border --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 4
+known_structure.py learn --steps 500 --task border --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 4
+known_structure.py learn --steps 500 --task border --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 4
+known_structure.py learn --steps 500 --task border --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 4
+known_structure.py learn --steps 500 --task border --method zones --price .1 --gates 4096 --pick 16 --first 60 --seed 7
+known_structure.py learn --steps 500 --task border --method zones --price .1 --gates 4096 --pick 16 --first 100 --seed 7
+known_structure.py learn --steps 500 --task border --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 100 --seed 7
+known_structure.py learn --steps 500 --task border --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 7
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --seed 3
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 3
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --seed 4
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 4
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --seed 7
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 7
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --seed 8
+known_structure.py learn --steps 500 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 8
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 3
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 3
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 4
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 4
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 5
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 5
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 6
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 6
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 7
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 7
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 8
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 8
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 4096 --pick 16 --seed 3
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 3
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 4096 --pick 16 --seed 4
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 4
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 4096 --pick 16 --seed 4
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 4
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 4096 --pick 16 --seed 7
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 7
+known_structure.py learn --steps 5000 --task one --method zones --price .1 --gates 4096 --pick 16 --seed 5
+known_structure.py learn --steps 5000 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 5
+known_structure.py learn --steps 5000 --task one --method zones --price .1 --gates 4096 --pick 16 --seed 6
+known_structure.py learn --steps 5000 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --seed 6

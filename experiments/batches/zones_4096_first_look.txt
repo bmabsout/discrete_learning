@@ -1,0 +1,9 @@
+# Diagnosis: no zone is ever divided (--first 300), so the logged gains show how the evidence for a first division goes on. Expected before running: on one the gain is about 0 or below in every 50 steps after 60; on three, aba and border it stays far above 1
+known_structure.py learn --steps 300 --task one --method zones --price .1 --gates 4096 --pick 16 --first 300 --seed 1
+known_structure.py learn --steps 300 --task one --method zones --price .1 --gates 4096 --pick 16 --first 300 --seed 2
+known_structure.py learn --steps 300 --task one --method zones --price .1 --gates 4096 --pick 16 --first 300 --seed 3
+known_structure.py learn --steps 300 --task one --method zones --price .1 --gates 4096 --pick 16 --first 300 --seed 4
+known_structure.py learn --steps 300 --task aba --method zones --price .1 --gates 4096 --pick 16 --first 300 --seed 1
+known_structure.py learn --steps 300 --task border --method zones --price .1 --gates 4096 --pick 16 --first 300 --seed 1
+known_structure.py learn --steps 300 --task three --method zones --price .1 --gates 4096 --pick 16 --first 300 --seed 1
+known_structure.py learn --steps 300 --task border --method zones --price .1 --gates 4096 --pick 16 --first 300 --seed 2

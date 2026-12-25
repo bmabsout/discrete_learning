@@ -1,0 +1,10 @@
+# Extra, not asked for: rule D (--worth .5 --first 150 --recent 50) on the 9 circuits with the borders of three seed 1, where old makes the right second division on 1 and --worth .5 on 9. Prediction, written before running: right on 7 of 9
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 1
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 24
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 53
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 78
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 138
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 140
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 152
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 230
+known_structure.py learn --steps 500 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 248

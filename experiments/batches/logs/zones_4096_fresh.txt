@@ -1,0 +1,159 @@
+# zones_4096_fresh, report of the batch session
+
+RESULT, all runs done, none failed. Nothing committed, pushed or posted.
+(1) --worth .5 alone does NOT meet the reading on fresh borders: 6 of 6 right second divisions on three against 5 of 6 for old, test only .2 lower, and one more wrong division on "one". The -1.2 I reported before came from circuits where old had missed the division.
+(2) A later first look alone is not enough, but one combination passes: D = --worth .5 --first 150 --recent 50. No wrong division on 8 "one" circuits, all 10 first divisions right, 6 of 6 second divisions right, no cost in test error seen. As an extra it was also right on 9 of 9 of the earlier circuits, where old gets 1.
+
+1) FRESH BORDERS, 5000 steps, tuning data 7. Test %
+three | borders | old | worth .5 | D | second division at step (old / .5 / D)
+3 | 9,22  | 6.1 | 5.7 | 5.2 | 90 / 60 / 180
+4 | 8,23  | 6.0 | 5.5 | 5.6 | 70 / 60 / 200
+5 | 8,20  | 6.2 | 6.0 | 5.6 | 160 / 70 / 180
+6 | 10,21 | 5.2 | 6.0 | 5.8 | 90 / 70 / 180
+7 | 10,20 | 5.4 | 5.4 | 5.8 | 60 / 60 / 180 (old and .5 are the same run)
+8 | 12,24 | 5.9 | 5.0 | 5.2 | missed / 100 / 220
+worth .5 minus old: -.4 -.5 -.2 +.8 0 -.9, mean -.20
+D minus worth .5: -.5 +.1 -.4 -.2 +.4 +.2, mean -.07
+D minus old: -.9 -.4 -.6 +.6 +.4 -.7, mean -.27 (not a comparison fixed beforehand)
+Some divisions have one misplaced position, which counts as right. worth .5 on seed 3 had two misplaced positions (0 and 1), so by the strict wording it is 5 of 6, not 6; the final zones were right. The verdict is the same.
+aba 3, 4: right, same circuit by old and .5, test 4.7, 4.2.
+border 7: right, same circuit, 4.3. border 4: both divide at step 30 with 4 positions at the end wrong, and they stay wrong (final agreement .88), 4.2.
+one 5: wrong by both at 30, 3.2 / 3.2. one 6: old none, .5 wrong at 50, 2.8 / 3.0.
+Wrong divisions over the 12 circuits: old 2 (one 5, border 4), worth .5 3 (one 6 as well).
+
+2) LATER FIRST LOOK, 500 steps
+rule | wrong on one, of 8 | first divisions right, of 10 | right second on three, of 6
+old (all worth 1)             | 4 (seeds 1 2 5 7)     | 9  | 5
+worth .5                      | 6 (1 2 5 6 7 8)       | 9  | 6 (5 strictly)
+A --first 60                  | 2 (2 7)               | 9  | 4
+B --first 100                 | 1 (7)                 | 10 | 3
+C --worth .5 --first 100      | 6 (1 2 5 6 7 8)       | 10 | 5
+D --worth .5 --first 150 --recent 50 | 0              | 10 | 6
+The first division that is not right is border 4 (4 positions off) for old, .5 and A. Looking later fixes it.
+Two of B's three right second divisions came at 170, one at 350.
+D at 5000 steps on one 2 and 7 (added by me, to look for late divisions): none, test 3.0 and 3.1 (seed 2 old: 3.3).
+WHY both parts: on "one" the gain of a division is a lead of the first steps that fades slowly. At worth .5 the sum over all steps is still above the threshold at step 150 (my calculation from the diagnosis runs, not a run), so the early steps must be forgotten too. So --recent alone changed nothing, but it is probably needed in this combination.
+
+3) EXTRA, not asked for (9 runs, 500 steps, prediction 7 of 9 written first): D on three 1, 24, 53, 78, 138, 140, 152, 230, 248, the shared borders 12,23: right second division on 9 of 9, all exactly right, at steps 180-200. Old 1, worth .5 9 (one of them one position off). Not run to 5000, so no test comparison there.
+
+4) PREDICTIONS
+(1) old 2 of 6: wrong, 5. worth .5 5 of 6: found 6 (5 strictly). Test -.6: found -.20. aba and border all right: wrong for border 4. one wrong on 1 of 2 by both: right for old, .5 was 2 of 2.
+(2) wrong on one, predicted/found: old 3/4, .5 5/6, A 2/2, B 0/1, C 4/6, D 1/0. First divisions all right: true for B, C, D; A 9 of 10. Right second: A 2/4, B 2/3, C 5/5, D 3/6.
+D at 5000 steps minus .5: 0, found -.07; one: no division, as found.
+READING FIXED BEFOREHAND: (1) worth .5 fails: 1 more right division where 2 were asked, more wrong ones than old, mean -.20 where -.5 was asked. (2) A, B and C fail, each on "one"; D passes. D costs no error by its own reading (mean below .2).
+
+5) LIMITS
+- One data set (tuning), one size, one price; circuits share their test examples. The error differences on fresh borders are about the size of the noise (about .5 for one value).
+- N = 150 and 50 were chosen after seeing the gains on one 1-4 and on four other circuits at the logged steps. one 5-8, three 3-8, aba 3 4 and border 4 7 were fresh. No other values of the pair were tried, and --first 150 without --recent was not run.
+- D has aba and border at 500 steps only, and "one" beyond 500 only on two seeds.
+- In absolute steps, 150 fits 16 gates per step and 4096 slots. Other sizes may need other numbers.
+- A wrong division on "one" showed no clear cost in test error here (2.6 to 3.3 with, 2.8 to 3.1 without), so the point there is the right structure, not accuracy.
+SUGGESTION, for you to decide: keep the default until D has been tried at another size and on the other data. If a rule is wanted now, D is the best one tried; worth .5 alone I would not use.
+
+6) THE CHANGE, experiments/known_structure.py only, on top of your committed version (a2b23686...). --first N, default 0 = as now. Check passes. Two 300-step runs at 4096 slots with the default (three 78, two divisions; one 7, one division) print exactly the output of the version before, apart from the seconds.
+sha256
+a2b23686ddf30b1d4be86b24be6205db5d9cd5303ebfa301768149715e374869 before
+d5a570136b02b65f034d9ccf856ff38ccadf272a5a2841b3a93133953d90ad49 after (also what the diff gives when applied)
+202b9445cdd97e217aecb4d9ce285dcec2ddf2de54e20cbcec8fc1b5356ffb55 the diff (62 lines, newline at the end; patch -p1)
+```diff
+--- a/experiments/known_structure.py
++++ b/experiments/known_structure.py
+@@ -150,7 +150,7 @@
+     return gain.mean(), common.mean(), (gain.mean() - worth) / (gain.std() / len(gain) ** .5 + 1e-9), gain
+ 
+ 
+-def learn_zones(m, X, y, rng, steps, pick, wires=128, price=.3, inputs=.5, told=None, splits=None, tries=2, sure=3., sharp0=.03, sharp=1., worth=1., recent=0, log=None):
++def learn_zones(m, X, y, rng, steps, pick, wires=128, price=.3, inputs=.5, told=None, splits=None, tries=2, sure=3., sharp0=.03, sharp=1., worth=1., recent=0, first=0, log=None):
+     """
+     Moves for a gate: the best way to divide the zones into groups with a version each, for the same candidate wires.
+     A new zone comes from the gradients: for a shared gate, which other wire and table would help is a vector at every
+@@ -162,7 +162,8 @@
+     for its two sides, and the best common one, are chosen on one half of the examples and compared on the other half.
+     A zone is divided once the gain of separate versions, over gates and at least 30 steps, is `sure` standard errors above
+     `worth` nats. With `recent` only the gains of the last so many steps count, not all since the last division, so that
+-    early steps, with other proposals and other circuits, are forgotten. With `splits` (shares of the steps) it happens at fixed times instead.
++    early steps, with other proposals and other circuits, are forgotten. Before step `first` no zone is divided; the evidence is
++    collected all the same. With `splits` (shares of the steps) it happens at fixed times instead.
+     """
+     c, E, n = m.c, X.shape[1], get_num_threads()
+     d, at, K, J = c.d, c.at, c.K, c.J
+@@ -191,7 +192,7 @@
+                     if z in sides and len(x) &gt;= 40:
+                         if log is not None and ((step - since) % 50 == 0 or step - since == 30):
+                             log.append((step, t, m.zone * 2 + np.isin(np.arange(P), sides[z]), f'zone {z}: gain {mean:.2f} on {base:.2f}, pays {100 * (x &gt; price * m.word.mean()).mean():.0f}%, {len(x)}'))
+-                        if t &gt; sure and (due is None or t &gt; due[1]):
++                        if t &gt; sure and step &gt;= first and (due is None or t &gt; due[1]):
+                             due = z, t
+             if step - since &gt;= 20:  # proposals from all steps so far, renewed now and then
+                 if (step - since) % 10 == 0:
+@@ -386,7 +387,7 @@
+     rng, start, log = np.random.default_rng(a.seed), time.perf_counter(), []
+     if a.method in ('zones', 'told'):
+         m = Zones(len(W), 10, a.gates // 4, 4, rng, a.zones if a.method == 'zones' else len(rules))
+-        live = learn_zones(m, W, y, rng, a.steps, a.pick, price=a.price, told=region if a.method == 'told' else None, splits=a.splits, tries=a.tries, sure=a.sure, worth=a.worth, recent=a.recent, sharp0=a.sharp0, sharp=a.sharp, log=log)
++        live = learn_zones(m, W, y, rng, a.steps, a.pick, price=a.price, told=region if a.method == 'told' else None, splits=a.splits, tries=a.tries, sure=a.sure, worth=a.worth, recent=a.recent, first=a.first, sharp0=a.sharp0, sharp=a.sharp, log=log)
+     else:
+         m = ds.Shared(len(W), 10, a.gates // 4, 4, P, rng, 2 if a.method == 'types' else 0)
+         m.free, m.types = True, a.method == 'types'
+@@ -481,7 +482,13 @@
+         learn_zones(m := Zones(608, 10, 64, 4, np.random.default_rng(1), 3), X, y, np.random.default_rng(1), 120, 4, sharp0=1.4, sharp=1.4, recent=recent, log=log)
+         out.append(([(s, t, tuple(z), what) for s, t, z, what in log], [w.tobytes() for w in m.Z]))
+     assert out[0] == out[1] and out[0][0] and out[2][0] != out[0][0]
+-    print('rules undo themselves, a rewired circuit votes the same and is measured as the truth, zones stay consistent, recent evidence forgets early steps and is off by default')
++    def looked(first):  # when zones were divided, and the circuit
++        log = []
++        learn_zones(m := Zones(608, 10, 64, 4, np.random.default_rng(1), 3), X, y, np.random.default_rng(1), 120, 4, sharp0=1.4, sharp=1.4, worth=0., first=first, log=log)
++        return [s for s, _, _, what in log if what == 'DIVIDED'], [w.tobytes() for w in m.Z]
++    now = looked(0)  # a later first look changes nothing until then, and delays the first division if there was one before
++    assert now == looked(now[0][0]) and looked(now[0][0] + 1)[0][0] == now[0][0] + 10
++    print('rules undo themselves, a rewired circuit votes the same and is measured as the truth, zones stay consistent, recent evidence forgets early steps, a later first look delays the first division, both off by default')
+ 
+ 
+ if __name__ == '__main__':
+@@ -502,6 +509,7 @@
+     p.add_argument('--sure', type=float, default=3., help='standard errors of evidence for a new zone')
+     p.add_argument('--worth', type=float, default=1., help='nats per gate that a new zone must gain')
+     p.add_argument('--recent', type=int, default=0, help='judge a new zone by the last so many steps, 0: by all since the last')
++    p.add_argument('--first', type=int, default=0, help='no new zone by evidence before this step')
+     p.add_argument('--tries', type=int, default=2, help='positions that try another zone, per step')
+     p.add_argument('--seed', type=int, default=1, help='of the circuit and of the borders')
+     a = p.parse_args()
+```
+
+7) LISTS. This bash, run in experiments/, writes all four:
+```bash
+b="known_structure.py learn --steps"; z="--method zones --price .1 --gates 4096 --pick 16"; d="--worth .5 --first 150 --recent 50"
+{ echo "# Diagnosis: no zone is ever divided (--first 300), so the logged gains show how the evidence for a first division goes on. Expected before running: on one the gain is about 0 or below in every 50 steps after 60; on three, aba and border it stays far above 1"
+for t in "one 1" "one 2" "one 3" "one 4" "aba 1" "border 1" "three 1" "border 2"; do set -- $t; echo "$b 300 --task $1 $z --first 300 --seed $2"; done; } &gt; batches/zones_4096_first_look.txt
+{ cat &lt;&lt;'E'
+# Two questions on dividing zones, 4096 slots, tuning data 7. (1) Does --worth .5 also help on fresh borders? (2) Does a later first look (--first) remove the wrong first division on one without costing the right ones?
+# Known before, from zones_4096_first_look.log (one seeds 1-4, never divided): the gain on one, seeds 1 and 2, is 3.16 and 1.61 at step 30 and about .4 and 1.0 in steps 50-100, .4 and .3 in steps 100-150. On three, aba and border the first division gains 4 to 24. So all steps with --worth 1 should pass from step 100 on, but --worth .5 should still divide at 100, unless early steps are forgotten too
+# Part 1, 500 steps, four rules: A --first 60; B --first 100; C --worth .5 --first 100; D --worth .5 --first 150 --recent 50. On one seeds 1-8, three 3-8, aba 3 4, border 4 7. Old and --worth .5 without a later look: one 3 4 7 8 here, the rest from part 2 or from before (a longer run repeats a shorter one). Part 2, 5000 steps, old and --worth .5: three seeds 3-8 (six pairs of borders not used at this size), aba 3 4, border 4 7, one 5 6
+# Predictions, written before any of these runs. (1) three, right second division: old 2 of 6, worth .5 5 of 6; test, worth .5 minus old, mean of 6: -.6; aba and border: the right first division everywhere, nothing wrong; one: wrong on 1 of 2 by both. (2) one, wrong divisions of 8: old 3, worth .5 5, A 2, B 0, C 4, D 1. First divisions on three, aba, border: all right, at the first look. Right second on three, of 6: A 2, B 2, C 5, D 3
+# Reading fixed beforehand. Right = every border at most one position off. (1) worth .5 helps if it makes at least 2 more right second divisions of 6 than old, makes no more wrong divisions than old over the 12 circuits, and the mean of the 6 test pairs is -.5 or lower with at least 5 of 6 not above 0; mean between -.5 and -.2 undecided. (2) A rule passes if it makes no wrong division on one (8 circuits) by step 500, all 10 first divisions are right, and it has at most 1 right second division less on three than the same worth without a later look. If one passes, it is run to 5000 steps on three 3-8; if several, the one with most right second divisions, then the simplest
+E
+for t in "one 1" "one 2" "one 3" "one 4" "one 5" "one 6" "one 7" "one 8" "three 3" "three 4" "three 5" "three 6" "three 7" "three 8" "aba 3" "aba 4" "border 4" "border 7"; do set -- $t
+for r in "--first 60" "--first 100" "--worth .5 --first 100" "$d"; do echo "$b 500 --task $1 $z $r --seed $2"; done; done
+for s in 3 4 7 8; do for r in "" " --worth .5"; do echo "$b 500 --task one $z$r --seed $s"; done; done
+for t in "three 3" "three 4" "three 5" "three 6" "three 7" "three 8" "aba 3" "aba 4" "border 4" "border 7" "one 5" "one 6"; do set -- $t
+for r in "" " --worth .5"; do echo "$b 5000 --task $1 $z$r --seed $2"; done; done; } &gt; batches/zones_4096_fresh.txt
+{ cat &lt;&lt;'E'
+# Rule D of zones_4096_fresh.txt (--worth .5 --first 150 --recent 50) at 5000 steps. It passed the reading fixed there: no wrong division on one (8 circuits, 500 steps), all 10 first divisions right, 6 of 6 right second divisions on three. A, B and C divided one wrongly on at least one circuit
+# three 3-8 as planned. Added: one 2 and 7, where the other rules went wrong, for divisions after step 500
+# Predictions, written before running, with old and --worth .5 seen on three 3-6: test on three, D minus --worth .5, mean of 6: 0 (the same divisions, about 100 steps later). one: no division. Reading: D costs error if the mean of the 6 pairs is .5 or higher and at least 5 of 6 are above 0; between .2 and .5 undecided; else no cost seen
+E
+for s in 3 4 5 6 7 8; do echo "$b 5000 --task three $z $d --seed $s"; done
+for s in 2 7; do echo "$b 5000 --task one $z $d --seed $s"; done; } &gt; batches/zones_4096_fresh_long.txt
+{ echo "# Extra, not asked for: rule D (--worth .5 --first 150 --recent 50) on the 9 circuits with the borders of three seed 1, where old makes the right second division on 1 and --worth .5 on 9. Prediction, written before running: right on 7 of 9"
+for s in 1 24 53 78 138 140 152 230 248; do echo "$b 500 --task three $z $d --seed $s"; done; } &gt; batches/zones_4096_rule_d.txt
+```
+sha256 of the lists
+ad4758c78d94eb9df3ff840036319a10cec5f10cd7d864cc273f361575eda0e4 zones_4096_first_look.txt
+15c95a0f4bcd88fa94f8cf494364437df24da29488f9c13f4ceedf040417a8e4 zones_4096_fresh.txt
+5da494496e6d70715d90c7895fe09c61de97ffe1977c3579df24a0dda5843789 zones_4096_fresh_long.txt
+0d0080963ef04c15fb65017bc260aa7f24175b0ad5c5a5d9b24e3dc22c0236c1 zones_4096_rule_d.txt
+sha256 of the logs (only in my container)
+00e7725e5ca6cb0d4164fbd69a036941b7dd037a39582bf839864db0de2d2d26 zones_4096_first_look.log (8 lines)
+d4963521c2d28c91524f7ad93b3d7f529ae2e11b1570fc994977876232b929ed zones_4096_fresh.log (104)
+b14e9106621ac3007999e95575cb87753e02875c290198c8462ddb94a6315131 zones_4096_fresh_long.log (8)
+80e5ecf7cb3673dafd2b7a1d8eada5bd1aacc19e87dffdbf36f767b40818c82f zones_4096_rule_d.log (9)

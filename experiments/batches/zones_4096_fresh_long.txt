@@ -1,0 +1,11 @@
+# Rule D of zones_4096_fresh.txt (--worth .5 --first 150 --recent 50) at 5000 steps. It passed the reading fixed there: no wrong division on one (8 circuits, 500 steps), all 10 first divisions right, 6 of 6 right second divisions on three. A, B and C divided one wrongly on at least one circuit
+# three 3-8 as planned. Added: one 2 and 7, where the other rules went wrong, for divisions after step 500
+# Predictions, written before running, with old and --worth .5 seen on three 3-6: test on three, D minus --worth .5, mean of 6: 0 (the same divisions, about 100 steps later). one: no division. Reading: D costs error if the mean of the 6 pairs is .5 or higher and at least 5 of 6 are above 0; between .2 and .5 undecided; else no cost seen
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 3
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 4
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 5
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 6
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 7
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 8
+known_structure.py learn --steps 5000 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 2
+known_structure.py learn --steps 5000 --task one --method zones --price .1 --gates 4096 --pick 16 --worth .5 --first 150 --recent 50 --seed 7
