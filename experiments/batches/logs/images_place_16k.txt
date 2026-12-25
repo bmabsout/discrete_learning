@@ -1,0 +1,48 @@
+# images_place_16k, report of the batch session
+
+images_place_16k.txt is finished: 4 of 4 runs, none FAILED. Mean error on the tuning images with 16384 gates and place: digits 1.75%, Fashion 12.55%.
+
+Commit e5040d5 plus the uncommitted save-and-continue diff I sent you (sha256 of the diff 7a564c1b8b6adac6310edc3f9020adc7231af04a2b00e9eaf48ba735bfa824b4, of images.py 848e63640f68df37997e3c3a0699a3e8e473ad7dbc8b46edf465d8a02a9f4c01, of discover_sharing.py 99a01081f8540555875aeed5079d26f68f865cad3341e15426c0294e84cb42e8; checked again after the last run).
+
+TABLE (regions 2, 3000 steps; % wrong on the 2000 tuning images, seed 1 / seed 2 = mean; gates are means over the 2 seeds)
+
+digits
+| circuit | wrong % | different gates | at work per position |
+|---|---|---|---|
+| free 1024 | 2.75 / 2.50 = 2.63 | 14661 | 587 |
+| free 2048 | 2.45 / 2.40 = 2.43 | 32070 | 1283 |
+| free 4096 | 2.50 / 2.50 = 2.50 | 61924 | 2492 |
+| shared, place, 4096 | 2.40 / 2.55 = 2.48 | 7061 | 2808 |
+| shared, no place, 8192 | 2.10 / 2.10 = 2.10 | 14026 | 5633 |
+| shared, place, 8192 | 1.95 / 2.00 = 1.98 | 14012 | 5616 |
+| shared, place, 16384 (new) | 1.80 / 1.70 = 1.75 | 27701 | 11174 |
+
+Fashion
+| circuit | wrong % | different gates | at work per position |
+|---|---|---|---|
+| free 1024 | 12.60 / 11.70 = 12.15 | 14213 | 569 |
+| free 2048 | 12.05 / 12.15 = 12.10 | 30389 | 1216 |
+| free 4096 | 12.45 / 12.05 = 12.25 | 62141 | 2486 |
+| shared, place, 4096 | 12.80 / 12.95 = 12.88 | 7051 | 2667 |
+| shared, no place, 8192 | 12.70 / 13.40 = 13.05 | 14071 | 5410 |
+| shared, place, 8192 | 12.55 / 12.65 = 12.60 | 14066 | 5386 |
+| shared, place, 16384 (new) | 12.35 / 12.75 = 12.55 | 28113 | 10925 |
+
+LINES (only "split per position" dropped; it was 0 everywhere)
+images.py learn --folder ../../images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --examples 10000 --steps 3000 --depth 4 --version fixed --regions 2 --place --gates 16384 --pick 128 --images mnist --sharp0 .8 --sharp .8 --seed 1 || tuning 1.80% train 0.00% | split off 0.00% | at work per position 11138, different gates 27696 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 532 bits per window | steps without a change 0 0 0 0 0% | 8622 s
+images.py learn --folder ../../images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --examples 10000 --steps 3000 --depth 4 --version fixed --regions 2 --place --gates 16384 --pick 128 --images mnist --sharp0 .8 --sharp .8 --seed 2 || tuning 1.70% train 0.00% | split off 0.00% | at work per position 11209, different gates 27706 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 532 bits per window | steps without a change 0 0 0 0 0% | 9448 s
+images.py learn --folder ../../images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --examples 10000 --steps 3000 --depth 4 --version fixed --regions 2 --place --gates 16384 --pick 128 --images fashion --sharp0 .4 --sharp .4 --seed 1 || tuning 12.35% train 0.00% | split off 0.00% | at work per position 10869, different gates 28106 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 532 bits per window | steps without a change 0 0 0 0 0% | 6846 s
+images.py learn --folder ../../images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --examples 10000 --steps 3000 --depth 4 --version fixed --regions 2 --place --gates 16384 --pick 128 --images fashion --sharp0 .4 --sharp .4 --seed 2 || tuning 12.75% train 0.00% | split off 0.00% | at work per position 10980, different gates 28120 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 532 bits per window | steps without a change 0 0 0 0 0% | 6487 s
+
+TIMING (UTC, Dec 24-25; every run was stopped once by the task limit and continued from its last save; clock times between runs are from run.py's whole minutes)
+| run | clock | last save before the stop | computing time in the line |
+|---|---|---|---|
+| digits 1 | 20:34 to about 23:03 | step 2380, 6665 s | 8622 s |
+| digits 2 | about 23:03 to 01:41 | step 1470, 4905 s | 9448 s |
+| Fashion 1 | about 01:41 to 03:35 | step 880, 2323 s | 6846 s |
+| Fashion 2 | about 03:35 to 05:25 | step 950, 2301 s | 6487 s |
+Total 20:34:49 to 05:25:03, 5 tracked tasks. The time in a line leaves out steps redone after a stop. Tasks 1 to 4 ended with exit 124 (my 6900 s timeout, as planned), task 5 with "left: 0". The digits runs were slower than the Fashion runs; I did not look into why.
+
+LIMITS: 2 seeds per row, all rows on the same 2000 tuning images. --pick grew with the number of gates (128 here), so the size rows change two things. One sharpness per image set (.8 digits, .4 Fashion). --final was not used.
+
+Machine: 4 CPUs, 16 GB, no swap; one run at a time, one thread. Nothing is left running and the state folder is empty. No commits, pushes or posts; the diff is still uncommitted in my checkout.
