@@ -1,0 +1,17 @@
+# counting_pool_interim, report of the batch session
+
+Interim, assignment 9 (number of examples, --pool 32000): 3 of 10 runs are in, and the rule "examples are the limit" (mirrored 32000 at least 0.4 below 16000 on BOTH seeds) can no longer be met, because seed 1 fails it.
+
+Half mirrored, seed 1, 512:8:1, place, 256 votes, stages 1000:3000 4000:4000, same 2000 test curves:
+examples | train | test | wrong curves
+8000 | 0.3 | 3.6 | 72
+16000 | 2.0 | 3.6 | 72
+32000 | 3.1 | 3.8 | 75
+
+Paired: 8000 vs 16000, 31 curves only one wrong / 31 only the other; 16000 vs 32000, 27 / 30 (p 0.79); 8000 vs 32000, 28 / 31 (p 0.80). 34 curves are wrong in all three.
+
+My predictions were test 4.6 / 3.4 / 2.7. The 32000 one (range 2.3-3.2) and the 8000 one (range 4.0-5.3) are both wrong; 16000 is inside its range.
+
+What I would and would not read from it: one seed. With 57 curves differing, an effect of around 0.4 points either way is not excluded on this seed. All sizes got the same 7000 steps, so 32000 saw each curve half as often as 16000; train error rises with size (0.3, 2.0, 3.1), so at 32000 fitting may be what limits, and more steps there is untested. So this says "more examples at the same steps does not help on seed 1", not "examples never help".
+
+Still running: mirrored seed 2 (32000, 16000, 8000), then the four ordinary runs. I will finish the list as assigned, about 08:00-09:00 UTC 26 Dec, unless you want it changed. Each run takes about 4.3 h with three at a time. No commits, pushes or posts.
