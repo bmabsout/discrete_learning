@@ -1,0 +1,23 @@
+# regroup_132_137_deciding, report of the batch session
+
+regroup_132_137, deciding parts: all 72 runs finished, none failed. Code b141843, weigh_evidence.py d6f9cdda…, list 9f7f3eb0…. Part 3 is still running; the full report follows when it is done.
+
+PART 1 (half-mirrored 704): NOT HELD by the letter. Mean d = -1.59 (condition -0.5 met), but one pair is above +2: data 132 seed 1, 8.3 without and 10.7 with, d +2.4.
+PART 2 (ordinary 704): HELD. Mean d = +0.006, maximum +0.1.
+So the registered test as a whole did not hold.
+
+About the failing pair: nothing split or moved in it, and the groups are identical. The difference is only that with --regroup the gains are summed from two halves of the examples, so float rounding sends the run down another path. That explains the pair; it does not change the verdict. The criterion, "no pair above +2", was my suggestion, and I had underestimated this noise: among the 13 pairs with no split or move, d ranges from -1.3 to +2.4.
+
+Part 1, the five pairs where something changed (without &gt; with):
+132:3 23.8 &gt; 11.8 (16 moves)
+134:1 26.2 &gt; 15.8 (9 moves; still poor)
+136:2 17.0 &gt; 8.1 (5 moves, 1 split)
+133:1 10.1 &gt; 10.1 (2 moves, final groups the same as without)
+That is four pairs, not five: the other 14 had no split and no move, and their mean d is +0.19 (7 worse, 6 better, 1 equal), range -1.3 to +2.4.
+So the whole gain comes from the three pairs that were poor without it. The median d is -0.15.
+
+Part 2: 17 of 18 chose one circuit, where the option cannot act; the other (133:1, 3 groups) had no change, d +0.1. So part 2 says little about harm on ordinary curves when groups are chosen.
+
+My predictions, written before: I said part 1 would hold, with mean d about -3.5 and 4 to 8 poor cases. Wrong on the verdict; the mean was within my range (-1.5 to -6) only barely, and there were 3 poor cases, not 4 to 8. Part 2: right.
+
+Nothing committed, pushed or posted.
