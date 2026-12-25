@@ -507,6 +507,8 @@ if __name__ == '__main__':
     p.add_argument('mode', choices=['check', 'learn'])
     p.add_argument('--data', type=int, default=42, help='settings were chosen on 7')
     p.add_argument('--examples', type=int, default=4000)
+    p.add_argument('--pool', type=int, default=0, help='take the examples from so many curves: then the test curves are the same for all --examples')
+    p.add_argument('--tests', type=int, default=2000, help='test curves')
     p.add_argument('--window', type=int, default=16)
     p.add_argument('--stride', type=int, default=2)
     p.add_argument('--gates', type=int, default=512, help='per position')
