@@ -1,0 +1,70 @@
+# images_votes_size, report of the batch session
+
+Votes against size is done: all 9 runs, plus one run of width 850 with 50 votes. No run failed.
+
+**Result:** votes clearly fit the training images better than width does. On the tuning images 50 votes is ahead of 25, but the gain is not settled: .62 points on average over 6 seeds, standard error .37, and 2 of the 6 pairs go the other way. Extra width at 25 votes lands in between and is not resolved from either.
+
+Setup: Fashion, 58000 images, one layer with an 8x8 window (`W:8:2 W:1:1 W:1:1`), sharpness .8 constant, 3600 s per run, code of c8869ae.
+
+## All six seeds at width 512
+Tuning error / training error in %, then steps and gates at work.
+
+| seed | 25 votes | 50 votes | tuning, 25 minus 50 |
+|---|---|---|---|
+| 1 | 11.65 / 7.26, 6862, 2408 | 9.60 / 5.69, 8481, 3481 | 2.05 |
+| 2 | 11.05 / 7.13, 6910, 2377 | 10.35 / 5.69, 7903, 3494 | .70 |
+| 3 | 10.30 / 7.16, 7325, 2396 | 10.60 / 5.60, 8726, 3492 | -.30 |
+| 4 | 10.95 / 7.12, 7571, 2376 | 10.55 / 5.65, 9244, 3492 | .40 |
+| 5 | 10.10 / 7.21, 7164, 2404 | 10.40 / 5.71, 8611, 3487 | -.30 |
+| 6 | 11.30 / 7.16, 7574, 2399 | 10.15 / 5.61, 7854, 3483 | 1.15 |
+| mean | 10.89 / 7.17 | 10.28 / 5.66 | .62 (standard error .37) |
+
+- Seeds 4 to 6 alone: 10.78 against 10.37, so .42 (standard error .42).
+- Without seed 1 the mean difference is .33 (standard error .28), so seed 1 contributes much of the gain.
+- The training error is lower with 50 votes in all 6 pairs, by 1.5 points on average.
+
+## Width 850
+| run | tuning / train | steps | gates at work / slots |
+|---|---|---|---|
+| 25 votes, seed 4 | 10.65 / 6.89 | 5865 | 2978 / 3550 |
+| 25 votes, seed 5 | 10.50 / 6.83 | 5911 | 3013 / 3550 |
+| 25 votes, seed 6 | 10.70 / 6.86 | 5957 | 3008 / 3550 |
+| mean of the three | 10.62 / 6.86 | 5911 | 3000 / 3550 |
+| 50 votes, seed 4 | 10.50 / 5.33 | 8104 | 4346 / 4550 |
+
+**The match is in slots, not in gates at work.** 850 with 25 votes has 3550 slots against 3536 for 512 with 50 votes, but about 3000 gates at work against 3488 (14% fewer). I kept 850, as agreed.
+
+## The settings on the same seeds, 4 to 6
+| setting | tuning | train | gates at work | of these, not voting |
+|---|---|---|---|---|
+| 512, 25 votes | 10.78 | 7.16 | 2393 | 1393 |
+| 850, 25 votes | 10.62 | 6.86 | 3000 | 2000 |
+| 512, 50 votes | 10.37 | 5.66 | 3487 | 1487 |
+
+- 850 against 512 at 25 votes: .17 better (standard error .30), not resolved.
+- 512 with 50 votes against 850 with 25: .25 better (pairs .10, .10, .55; standard error .15). It has the same sign in 3 of 3, but that is weak evidence with 3 pairs.
+- Training error: about 600 more non-voting gates at work lower it by .3, while 1000 more voting gates lower it by 1.5. The gap is too large to come from the 14% fewer gates at work alone.
+- 850 with 50 votes has the lowest training error, but one seed on tuning (10.50, against 10.55 for 512 with 50 votes at the same seed) says nothing about more size on top of more votes.
+
+## Predictions, written before the runs
+| # | predicted | outcome |
+|---|---|---|
+| 17 | seeds 4 to 6: 50 votes .3 to .8 better, in at least 2 of 3 | held: .42, 2 of 3 |
+| 18 | six seeds: about 11.0 and 10.4 | held: 10.89 and 10.28 |
+| 19 | 850 with 25 votes: 10.7, training 6.8, 3000 to 3200 gates | held: 10.62, 6.86, 3000 |
+| 20 | 850 with 50 votes: 10.2, training 5.4, 4100 to 4300 gates, 60% of the steps of 512 with 50 votes | partly: 10.50 (within the .5 I allowed), 5.33, 4346, but 88% of the steps at the same seed |
+
+I wrote 17 to 19 after seeing seeds 1 to 3 and the 900 s width test. I wrote 20 after all six pairs at 512.
+
+## Limits
+- **Votes are mixed with two other things.** The scale is sharp / sqrt(votes x places), so 50 votes also changes the scale. 50 votes also made more steps in the same time: 17% more at 512 (six-seed means), and 36% more at 850 in the one pair that ran together. I have not looked into why. So this compares settings at equal time, not votes alone.
+- **The load was only similar for 850.** The 512 runs went 3 at a time. The 850 runs went 2 at a time, with a small third run (width 256, 10000 images) as load. Its results are not used here.
+- **The tuning images have been reused** for many choices by now, so 10.28 is probably somewhat optimistic. One result has a standard error of about .7 from the 2000 images alone.
+
+## Memory correction
+The limit for commands here is 13.35 GiB, not 15 GB. Peaks I gave earlier from 60 s tests were too low, because memory keeps growing after that. Measured over full runs: 850 with 25 votes 5.7 GB, 850 with 50 votes 6.1 GB. So 850 fits 2 at a time, not 3. Width 960 was killed when run 3 at a time.
+
+## What I would do
+Use 50 votes as the default at this size: it is ahead on average and costs no extra time. I would not report .6 as an established gain. If you want to settle it, about 6 more pairs would bring the standard error to about .26. A run with 25 votes at the scale of 50 (sharpness about .57) would separate votes from scale.
+
+Tuning images only, no --final. No commits, pushes or posts, and the branch is unchanged. Nothing is still running. The logs are in my scratchpad: votes.log, size.log and size850.log.
