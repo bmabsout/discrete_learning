@@ -1,0 +1,127 @@
+# relays_together, report of the batch session
+
+GENERIC LANGUAGE, UNITS FITTED TOGETHER (data 7 only, separate from the registered test). 7 full runs, none failed.
+
+RESULT. The generic symmetries (8 per unit, not chosen for this task) now do find "upside down": 95 / 93% of relays exactly right on mirrored, 82 / 98% on aba, against 21 / 17% and 33 / 26% before. Only the fit inside the trial changed: every setting of every unit is evaluated for real, sweep after sweep until nothing changes (before: at most 3 sweeps), from 8 starts (as it is + 7 random), lowest loss + price kept. Same language, price, trial, circuit size and steps.
+
+test % wrong, seed 1 / 2 = mean | exactly upside down | trial won | earlier: generic with 3 sweeps; turn language
+mirrored    5.5 / 5.0 = 5.25  | 95 / 93% | yes, yes | 7.00 (21 / 17%); 5.15 (100 / 100%)
+aba         9.3 / 8.3 = 8.80  | 82 / 98% | yes, yes | 9.95 (33 / 26%); 8.00 (100 / 100%)
+scrambled  50.1 / 52.8 = 51.45 | -       | yes, yes | 51.30; 51.40
+ordinary    - / 3.5           | -        | yes      | 3.4 (seed 2); 4.1 (seed 2)
+Ordinary seed 1 was not run: it never divides, has no trial and would repeat the earlier 4.2. No-relay baseline on mirrored: 7.40; for aba on data 7 none exists.
+
+WAS MY GUESS RIGHT? Half. Cheap tests with a FIXED circuit, share of the 38 units right:
+- Mature circuit (600 steps, knows only the first direction): sweeps until nothing changes reach 100% from as-is and from 4 of 4 random starts, in 4-5 sweeps. Annealing also 100% (2 of 2). Starting with all units in ONE setting: 3 of 7 reach it (one of these starts at the truth), 4 of 7 stick at 21-24%.
+- Young circuit, the real state in the middle of the trial: relays.py's fit 8 / 18% on mirrored and 13 / 21% on aba. Lowest loss of 8 starts: 100 / 97% on mirrored, 16 / 24% on aba.
+So on mirrored the units did get stuck because fitting stopped too early and had one start. On aba that is not the cause at that moment: there a wrong translation has a LOWER loss than the true one (3854 against 4187, and 4051 against 4126). Yet the full aba runs end at 82 and 98%. So the learning after the fit must have corrected most of it; I infer this from the two numbers and did not trace when or how. It is therefore open which part of the gain on aba comes from the better fit itself.
+
+CONTROLS
+- Scrambled: test error level, but the trial wins again and MORE settings are used (28 and 33 of up to 38, before 22 and 28). It still fits something to nothing. No zone is turned as a whole (5% and 11%); I did not check for agreement on another single setting.
+- Ordinary seed 2: no loss in error (3.5), but the small second zone has only 46% of its relays as they are (68% before). Not untouched.
+
+PREDICTIONS (written before)
+Full runs, sha256 6239c2fee53329a3d431ac1ae6998ad25249e301474066b6d8847feb66f9bad7:
+1 mirrored: trial wins twice, &gt;=90% right in both, 5.4 (4.6-6.4): HELD (5.25).
+2 aba: "under 60% right in both" FAILED (82 and 98%, better than predicted); 9.6 (8.3-11): error held (8.80).
+3 scrambled: trial wins, 51.3 (49-54), more settings than 22 and 28: HELD.
+4 ordinary seed 2: 3.7 (3.2-4.4): HELD.
+Young-circuit test, sha256 5dfe2f7911b26796c6cbc3d92f40cb57f227333388cc0584da87f47db717e45d:
+1 three sweeps under 45% right in at least 3 of 4: HELD (4 of 4). 2 sweeps from as-is better than three sweeps but under 90% in at least 3 of 4: FAILED (2 of 4; mirrored seed 2 reached 97%, aba seed 1 got worse). 3 lowest loss over 90% right in at least 3 of 4: FAILED (2 of 4). 4 truth lower than every wrong end in at least 3 of 4: FAILED (2 of 4).
+The mature-circuit test had no predictions written.
+
+WHAT SPEAKS AGAINST IT
+- Data 7 only, two seeds, and the method was developed on exactly these data AND seeds: the mirrored shares were nearly known before the full runs. This is not a test. It needs unused data.
+- Two things changed at once (more sweeps, more starts); not separated in full runs.
+- First try of the young-circuit test used a wrong reference (it ignored that the largest zone may have settings of its own, 2-6 units). I repeated it with the right one; losses were the same, shares changed by up to .1. The numbers above are the corrected ones.
+- Whether 8 settings are "general" is still your judgement: the true answer is one of them, and all units share the same one.
+- More work per run: 24600-31500 settings tried on mirrored and aba, against about 1700. Run time 28-30 min against 23-24.
+
+CHECK: relays_together.py check passed (the check of relays.py, with the new fit for turn, generic and units; bits keep the old fit): every loss and description equals a direct evaluation, largest difference 1e-9 of the loss. No planted errors for this file. Each full run also asserts that the kept state is the lowest of its starts.
+Repository: working tree unchanged, nothing committed, pushed or posted (I only fetched, and ran from an export of 812f925).
+
+=== together.log (7 lines, sha256 e320c48f874bb5aff4b75c4921bde81de96cf6f203bddb9f30d56e289487fff3) ===
+relays_together.py learn --curves mirrored --language generic --branch 400 --seed 2 || mirrored, glasses: generic, price 0.1 | seed 2 | wrong: train 0.2% test 5.0% | loss 606 | description 538 nats, 129 of them for 62 settings of relays | gates 1321, split 21, different gates 1343 | zones 3 AAAAAAAAAAAAAAAAABBCCCCCCCCCCCACC, agree 0.85 | settings tried 31464, kept 1652, at the divisions 0 of 19, 0 of 7 | glasses A: 95% as is 0% turned, B: 7% as is 34% turned, C: 0% as is 90% turned | trial: as usual 2488, largest zone first 1743 (59 settings fitted at half time, then 2657) | main zones differ: of 438 relays at work in both 93% exactly upside down, 93% up to one threshold | by filter levels1 88%, slope2 100%, slope4 100%, slope6 67%, compare3 100%, compare4 80%, compare5 100% | 1691 s / fitted together, every different end: 2984 (9 sweeps) 3004 (5 sweeps); 2661 (7 sweeps) 2659 (8 sweeps) 2664 (11 sweeps) 2658 (6 sweeps) 2658 (9 sweeps) 2657 (5 sweeps) 2657 (8 sweeps) 2660 (8 sweeps)
+relays_together.py learn --curves aba --language generic --branch 400 --seed 2 || aba, glasses: generic, price 0.1 | seed 2 | wrong: train 0.7% test 8.3% | loss 921 | description 1120 nats, 131 of them for 63 settings of relays | gates 1344, split 54, different gates 1401 | zones 3 AAAAAAAABBBBCCCCCCCCCCCAAAAAAAAAA, agree 1.00 | settings tried 24581, kept 1544, at the divisions 0 of 16, 1 of 3 | glasses A: 93% as is 0% turned, B: 6% as is 35% turned, C: 0% as is 95% turned | trial: as usual 2868, largest zone first 2346 (63 settings fitted at half time, then 3539) | main zones differ: of 435 relays at work in both 98% exactly upside down, 98% up to one threshold | by filter levels1 100%, slope2 100%, slope4 100%, slope6 100%, compare3 100%, compare4 80%, compare5 100% | 1775 s / fitted together, every different end: 4075 (6 sweeps) 4070 (6 sweeps) 4071 (7 sweeps) 4073 (6 sweeps) 4253 (7 sweeps); 3613 (6 sweeps) 3598 (7 sweeps) 3643 (5 sweeps) 3562 (4 sweeps) 3539 (5 sweeps) 3560 (6 sweeps) 3552 (8 sweeps) 3555 (5 sweeps)
+relays_together.py learn --curves aba --language generic --branch 400 --seed 1 || aba, glasses: generic, price 0.1 | seed 1 | wrong: train 0.8% test 9.3% | loss 860 | description 1342 nats, 141 of them for 68 settings of relays | gates 1346, split 67, different gates 1415 | zones 3 AAAAAAABBBBCCCCCCCCCCCCCAABBBBBBA, agree 0.59 | settings tried 27390, kept 1530, at the divisions 5 of 22, 0 of 18 | glasses A: 13% as is 67% turned, B: 7% as is 10% turned, C: 85% as is 11% turned | trial: as usual 2861, largest zone first 2065 (68 settings fitted at half time, then 3108) | main zones differ: of 418 relays at work in both 82% exactly upside down, 82% up to one threshold | by filter levels1 75%, slope2 100%, slope4 80%, slope6 100%, compare3 67%, compare4 80%, compare5 75% | 1802 s / fitted together, every different end: 3917 (7 sweeps) 3904 (6 sweeps) 3909 (7 sweeps) 3956 (7 sweeps) 3902 (9 sweeps) 3899 (6 sweeps); 3178 (7 sweeps) 3108 (8 sweeps) 3111 (7 sweeps) 3125 (8 sweeps) 3185 (6 sweeps) 3115 (7 sweeps) 3142 (6 sweeps) 3153 (4 sweeps)
+relays_together.py learn --curves mirrored --language generic --branch 400 --seed 1 || mirrored, glasses: generic, price 0.1 | seed 1 | wrong: train 0.5% test 5.5% | loss 648 | description 687 nats, 129 of them for 62 settings of relays | gates 1292, split 31, different gates 1323 | zones 3 AAAAAAAAAAAAAABBBCCCCCCCCCCCCCBCC, agree 0.93 | settings tried 28887, kept 1550, at the divisions 1 of 26, 0 of 11 | glasses A: 0% as is 91% turned, B: 10% as is 32% turned, C: 95% as is 0% turned | trial: as usual 2425, largest zone first 1910 (63 settings fitted at half time, then 3127) | main zones differ: of 436 relays at work in both 95% exactly upside down, 95% up to one threshold | by filter levels1 100%, slope2 100%, slope4 100%, slope6 67%, compare3 100%, compare4 80%, compare5 100% | 1812 s / fitted together, every different end: 3487 (5 sweeps) 3638 (7 sweeps); 3137 (9 sweeps) 3140 (7 sweeps) 3140 (9 sweeps) 3140 (6 sweeps) 3127 (9 sweeps) 3136 (6 sweeps) 3133 (6 sweeps) 3132 (6 sweeps)
+relays_together.py learn --curves scrambled --language generic --branch 400 --seed 2 || scrambled, glasses: generic, price 0.1 | seed 2 | wrong: train 18.1% test 52.8% | loss 3281 | description 2739 nats, 69 of them for 33 settings of relays | gates 1429, split 157, different gates 1586 | zones 2 AAABABBBAAAAAAABABBBBAABBBAAABABA | settings tried 11460, kept 588, at the divisions 14 of 14 | glasses A: 100% as is 0% turned, B: 13% as is 11% turned | trial: as usual 4665, largest zone first 4536 (33 settings fitted at half time, then 5040) | 1494 s / fitted together, every different end: 5100 (4 sweeps) 5088 (7 sweeps) 5077 (5 sweeps) 5090 (5 sweeps) 5054 (6 sweeps) 5086 (6 sweeps) 5040 (6 sweeps) 5114 (5 sweeps)
+relays_together.py learn --curves scrambled --language generic --branch 400 --seed 1 || scrambled, glasses: generic, price 0.1 | seed 1 | wrong: train 17.9% test 50.1% | loss 3372 | description 2446 nats, 58 of them for 28 settings of relays | gates 1415, split 141, different gates 1556 | zones 2 ABABABBBBBAAABABABBBBBABBBBBABBBB | settings tried 13936, kept 616, at the divisions 0 of 7 | glasses A: 26% as is 5% turned, B: 100% as is 0% turned | trial: as usual 4807, largest zone first 4601 (28 settings fitted at half time, then 5101) | 1692 s / fitted together, every different end: 5120 (5 sweeps) 5108 (5 sweeps) 5149 (9 sweeps) 5115 (7 sweeps) 5134 (8 sweeps) 5138 (7 sweeps) 5115 (6 sweeps) 5101 (6 sweeps)
+relays_together.py learn --curves ordinary --language generic --branch 400 --seed 2 || ordinary, glasses: generic, price 0.1 | seed 2 | wrong: train 0.1% test 3.5% | loss 386 | description 188 nats, 42 of them for 20 settings of relays | gates 1381, split 7, different gates 1388 | zones 2 AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBA | settings tried 13525, kept 580, at the divisions 1 of 24 | glasses A: 100% as is 0% turned, B: 46% as is 0% turned | trial: as usual 1258, largest zone first 1143 (19 settings fitted at half time, then 1659) | 1606 s / fitted together, every different end: 1668 (4 sweeps) 1659 (7 sweeps) 1678 (8 sweeps) 1662 (5 sweeps) 1665 (6 sweeps) 1660 (10 sweeps) 1676 (4 sweeps) 1660 (8 sweeps)
+
+(In each "fitted together" list one group per zone fitted, separated by ";"; equal ends appear once.)
+
+FILE: experiments/relays_together.py, new, 2818 bytes, sha256 ef664da0223140626d267522c6b390a2c6f2c1b3ab1b2327341088404885689e, needs relays.py beside it. Everything between the marker lines, ending with one newline.
+-----BEGIN relays_together.py-----
+"""
+relays.py with another way to fit the glasses in the trial after the first division: all units together. The units are
+gone through again and again, every setting evaluated for real, until a whole sweep changes nothing (relays.py stops
+after 3 sweeps), and from several starts: as it is, and random settings of all units. The lowest loss plus price is kept.
+Everything else, also what a run prints, is relays.py.
+
+  python relays_together.py check                 the check of relays.py, with this way to fit (bits keep the old one)
+  python relays_together.py learn --curves mirrored --language generic --branch 400 --seed 1 [--starts 8]
+"""
+import sys
+
+import numpy as np
+
+import relays
+
+SWEEPS, notes = 12, []
+
+
+def sweep(t, live, z, groups, most=SWEEPS):
+    """Until nothing changes: (objective, sweeps)"""
+    m = t.m
+    t.before = t.objective(live)
+    for n in range(1, most + 1):
+        start = t.before
+        for g in t.rng.permutation(groups):
+            r = m.group[g]
+            for k in m.settings[g]:
+                if (k != m.codes()[z, r]).any():
+                    t.attempt(live, z, [(0, r, k)])
+        if t.before &gt; start - 1e-2:
+            break
+    return t.objective(live), n
+
+
+def fit(t, live, z, starts, most=SWEEPS):
+    m, ends = t.m, []
+    t.objective(live)
+    groups = np.flatnonzero(live[m.zone == z][:, m.group].any((0, 2)))
+    for i in range(starts):
+        if i:
+            for g in groups:
+                m.put(z, m.group[g], m.settings[g, t.rng.integers(len(m.settings[g]))])
+        value, n = sweep(t, live, z, groups, most)
+        ends.append((value, n, m.codes()[z].copy()))
+    best = min(ends, key=lambda e: e[0])
+    m.put(z, np.arange(m.d), best[2])
+    t.objective(live)
+    notes.append({e[0]: e[1] for e in ends})
+
+
+if __name__ == '__main__':
+    starts = 8
+    if '--starts' in sys.argv:
+        i = sys.argv.index('--starts')
+        starts = int(sys.argv[i + 1])
+        del sys.argv[i:i + 2]
+    old = relays.Teacher.fit
+
+    def new(t, live, z, *limits):  # limits only come from the check: one sweep, two starts
+        if t.m.settings is None or not t.pick:
+            return old(t, live, z, *limits)
+        fit(t, live, z, *((2, 1) if limits else (starts,)))
+        assert abs(t.objective(live) - min(float(x) for x in notes[-1])) &lt; 1e-6 * t.objective(live)
+    relays.Teacher.fit = new
+    sys.argv[0] = 'relays.py'
+    source = open(relays.__file__).read()
+    p = source[source.index("    p = argparse.ArgumentParser()"):]
+    import argparse, textwrap  # the same options as relays.py
+    exec(textwrap.dedent(p), {**vars(relays), 'argparse': argparse})
+    if notes and 'check' not in sys.argv:
+        print('fitted together, every different end: ' + '; '.join(' '.join(f'{v:.0f} ({n} sweeps)' for v, n in e.items()) for e in notes))
+-----END relays_together.py-----

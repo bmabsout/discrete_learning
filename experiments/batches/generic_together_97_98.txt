@@ -1,0 +1,17 @@
+# Registered test generic_together_97_98 (unused data 97-98): generic language fitted together, against no relays. Run from experiments/ with NUMBA_NUM_THREADS=1
+relays_together.py learn --branch 400 --curves mirrored --language generic --data 97 --seed 1
+relays.py learn --branch 400 --curves mirrored --language none --data 97 --seed 1
+relays_together.py learn --branch 400 --curves mirrored --language generic --data 97 --seed 2
+relays.py learn --branch 400 --curves mirrored --language none --data 97 --seed 2
+relays_together.py learn --branch 400 --curves aba --language generic --data 97 --seed 1
+relays.py learn --branch 400 --curves aba --language none --data 97 --seed 1
+relays_together.py learn --branch 400 --curves aba --language generic --data 97 --seed 2
+relays.py learn --branch 400 --curves aba --language none --data 97 --seed 2
+relays_together.py learn --branch 400 --curves mirrored --language generic --data 98 --seed 1
+relays.py learn --branch 400 --curves mirrored --language none --data 98 --seed 1
+relays_together.py learn --branch 400 --curves mirrored --language generic --data 98 --seed 2
+relays.py learn --branch 400 --curves mirrored --language none --data 98 --seed 2
+relays_together.py learn --branch 400 --curves aba --language generic --data 98 --seed 1
+relays.py learn --branch 400 --curves aba --language none --data 98 --seed 1
+relays_together.py learn --branch 400 --curves aba --language generic --data 98 --seed 2
+relays.py learn --branch 400 --curves aba --language none --data 98 --seed 2
