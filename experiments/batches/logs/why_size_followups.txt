@@ -1,0 +1,60 @@
+# why_size_followups, report of the batch session
+
+BOTH FOLLOW-UPS DONE: (a) 2048 pick 32, seeds 5-8, both tasks; (b) 8192 pick 32 half mirrored continued to 20000 steps, seeds 1 and 2. Data 50, tuning data, 2000 test curves, % wrong.
+
+RESULT
+Half mirrored, longer training does not bring one 8192 down to 4 x 2048. It is flat from about step 5000 (5.1-6.0 in every later save), while the ensemble keeps improving until its members have had 5000 steps. At equal total tries the two are level early on; at 640000 tries the ensemble is ahead, 4.78 against 5.20, by 4-13 curves of 2000. In order, the second ensemble confirms the first: 4 x 2048 stays slightly behind 8192.
+
+(a) SECOND ENSEMBLE (2048, pick 32, 5000 steps; seeds 1-4, then 5-8)
+                      in order                                      half mirrored
+alone                 3.51 (3.40 3.70 4.25 3.40 3.15 3.45 2.85 3.85)   7.34 (7.55 7.00 7.15 7.10 7.70 7.45 7.10 7.65)
+2 x 2048              2.90 (3.05 3.05 2.85 2.65)                    5.40 (5.55 5.05 5.65 5.35)
+4 x 2048              2.67 (2.75 2.60)                              4.78 (4.60 4.95)
+8 x 2048              2.45 (1)                                      4.50 (1)
+4 x 2048 pick 8       2.92 (2.95 2.90)                              6.70 (6.60 6.80)
+8192 pick 32, 5000    2.45 (2.30 2.60)                              5.38 (5.55 5.20)
+
+(b) EQUAL TOTAL TRIES, half mirrored, pick 32
+total tries   one 8192                       4 x 2048                       members alone
+160000        5000 steps: 5.38 (5.55 5.20)   1250 steps: 5.70 (5.70 5.70)   9.15
+320000        10000 steps: 5.43 (5.60 5.25)  2500 steps: 5.42 (5.55 5.30)   8.18
+640000        20000 steps: 5.20 (5.15 5.25)  5000 steps: 4.78 (4.60 4.95)   7.34
+
+8192 every 1000 steps from 5000, mean of 2: 5.38 5.33 5.45 5.40 5.43 5.43 5.55 5.53 5.58 5.55 5.47 5.58 5.58 5.47 5.52 5.20. The last point is the lowest of all, so 5.20 may flatter it; the five saves before it average 5.52.
+
+Curves only one gets wrong (8192 : ensemble), for 8192 seeds 1 and 2:
+                               ensemble 1-4       ensemble 5-8
+160000 tries                   41:44, 35:45       45:48, 33:43
+320000 tries                   41:40, 32:38       43:37, 38:39
+640000 tries                   43:32, 45:32       40:36, 39:33
+
+PREDICTIONS (written before the runs)
+                               predicted       found
+(a) alone                      3.5 / 7.2       3.32 / 7.48 (seeds 5-8)
+(a) ensemble 5-8               2.8 / 4.8       2.60 / 4.95
+(b) 8192 at 10000              4.9             5.43 (WRONG)
+(b) 8192 at 20000              4.6             5.20 (WRONG)
+(b) 4 x 2048 at 1250           5.9             5.70
+(b) 4 x 2048 at 2500           5.2             5.42
+(b) 4 x 2048 at 5000           4.7             4.78
+"More training, not averaging, made the difference": WRONG as stated. The large circuit gets no use out of the extra tries.
+
+READING
+1. One circuit reaches its limit, and averaging goes past it. At 8192 with pick 32, about 5000 steps is enough on this task.
+2. The members need their own training: 4 x 2048 falls from 5.70 to 4.78 between 1250 and 5000 steps each. Averaging undertrained members is no better than one large circuit.
+3. The next step up behaves the same way: two 8192 circuits of 5000 steps give 4.65 (320000 tries), while one of 10000 steps gives 5.43. That is a single pair, with twice the gates.
+4. Correction to my last report: I wrote that the 8192 curve was "still falling slowly" at step 5000. It was not.
+5. Practical rule for the half mirrored task: train each circuit until it is flat, then spend further compute on more circuits. In order, one 8192 (2.45) is as good as 8 x 2048 (2.45), and 2 x 8192 is best so far (2.00, one pair).
+
+WHAT SPEAKS AGAINST IT
+- The main difference is small: 0.42 points is about 8 curves of 2000. It has the same sign in all four pairings, but these are only 2 circuits and 2 ensembles on the same curves, so not four independent results. Between ensemble 5-8 and 8192 it is just 4-6 curves.
+- One data set, tuning data, reused in every comparison so far. "8192 is flat" is better supported than "the ensemble is better".
+- "Flat" is for pick 32 and this recipe. A different schedule might still improve one large circuit.
+- (b) was run half mirrored only.
+
+CHECKS
+- Seeds 1-4 were retrained half mirrored to 2500 steps, saved every 250, to get the exact 1250 and 2500 points. Their circuits at steps 1000 and 2000 are bit-identical to the first runs.
+- The 8192 runs resumed from the saved circuits and random state.
+- why_size.py is unchanged (sha256 ea59e4d6...12e53). The tables come from a scratchpad script that adds the saved votes. Nothing committed, pushed or posted.
+
+I have no runs left going. If this is to be a claim, it should be tested once on data sets that were not used for tuning, with the comparison fixed beforehand: 4 x 2048 against one 8192, both pick 32 and 5000 steps, both tasks.
