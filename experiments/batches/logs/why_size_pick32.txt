@@ -1,0 +1,60 @@
+# why_size_pick32, report of the batch session
+
+2048 GATES WITH PICK 32: 8 of 8 runs done (5000 steps, seeds 1-4, both tasks, data 50, tuning data, 2000 test curves, % wrong)
+
+RESULT
+Half mirrored, small circuits gain a lot from more changes, and 4 x 2048 now beats one 8192: 4.60 against 5.38. This overturns my last report's statement that one large circuit beats the ensemble there; that held only with pick 8 for the members. In order, pick 32 does nothing for 2048, and one 8192 stays slightly ahead (2.45 against 2.75).
+
+SINGLES AND ENSEMBLES
+                               in order                      half mirrored
+2048 pick 32 alone             3.69 (3.40 3.70 4.25 3.40)    7.20 (7.55 7.00 7.15 7.10)
+2048 pick 8 alone, same seeds  3.72 (3.90 3.50 3.70 3.80)    9.59 (9.00 10.15 9.55 9.65)
+  pick 8, all 8 seeds          3.51                          9.34
+2 x 2048 pick 32               3.05 (3.05 3.05)              5.30 (5.55 5.05)
+4 x 2048 pick 32               2.75 (1)                      4.60 (1)
+4 x 2048 pick 8                2.92 (2.95 2.90)              6.70 (6.60 6.80)
+8192 pick 32 alone             2.45 (2.30 2.60)              5.38 (5.55 5.20)
+2 x 8192 pick 32               2.00 (1)                      4.65 (1)
+
+CURVES ONLY ONE GETS WRONG (first number: only the other; second: only 4 x 2048 pick 32)
+                               in order     half mirrored
+8192 pick 32, seed 1           13 : 22      50 : 31
+8192 pick 32, seed 2           17 : 20      37 : 25
+8192 pick 8, seed 1            14 : 21      57 : 25
+8192 pick 8, seed 2            18 : 21      75 : 28
+4 x 2048 pick 8, seeds 1-4     13 : 9       62 : 22
+4 x 2048 pick 8, seeds 5-8     18 : 15      63 : 19
+2 x 8192 pick 32                8 : 23      31 : 30
+
+BY STEPS, 2048 pick 32
+steps                   1000   2000   3000   4000   5000
+in order, alone         4.09   3.64   3.80   3.44   3.69
+in order, 4 x           3.05   2.90   2.80   2.80   2.75
+mirrored, alone         9.22   8.00   7.79   7.51   7.20
+mirrored, 4 x           6.05   5.25   5.05   4.90   4.60
+8192 pick 32, mirrored  7.48   6.33   5.83   5.53   5.38
+
+PREDICTIONS (written before the runs; in order / half mirrored)
+                  predicted     found
+single            3.3 / 8.4     3.69 / 7.20
+ensemble of 4     2.8 / 6.1     2.75 / 4.60
+"The ensemble stays behind 8192 pick 32 on both tasks": right in order (by 0.30), WRONG half mirrored (ahead by 0.78).
+
+READING
+1. The budgets differ. Four members with pick 32 try 4 times as many changes in total as one 8192 with pick 32 (640000 against 160000), with the same total gates. At equal total tries the members would stop at step 1250. That lies between the saved points at 1000 and 2000: 3.05 to 2.90 in order against 2.45, and 6.05 to 5.25 mirrored against 5.38. So at equal tries, 8192 is ahead in order, and mirrored I see no clear difference.
+2. The ensemble's mirrored advantage therefore comes with more training. That extra training can run in parallel. I did not test whether 8192 would catch up with 4 times its changes; its mirrored curve is still falling slowly.
+3. For a single circuit, size still helps beyond convergence: 2048 with pick 32 has 4 times as many tries per gate as 8192 with pick 32, yet is worse (3.69 against 2.45, 7.20 against 5.38).
+4. The two tasks differ. In order, more changes stop paying after about 2000 steps at both sizes. Mirrored, changes and averaging add up: 9.59 alone, 7.20 with pick 32, 6.60 with 4 members, 4.60 with both (seeds 1-4).
+5. Averaging also helps 8192 with pick 32: two of them give 2.00 / 4.65, the best number in order so far. It is a single pair.
+
+COST, 4 runs at once: 2200-2490 s per 2048 circuit with pick 32, against 3370-3530 s per 8192 circuit with pick 32. Four small ones cost about 2.7 times the CPU time of the large one, but with 4 cores they finish in about 0.7 of its time.
+
+WHAT SPEAKS AGAINST IT
+- The main number, 4 x 2048 with pick 32, is ONE ensemble per task. Four more seeds (5-8) would give a second.
+- One data set, tuning data, and the same 2000 curves as in all earlier comparisons.
+- The in-order gaps are small: 0.30 points is 6 curves of 2000.
+- The mirrored members have not reached training error 0 (0.25-0.33%), while the 8192 circuits have.
+
+NEXT, if you want it: (a) 2048 pick 32 seeds 5-8, both tasks, about 80 minutes, for the second ensemble; (b) 8192 pick 32 mirrored continued to 20000 steps (it resumes from the saved circuits), about 3 more hours for both seeds at this speed, to settle whether the ensemble wins by averaging or just by more training. I would do (a) first.
+
+why_size.py is unchanged (sha256 ea59e4d6...12e53). The ensemble and curves-only numbers come from a short scratchpad script that adds the saved votes; the seeds 1-4 numbers for pick 8 match why_size.py's report. Nothing committed, pushed or posted.
