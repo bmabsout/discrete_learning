@@ -1,0 +1,62 @@
+# groups_explain_proposal, report of the batch session
+
+Task F, second part, 1 of 2: PROPOSAL for a decision that does not depend on size. Developed on data 7 and 71 only. It removes the known failures at 704 gates, but it was fitted to these same cases, so none of this is a test. Part 2 has the code as a diff against 76289fa.
+
+THE RULE (--groups --begin 0.3 --explain 0.25 --enough 0.75), at the same moment as before
+"Explained" = 1 - (mean disagreement of positions within the three groups) / (mean disagreement over all pairs), where disagreement = 1 - agreement of the gains (`agree(b)`).
+1. Three groups explain less than 25%: separate circuits.
+2. Otherwise, if one circuit or the best groups are worth at least as much as separate circuits, or no groups beat one circuit: one circuit. The reasoning is that positions then gain from more evidence, not from being different.
+3. Otherwise: the fewest groups that bring 75% of what the best groups bring beyond one circuit.
+Why: the old line asks groups to bring 60% of the gain of SEPARATE circuits, and that gain depends on size. Without --explain nothing changes.
+
+DECISIONS from the shared phases (no error computed there). Seeds 1, 2. Each entry: share explained, old -&gt; new
+Half-mirrored 2048 | 7: .62 3-&gt;3, .60 3-&gt;3 | 71: .65 3-&gt;3, .62 3-&gt;3
+Half-mirrored 704 | 7: .42 separate-&gt;3, .35 separate-&gt;3 | 71: .46 4-&gt;4, .58 3-&gt;3
+Ordinary 2048 | 7: .40 one-&gt;one, .34 one-&gt;one | 71: .40 2-&gt;one, .39 one-&gt;one
+Ordinary 704 | 7: .64 one-&gt;one, .65 one-&gt;one | 71: .52 2-&gt;one, .60 one-&gt;one
+Scrambled 2048 | 7: .07, .08 | 71: .03, .10: all separate-&gt;separate
+Scrambled 704 | 7: .07 one-&gt;separate, .15 separate-&gt;separate | 71: .16, .11 separate-&gt;separate
+Control, every curve shifted cyclically by a random amount, so all positions are alike:
+  2048 | 7: .69 one-&gt;one, .67 2-&gt;one | 71: .48 2-&gt;one, .51 one-&gt;one
+  704 | 7: .75, .68 | 71: .37, .73: all one-&gt;one
+Against what I count as right (3 or 4 groups / one / separate / one), the old rule misses 7 or 8 of 32... exactly these change: 7 half-mirrored 704 (both seeds), 7 scrambled 704 seed 1, 71 ordinary seed 1 at both sizes, control 2048 7 seed 2 and 71 seed 1. That is 7; the new rule misses 0. The decisions stay the same for --explain .18 to .32 and --enough .72 to .80. Scrambled lies at .03-.16, everything else at .34-.75.
+
+FULL RUNS of the new decision, 13 of 13 finished, none failed. Test error %
+704 gates           new decision (seed 1, 2)      different gates
+7 half-mirrored     19.1, 17.5   3, 3 groups      1356, 1399
+71 half-mirrored    13.7, 10.0   4, 3 groups      1817, 1385
+7 scrambled         41.5, 39.7   separate         13793, 13579
+71 scrambled        41.9, 42.8   separate         12381, 12515
+7 ordinary           5.7,  5.1   one circuit      485, 464
+71 ordinary          7.4,  5.8   one circuit      465, 442
+2048 gates, 71 ordinary seed 1: 3.9, one circuit, 1371
+
+Where the decision differs from the old one (old -&gt; new error):
+7 half-mirrored 704 seed 1: 23.8 -&gt; 19.1 (14798 -&gt; 1356 different gates)
+7 half-mirrored 704 seed 2: 28.5 -&gt; 17.5 (13787 -&gt; 1399)
+7 scrambled 704 seed 1: 58.1 -&gt; 41.5
+71 ordinary 704 seed 1: 6.0 -&gt; 7.4, WORSE (965 -&gt; 465 gates)
+71 ordinary 2048 seed 1: about 4 -&gt; 3.9, no real change
+Forced alternatives at 704, seed 1: 71 half-mirrored: one 34.8, 2 groups 12.2, separate 23.6. 7 half-mirrored: one 44.8. 71 scrambled: one 55.2.
+
+PREDICTIONS, written before the runs
+- 7 half-mirrored about 18.3: right, but it was known from the forced runs, which these repeat exactly.
+- 71 half-mirrored 11-15: 13.7 right, 10.0 outside (better).
+- Scrambled 40-44: three right, 39.7 just outside.
+- Ordinary 5.5-7.5: three right, 5.1 outside (better). Worse on 71 seed 1: right.
+- 71 ordinary 2048 about 3: WRONG, 3.9.
+- Control (before its phases): one circuit worth at least 10 points more than separate: true in 5 of 8. Agreement above .95: partly wrong (.90-.99). Groups explain less than .25: WRONG (.37-.75), because overlapping windows make neighbours alike.
+
+WHAT SPEAKS AGAINST IT
+- Form and both thresholds were chosen after seeing these cases. "0 of 32" is a fit. The idea in step 2 came from the Task E table, after the fact. I also defined which decisions count as right.
+- By error it is not always the better choice: on 71 ordinary 704 seed 1, 2 groups are better (6.0 against 7.4), and on 71 half-mirrored 704 seed 1 it takes 4 groups (13.7) where 2 gave 12.2 with half the gates. One seed each.
+- Step 1 relies on neighbours being alike. If all positions are alike with no such structure, groups may explain little and it would wrongly separate. The control does not cover this, because its windows overlap.
+- The control's decisions were not checked by full runs.
+- Not designed or tested with --place. There groups can be worth more than separate circuits on half-mirrored curves, so step 2 would choose one circuit, which can then read the position; I don't know how good that is.
+- Only two sizes, 704 and 2048. "Does not depend on size" is the aim, not shown.
+- Even with the right decision 704 is far behind: place 2048 has 9.35 on data 7 half-mirrored with about 1315 different gates, against 19.1/17.5 here with about the same number.
+- Disclosure: I looked at the logged worths of 91-93 from the registered runs and saw that the 75% line would also give 3 groups there. No run or tuning used them, but they are not untouched for this rule either.
+
+SUGGESTION, if you want to register it: new unused data seeds, 704 gates, old against new decision, half-mirrored and scrambled, three seeds each. Held if the new mean is lower on half-mirrored and not higher on scrambled. Add ordinary curves, where I expect no gain and possibly a small loss. A third size (e.g. 1408) would test the claim about size.
+
+Nothing was committed, pushed or posted.
