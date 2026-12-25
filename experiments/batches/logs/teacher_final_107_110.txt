@@ -1,0 +1,74 @@
+# teacher_final_107_110, report of the batch session
+
+REPORT teacher_final_107_110, part 1 of 2: results. (Part 2: the list and the --rest diff.) Finished 14:57 UTC.
+
+**HELD by the registered rule.** Labels minus C is 0.54 points on average over the 4 data seeds, and above 0 on 4 of 4. It also holds on the 2000 test curves alone: 0.64, and 4 of 4. The two sets agree.
+
+## (a) Results: FINAL TEST
+One registered comparison, one setting per side, nothing tuned on data 107-110. 4 data seeds, 2 circuit seeds each, 2 new teacher networks per data seed.
+Setting: 8192 gates, 1000 steps, pick 64. "C" learns the teachers' votes at every position (--local 1) plus the per-curve loss on the teachers' probabilities. "Labels" is the same circuit learned from the labels only.
+
+**Deciding set: 14,000 curves** (12,000 pool curves never learned from + the 2000 test curves; the same for all three). Error in %, mean of 2 seeds, single seeds in brackets:
+
+| data | labels | C | teacher networks | labels - C (95% range over curves) |
+|---|---|---|---|---|
+| 107 | 3.03 (2.93 3.13) | 2.60 (2.54 2.66) | 2.19 (2.18 2.20) | 0.43 (0.24 to 0.62) |
+| 108 | 3.03 (2.93 3.13) | 2.38 (2.31 2.44) | 2.09 (2.13 2.05) | 0.65 (0.45 to 0.86) |
+| 109 | 2.90 (2.93 2.87) | 2.53 (2.46 2.59) | 2.16 (2.11 2.21) | 0.38 (0.18 to 0.57) |
+| 110 | 3.42 (3.30 3.54) | 2.74 (2.64 2.84) | 2.46 (2.44 2.48) | 0.68 (0.48 to 0.89) |
+| **mean** | **3.10** | **2.56** | **2.23** | **0.54 (0.43 to 0.63)** |
+
+**Alongside: the 2000 test curves only**
+
+| data | labels | C | teacher networks | labels - C (95% range over curves) |
+|---|---|---|---|---|
+| 107 | 2.88 (2.70 3.05) | 2.48 (2.35 2.60) | 2.30 (2.40 2.20) | 0.40 (-0.03 to 0.83) |
+| 108 | 3.10 (2.90 3.30) | 2.35 (2.30 2.40) | 2.03 (2.00 2.05) | 0.75 (0.18 to 1.32) |
+| 109 | 3.05 (3.15 2.95) | 2.48 (2.40 2.55) | 1.98 (2.00 1.95) | 0.58 (0.07 to 1.07) |
+| 110 | 3.40 (3.20 3.60) | 2.55 (2.45 2.65) | 2.25 (2.45 2.05) | 0.85 (0.30 to 1.43) |
+| **mean** | **3.11** | **2.46** | **2.14** | **0.64 (0.38 to 0.90)** |
+
+The ranges are bootstraps over the curves with the learned circuits held fixed, so they leave out the variation from learning again and from new data. A t range over the 4 data seeds, which includes it, is wider: 0.54, 0.29 to 0.78 on the 14,000 (standard deviation between data seeds 0.16).
+
+Not registered, only described (14,000 curves):
+- On every data seed the worse C circuit beats the better labels circuit, by 0.26 to 0.49.
+- C is still worse than its teachers: by 0.34 (0.26 to 0.41), on 4 of 4. Labels are worse than the teachers by 0.87. So C closes about 60% of that gap.
+- Votes of the 2 circuits added: labels 2.79, C 2.46, the 2 teachers 2.20. Labels - C is then 0.33 (0.22 to 0.45). It is above 0 on 4 of 4, but the ranges for data 107 (0.13) and 109 (0.16) include 0.
+- r with the teachers' votes per position .974 to .976. C gives another class than the teachers on 1.0 to 1.2% of the curves.
+- Training error: labels 0.0 to 0.2%, C 0.1 to 0.5%.
+- Gates in use: labels 4210 to 4350, C 5336 to 5431. Gates for the inputs come on top, about 5570 for both.
+- Time on one thread: labels 8200 to 9100 s, C 4200 to 4900 s, plus about 370 s for the 2 teachers.
+
+Predictions, written 03:27 UTC before any run on this data:
+
+| | predicted | result |
+|---|---|---|
+| labels, 14,000 curves | 2.7 | 3.10 |
+| C | 2.3 | 2.56 |
+| teachers | 1.8 | 2.23 |
+| labels - C | 0.4 | 0.54 |
+| above 0 on 14,000 | 4 of 4 (held: 90%) | 4 of 4 |
+| labels - C, 2000 test curves | 0.4, at least 3 of 4 (80%) | 0.64, 4 of 4 |
+| r | .973 | .974 to .976 |
+
+I got the direction right, but all three error levels were too optimistic by 0.3 to 0.4, and the difference was larger than I predicted. I based the levels on the tuning results for data 7 and 94, where the errors were lower.
+
+## (b) Conclusion, and what speaks against it
+At this setting, teaching the circuit with the networks' votes at every position gives a lower test error than learning from labels. The tuning estimate (0.55 over data 7 and 94) did not shrink on new data (0.54).
+
+What limits this:
+- It is one dataset (MNIST-1D), one size and one setting, with 4000 training curves. The test says nothing about other sizes.
+- The setting (1000 steps, pick 64) was chosen in rounds 7 and 8 mainly by looking at C. Labels may have a better setting of their own at 8192 gates that was not searched. Labels nearly fit the training curves, so other choices might suit them better.
+- C ends with about 25% more gates in use than labels. Both had 8192 available, but this is not a comparison at equal gates in use.
+- C is two changes at once: votes per position and the per-curve loss on the teachers' probabilities. This test does not separate them.
+- C also needs two networks of about 524,000 parameters each for learning. They are not part of the final circuit.
+- Only 2 circuit seeds per data seed, and both C circuits of a data seed share the same 2 teachers. The variation from the teachers is therefore only seen through the 4 data seeds.
+- The teachers remain better than C on every data seed.
+- Why labels take twice as long as C is still unexplained.
+
+How it was run:
+- Scoring on 14,000 curves instead of 2000 was my choice, fixed before any run and agreed by you before any result. The generator draws the 12,000 anyway with --pool 16000, so what is learned does not change.
+- The 2-hour limit on background commands stopped the list five times. Unfinished circuits continued from their saved states (KEEP_STATE). At most three circuits ran at once.
+- Labels, data 109, seed 2 wrote its votes but was stopped before its result line was logged, so it was run again. The two votes files are byte for byte the same.
+- No run failed, and no result was looked at before all 20 lines were done.
+- Nothing was committed, pushed or posted. A stop hook here keeps asking for a commit and push; I declined because of your rule. The two changed files are uncommitted in this session's working folder.

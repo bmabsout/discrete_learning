@@ -29,6 +29,7 @@ With --grid all free units are x_i >= t or x_i - x_j >= t with t a multiple of t
 integer arithmetic. Net builds such comparisons from two-input gates and counts them.
 
 --held 2000 keeps that many further examples out of the training set and measures on them instead of the test curves.
+--pool 16000 --rest measures on the 12000 drawn but unused curves and the 2000 test curves; what is learned stays the same.
 --batch, --price: learn on a changing part of the examples; charge for gates and free units in use.
 
 A network as teacher. `window --exact` reads exactly the input bits of the circuit's window (without it the filters of
@@ -74,6 +75,8 @@ def load(a, world=lambda z: z):
     x, y, xt, yt = curves(max(a.examples, a.pool) + a.held, a.data)
     if a.held:
         xt, yt = x[-a.held:], y[-a.held:]
+    elif a.rest:
+        xt, yt = np.concatenate([x[a.examples:], xt]), np.concatenate([y[a.examples:], yt])
     x, y, xt = world(x[:a.examples]), y[:a.examples], world(xt)
     if a.round:
         lo, hi = np.quantile(x, [.001, .999])
@@ -748,9 +751,10 @@ def other(a, seed):
         parts = {f'{n}{i}': t.detach().numpy().reshape(len(t), -1).squeeze() for i, l in enumerate(layers) for n, t in (('w', l.weight), ('b', l.bias))}
         np.savez(f'{a.save}.{seed}.npz', encoding=a.encoding, window=a.window, stride=a.stride, **parts)
     with torch.no_grad():
-        bad = [100 * float((m(f).argmax(1) != z).float().mean()) for f, z in ((F, y), (Ft, yt))]
+        run = lambda f: torch.cat([m(part) for part in f.split(2000)])
+        bad = [100 * float((run(f).argmax(1) != z).float().mean()) for f, z in ((F, y), (Ft, yt))]
         if a.votes:  # to add up networks as well: the logarithms of their probabilities
-            np.save(f'{a.votes}.{seed}', np.concatenate([torch.log_softmax(m(Ft), 1).numpy().T, yt[None].numpy()]))
+            np.save(f'{a.votes}.{seed}', np.concatenate([torch.log_softmax(run(Ft), 1).numpy().T, yt[None].numpy()]))
     return [*bad, sum(p.numel() for p in m.parameters()), F.shape[1], F.shape[1], time.perf_counter() - start, np.nan]
 
 
@@ -906,6 +910,7 @@ if __name__ == '__main__':
     p.add_argument('--keep', default='', help='file for the free units in use; --encoding kept:FILE reads them')
     p.add_argument('--held', type=int, default=0, help='measure on so many examples kept out of the training part, not on the test curves')
     p.add_argument('--pool', type=int, default=0, help='draw so many training examples and use the first --examples: the same held ones for all sizes')
+    p.add_argument('--rest', action='store_true', help='measure on the examples of --pool that are not learned from as well: they come first, then the test curves')
     p.add_argument('--round', type=int, default=0, help='bits per number, 0: real numbers')
     p.add_argument('--grid', type=int, default=0, help='free units are comparisons of whole numbers with thresholds on this grid')
     p.add_argument('--batch', type=int, default=0, help='learn on so many examples at a time, 0: all')
