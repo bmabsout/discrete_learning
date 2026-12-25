@@ -1,0 +1,56 @@
+# repaired_113_114, report of the batch session
+
+repaired_113_114: HELD by the registered rule (limit 1.0). D for half-mirrored at 704 is -0.45 points, and the largest D in the other 8 cells is +0.12. But the evidence for a gain is weak: only 4 of 54 pairs got different decisions, all half-mirrored, 2 better and 2 worse, and the 704 result rests on one pair.
+
+All 108 lines ran unchanged, none failed, 05:32 to 15:31 UTC in six resumed parts. I looked at no error before all were done. weigh_evidence.py 56644d5a..., discover_sharing.py bac34eed..., list 07ff5aa8..., log matches the list line for line.
+
+CELLS: mean test error % old -&gt; repaired, D, pairs with different decisions
+Half-mirrored  704: 10.70 -&gt; 10.25, D -0.45, 1 of 6
+Half-mirrored 1408:  7.40 -&gt;  6.27, D -1.13, 2 of 6
+Half-mirrored 2048:  4.97 -&gt;  5.08, D +0.12, 1 of 6
+Scrambled 704 / 1408 / 2048: 40.90 / 38.87 / 38.03, all D 0, 0 of 6 each
+Ordinary  704 / 1408 / 2048:  5.93 /  3.48 /  3.42, all D 0, 0 of 6 each
+
+THE FOUR DIFFERING PAIRS (33 = separate circuits)
+113 seed 1,  704: 22.4 -&gt; 19.7 (33 -&gt; 3 groups), different gates 13162 -&gt; 1235, worths [21 42 55 55 93], explained .39
+113 seed 1, 1408: 13.1 -&gt;  5.9 (3 -&gt; 4), 2784 -&gt; 3555, [14 42 70 90 89], .32
+114 seed 1, 1408:  6.4 -&gt;  6.8 (2 -&gt; 3), 1803 -&gt; 2612, [13 62 82 87 91], .69
+113 seed 2, 2048:  4.1 -&gt;  4.8 (3 -&gt; 4), 3725 -&gt; 5004, [35 59 75 89 87], .65
+
+ALL PAIRS, order 113 seeds 1, 2, 3, then 114 seeds 1, 2, 3. One number: old = repaired (same decision, same error, same gates)
+Half-mirrored
+ 704 error: 22.4-&gt;19.7, 7.9, 9.3, 8.0, 8.6, 8.0 | decision 33-&gt;3, 3, 4, 3, 3, 3 | explained .39 .62 .34 .63 .53 .60
+1408 error: 13.1-&gt;5.9, 6.2, 5.4, 6.4-&gt;6.8, 7.2, 6.1 | 3-&gt;4, 3, 4, 2-&gt;3, 3, 3 | .32 .58 .58 .69 .64 .61
+2048 error: 4.3, 4.1-&gt;4.8, 4.5, 5.8, 5.6, 5.5 | 3, 3-&gt;4, 3, 3, 3, 3 | .67 .65 .63 .60 .63 .66
+Scrambled (separate circuits in all 36 runs)
+ 704: 41.6 38.8 40.4 42.6 40.4 41.6 | explained .16 .17 .20 .04 .14 .12
+1408: 38.1 37.8 39.7 37.8 39.4 40.4 | .13 .07 .10 .14 .15 .13
+2048: 37.4 37.2 38.4 38.6 37.9 38.7 | .03 .04 .04 .10 .13 .10
+Ordinary (one circuit in all 36 runs)
+ 704: 5.1 5.9 5.3 8.5 5.3 5.5 | .57 .47 .64 .59 .58 .67
+1408: 4.0 3.4 2.9 2.8 3.8 4.0 | .42 .43 .45 .56 .46 .31
+2048: 3.1 3.5 3.1 3.7 3.6 3.5 | .46 .48 .52 .59 .53 .60
+
+WHAT IS SUPPORTED
+- No harm: at all three sizes, scrambled always gave separate circuits, ordinary one circuit, half-mirrored groups.
+- The repair of step 2 mattered. From the printed worths, the rejected decision would have taken one circuit in 5 of the 18 half-mirrored cases here (704: 113 seed 2; 1408: 113 seeds 1 and 3; 2048: 113 seeds 1 and 2). Derived, not run.
+
+WHAT SPEAKS AGAINST IT
+- By the number of pairs it is 2 better, 2 worse. The mean gains come from data 113 seed 1.
+- The old decision is nearly as good on this data. It chose separate circuits wrongly once in 18 half-mirrored runs, and never erred on scrambled or ordinary curves. So "does not depend on size" is shown as no harm at 704-2048, not as a clear advantage.
+- In the one deciding pair 19.7 is still far from the 8 to 9 of the other five. The groups found there are probably poor (3 and 4 groups are worth 55, separate circuits 93); the decision cannot fix that.
+- Where it takes more groups than the old at 1408 and 2048, it uses more gates, and was slightly worse twice.
+- The .25 line: scrambled reached .20 here (.21 on 99), half-mirrored went down to .32 (.30 on 100), ordinary to .31. The gap has held on six data seeds but is not wide.
+- The weak spot from the last report (3 or 4 groups on alike positions where the old takes 2) did not occur, so it is still untested.
+
+PREDICTIONS (written 05:32 UTC, before the runs)
+- Held 60%: right.
+- Half-mirrored 704: about 2 differing pairs and D -1 to -3: WRONG, 1 and -0.45.
+- Half-mirrored 1408 and 2048: no differing pair: WRONG, 3. Means about 6: roughly (7.4/6.3 and 5.0/5.1).
+- Scrambled 704: 1 differing pair, D -1.5: WRONG, none. Larger sizes D = 0, means 38 to 42: right.
+- Ordinary: 0 or 1 differing per size, |D| below 0.3: right, none. Means about 6 and 4: 5.9 and 3.4.
+
+MY ADVICE
+Adopting it is defensible as a safeguard against the 704 failures, but I would not claim that it lowers the error in general. More tests of the decision will be expensive for what they teach, since most pairs are identical. The larger loss now is in finding the groups: the poor half-mirrored runs (113 seed 1 here, 100 seed 2, 7 seeds 1 and 2, all at 704) all have groups that explain only .34 to .42, and errors of 17 to 20 where good groups give about 8. It is not a sure sign: 113 seed 3, 99 seed 3 and 100 seed 3 had .30 to .34 with 4 groups and reached 9 to 10. Regrouping after the decision, as evidence keeps coming in, would be my next step.
+
+No code changed since the last diff. Nothing was committed, pushed or posted.
