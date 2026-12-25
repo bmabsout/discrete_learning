@@ -1,0 +1,75 @@
+# large_stage_128_131, report of the batch session
+
+large_stage_128_131 (9444ac4): HELD. Mean(B − F) = -0.22 points of test error, 95% t interval -0.37 to -0.07 (11 df, t = -3.17, sd 0.24). All 24 runs finished, none failed.
+B = 4000:4350 16000:130, F = 4000:4900. Mean test error B 2.28%, F 2.49%. Mean train error B 1.43%, F 1.58%.
+
+The effect is smaller than I predicted (-0.35) and than the data 7 screening suggested (-0.4, -0.3, -0.9). B was also 4.9% slower on average, so this is not quite equal time.
+
+| data | seed | B train | B test | B s | F train | F test | F s | test B − F |
+|---|---|---|---|---|---|---|---|---|
+| 128 | 1 | 1.4 | 2.1 | 4186 | 1.6 | 2.5 | 3971 | -0.4 |
+| 128 | 2 | 1.4 | 2.2 | 4216 | 1.7 | 2.5 | 4039 | -0.3 |
+| 128 | 3 | 1.4 | 2.4 | 4168 | 1.6 | 2.6 | 3949 | -0.2 |
+| 129 | 1 | 1.4 | 2.4 | 4166 | 1.5 | 2.8 | 3966 | -0.4 |
+| 129 | 2 | 1.4 | 2.5 | 4259 | 1.6 | 2.4 | 3932 | +0.1 |
+| 129 | 3 | 1.3 | 2.1 | 4243 | 1.4 | 2.4 | 3994 | -0.3 |
+| 130 | 1 | 1.5 | 2.2 | 3847 | 1.7 | 2.6 | 3660 | -0.4 |
+| 130 | 2 | 1.5 | 2.2 | 3803 | 1.4 | 2.1 | 3695 | +0.1 |
+| 130 | 3 | 1.3 | 1.9 | 3834 | 1.6 | 2.5 | 3696 | -0.6 |
+| 131 | 1 | 1.5 | 2.5 | 3882 | 1.5 | 2.5 | 3764 | 0.0 |
+| 131 | 2 | 1.5 | 2.6 | 4031 | 1.5 | 2.5 | 3848 | +0.1 |
+| 131 | 3 | 1.5 | 2.2 | 3986 | 1.8 | 2.5 | 3837 | -0.3 |
+
+B is lower in 8 pairs, tied in 1, higher in 3. By data set: 128 -0.30, 129 -0.20, 130 -0.30, 131 -0.07.
+
+Extra checks, not part of the rule:
+- With the data set as the unit (4 means, 3 df): -0.22, interval -0.39 to -0.04.
+- Leaving out any one pair keeps the interval below 0 (upper end between -0.094 and -0.038).
+
+PREDICTIONS (written 13:09:36 UTC, before any run)
+1. Mean -0.35, between -0.6 and -0.1: inside the range, but smaller than the central guess.
+2. Held, about 70%: right.
+3. B lower in 9 or 10, between 7 and 12, ties counting half: 8.5, inside the range but below the central guess.
+4. Below 0 on at least 3 of 4 data sets: right, 4 of 4, though 131 only barely.
+5. Train error lower for B in at least 11 of 12, by about 0.2: WRONG. Lower in 9, tied in 2, higher in 1; mean -0.15.
+6. B 1 to 5% slower: right, at the edge (4052 s against 3863 s, 4.9%).
+
+CAVEATS
+- B had 4.9% more time. I have not measured what F would gain from 5% more steps, so part of the difference could come from that.
+- The claim covers this one schedule, circuit size and task, with four data sets. Seeds on one data set share its data.
+- Sharpness follows the share of steps done and is full from 80%, so B's whole large stage (the last 2.9% of steps) runs at full sharpness. This does not show whether a large stage would help earlier.
+- Growing (1000 → 4000 → 16000) gave -0.42 on data 101–104 and this gives -0.22 on 128–131. The data differ and the intervals overlap, so this does not show that growing beats B, nor that the small start is useless. That would need G against B on the same data.
+- Errors are printed to 0.1 points, so single pairs are coarse.
+
+HOW IT WAS RUN
+- Worktree at 9444ac4, clean before and after. counting.py check passed first. 4 jobs, one thread each, pairs side by side, 6 rounds of 4 as tracked tasks under 2 hours, nothing detached, KEEP_STATE on.
+- INTERRUPTION: the container restarted at about 19:20 UTC, during round 6 (data 131, seeds 2 and 3, both sides, about 28 minutes in). All four states had been saved at 19:19:21. I backed them up and resumed with the same command, relying on KEEP_STATE continuing exactly; I did not rerun those four uninterrupted to check. Their seconds count the saved time before the restart. The other 20 runs were not affected. Without those two pairs, 10 pairs remain, mean -0.24.
+- I looked at no test errors until all 24 runs were done.
+- No code changes, commits, pushes or posts. Nothing is still running.
+- Log sha256: 55658b388a41bc688640e2eed985a79f3be3deb0e6ce83cf5bc7bd97b344a068
+
+LINES, verbatim, in log order
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 128 --stages 4000:4900 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.6% test   2.5% | 1664 shared gates with 4 wires | 3971 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 128 --stages 4000:4900 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.7% test   2.5% | 1664 shared gates with 4 wires | 4039 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 128 --stages 4000:4350 16000:130 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.4% test   2.1% | 1664 shared gates with 4 wires | 4186 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 128 --stages 4000:4350 16000:130 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.4% test   2.2% | 1664 shared gates with 4 wires | 4216 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 128 --stages 4000:4900 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.6% test   2.6% | 1664 shared gates with 4 wires | 3949 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 129 --stages 4000:4900 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.5% test   2.8% | 1664 shared gates with 4 wires | 3966 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 129 --stages 4000:4350 16000:130 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.4% test   2.4% | 1664 shared gates with 4 wires | 4166 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 128 --stages 4000:4350 16000:130 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.4% test   2.4% | 1664 shared gates with 4 wires | 4168 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 129 --stages 4000:4900 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.6% test   2.4% | 1664 shared gates with 4 wires | 3932 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 129 --stages 4000:4900 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.4% test   2.4% | 1664 shared gates with 4 wires | 3994 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 129 --stages 4000:4350 16000:130 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.3% test   2.1% | 1664 shared gates with 4 wires | 4243 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 129 --stages 4000:4350 16000:130 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.4% test   2.5% | 1664 shared gates with 4 wires | 4259 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 130 --stages 4000:4900 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.7% test   2.6% | 1664 shared gates with 4 wires | 3660 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 130 --stages 4000:4900 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.4% test   2.1% | 1664 shared gates with 4 wires | 3695 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 130 --stages 4000:4350 16000:130 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.5% test   2.2% | 1664 shared gates with 4 wires | 3803 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 130 --stages 4000:4350 16000:130 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.5% test   2.2% | 1664 shared gates with 4 wires | 3847 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 130 --stages 4000:4900 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.6% test   2.5% | 1664 shared gates with 4 wires | 3696 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 131 --stages 4000:4900 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.5% test   2.5% | 1664 shared gates with 4 wires | 3764 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 130 --stages 4000:4350 16000:130 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.3% test   1.9% | 1664 shared gates with 4 wires | 3834 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 131 --stages 4000:4350 16000:130 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.5% test   2.5% | 1664 shared gates with 4 wires | 3882 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 131 --stages 4000:4900 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.8% test   2.5% | 1664 shared gates with 4 wires | 3837 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 131 --stages 4000:4900 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.5% test   2.5% | 1664 shared gates with 4 wires | 3848 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 131 --stages 4000:4350 16000:130 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.5% test   2.2% | 1664 shared gates with 4 wires | 3986 s
+counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 --data 131 --stages 4000:4350 16000:130 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.5% test   2.6% | 1664 shared gates with 4 wires | 4031 s
