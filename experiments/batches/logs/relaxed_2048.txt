@@ -1,0 +1,63 @@
+# relaxed_2048, report of the batch session
+
+Final report: 2048 channels on half-mirrored.
+
+**The wider relaxed network does not overtake your circuits: 13.14 against 11.65. Doubling the width from 1024 to 2048 gains almost nothing on the test sets (13.28 to 13.14).** But before its gates are made discrete it is now clearly better than your circuits (9.40), so your lead rests entirely on what the conversion loses.
+
+New bits, 4000 examples, tuned on data 7 only, test error (%):
+
+| model | mean | data 50, seeds 1/2/3 | data 53, seeds 1/2/3 | mean before discrete |
+|---|---|---|---|---|
+| your circuits | 11.65 | 11.8 / 12.3 / 11.8 | 10.9 / 11.6 / 11.5 | - |
+| relaxed, 2048 ch (new) | 13.14 | 12.6 / 13.25 / 14.25 | 12.35 / 11.5 / 14.9 | 9.40 |
+| relaxed, 1024 ch | 13.28 | 13.95 / 14.0 / 14.35 | 12.1 / 12.8 / 12.5 | 11.78 |
+
+Before discrete, 2048 ch, run by run: 9.75 / 9.15 / 10.3 and 9.45 / 8.45 / 9.3.
+
+Setting: 2048 channels, head 32000/16000, 32000 steps, tau .6, lr .03, z 5, weight decay .05, batch 64.
+
+**Sizes (mean, places / distinct)**
+
+| model | built | in use | in use and needs both inputs |
+|---|---|---|---|
+| your circuits | see your files | 43,142 / 1,346 | 41,873 / 1,307 |
+| relaxed, 2048 ch | 1,276,800 / 148,352 | 486,512 / 86,997 | 270,166 / 46,917 |
+| relaxed, 1024 ch | 638,400 / 74,176 | 298,979 / 48,833 | 170,549 / 27,743 |
+
+So 2048 channels uses about 11 times your places and 65 times your distinct gates (6 and 36 times if only gates that need both inputs count).
+
+**Tuning (data 7):** the head was picked on fold 0 (scaled 12.5, unscaled 22.25). 3-fold mean 12.92 against 14.42 for 1024. Both checks passed, so the finals were run, once per data and seed.
+
+**Predictions against outcome**
+
+| | predicted | got |
+|---|---|---|
+| fold 0 | 11.75 | 12.5 |
+| 3-fold mean | 12.9 | 12.92 |
+| test, after discrete | 12.0 | 13.14 |
+| test, before discrete | 10.6 | 9.40 |
+| distinct gates in use | about 90,000 | 86,997 |
+| within 0.5 points of 11.65, or lower | 45% | no (1.49 above) |
+| wins outright | 30% | no |
+
+I was too optimistic after discrete and too pessimistic before it: the conversion costs 3.7 points here, against 1.5 at 1024 channels.
+
+**What speaks against the claim**
+1. The lead is about 1.5 points on average, not in every run. On data 53 seed 2 the relaxed network is just ahead (11.5 against 11.6); the other five paired runs go to yours, by 0.8 to 3.4 points. The spread is large: 11.5 to 14.9. With six runs on two data sets this is good but not overwhelming evidence.
+2. Without seed 3 the lead would be about 0.8 points. The two worst runs are both seed 3. They count, but a different set of seeds could move the mean by a good part of a point.
+3. A better conversion is the obvious way to beat you. A method that kept even 40% of what is now lost would bring it level. In this code `sharp` (softmax growing sharper during training) is meant for that; I have not tested it on the new bits. A reviewer may ask for it.
+4. Longer training at 2048 channels (64000 steps) and tau, lr or weight decay at this width were not tried.
+5. Ordinary curves were not run at 2048 channels.
+
+**Safe wording:** "On half-mirrored curves our circuits beat the best relaxed gate network we trained (11.65% against 13.14%), which uses about 65 times as many distinct gates; before its gates are made discrete, the relaxed network is better (9.40%)."
+
+**How it was run:** each run takes about 2.8 hours, so I saved the training state every 500 steps and continued. The container restarted three times; every run continued from its last saved state. On a small network, a run paused twice gave exactly the original code's result. That check did not cover a restart on another machine, where tiny rounding differences are possible. baselines.py is unchanged; the pausing lives in a separate script (wide.py, 4869 bytes), which I can send as text if you want it committed.
+
+**Log** (same format as before; c_wide.txt, 697 bytes with one final newline, md5 fd4beb6e698870c7215370e058e5e413):
+
+```
+# wide.jsonl
+## gates good half-mirrored 4000 | batch channels head lr steps tau wd z
+64 2048 16000-8000 0.03 32000 0.6 0.05 5 | 0:22.25/1.625/r11.875/u474991,275730,66559,36540 | 10012s built 1252800,124352
+64 2048 32000-16000 0.03 32000 0.6 0.05 5 | 0:12.5/r9.5/u494482,275679,87487,46969 1:13.125/0.062/r10.625/u486926,268261,86784,46328 2:13.125/r10.25/u494541,274996,87396,46698 d50s1:12.6/r9.75/u492668,274290,87835,48026 d50s2:13.25/0.025/r9.15/u489073,271796,87336,47264 d50s3:14.25/0.025/r10.3/u487231,271245,86743,46478 d53s1:12.35/r9.45/u504582,280831,87821,47308 d53s2:11.5/r8.45/u478912,266219,86727,46629 d53s3:14.9/0.55/r9.3/u466606,256614,85522,45799 | 10160s built 1276800,148352
+```
