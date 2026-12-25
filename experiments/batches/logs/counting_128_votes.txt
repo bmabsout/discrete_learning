@@ -1,0 +1,44 @@
+# counting_128_votes, report of the batch session
+
+REPORT, 128 votes on mirrored curves (5e193d8): 4 of 4 runs done.
+
+RESULT: 128 votes instead of 64 lower held error in all 4 pairs: 5.00 -&gt; 4.40 with 64000 curves, 5.10 -&gt; 4.20 with 16000. Votes and data do NOT need each other: the votes help at least as much with 16000 curves, and 64000 curves are not better than 16000 at 128 votes either (4.40 against 4.20, within the noise).
+
+Mirrored 20:40, no judge, stages 1000:4000 4000:1500 16000:350, same 10000 held curves, train / held in %:
+examples  votes  seed 1    seed 2    mean        gap    seconds
+64000     128    3.6/4.5   3.6/4.3   3.60/4.40   0.80   9867, 9518
+64000     64     4.3/5.0   4.3/5.0   4.30/5.00   0.70   5687, 5804
+16000     128    2.2/4.0   2.4/4.4   2.30/4.20   1.90   10328, 7847
+16000     64     3.2/5.2   3.0/5.0   3.10/5.10   2.00   5693, 5671
+
+WHAT IT SAYS: more votes lower training and held error by about the same amount, so the gap hardly moves. That fits "fitting is the limit" from the last test: a larger vote layer lets the circuit fit better, and this carries over to new curves. It is different from the judged steps at 64 votes, which lowered only training error. My idea that data and fitting were needed together is not supported. Gains per doubling get smaller: about 1.9 from 32 to 64 (test curves, 1000:3000 4000:4000), now 0.6-0.9. That comparison is across different curves and stages, so only rough.
+
+PREDICTIONS (written 11:45 UTC, before the start), train/held:
+- 64000: 3.8/4.5, got 3.60/4.40. 16000: 2.6/4.75, got 2.30/4.20.
+- 64000 held below 5.00 (85 %): yes. By at least 0.3 (68 %): yes. By at least 1.0 (12 %): no.
+- 16000 held below 5.10 (80 %): yes. By at least 0.3 (57 %): yes.
+- Votes help more at 64000 than at 16000 (63 %): NO, 0.60 against 0.90.
+- Held at 64000 at least 0.3 below 16000 (38 %): no, 0.20 above.
+- Training lower in all 4 pairs (82 %): yes.
+- 95-125 min per run: NO, 131-172.
+
+CIRCUITS (seed 1 / 2)  layer 1 at work (of 512)  of these place  layer 2 place (of 1280)  comparators  wires on them  two-input gates per place
+64000, 128 votes       361 / 362                 173 / 167       182 / 198                367 / 368    3721 / 3748    4364 / 4386
+16000, 128 votes       387 / 362                 171 / 155       148 / 187                366 / 372    3708 / 3674    4369 / 4425
+With 64 votes: layer 1 at work 247-271, place 117-128 there and 88-109 of 640 in layer 2, comparators 324-340, two-input gates 4086-4195. So twice the votes cost only about 5 % more two-input gates per place, as your count defines them.
+
+SUGGESTION, not started: 16000 examples are enough for the next steps. To separate size from search: (a) 256 votes, same stages, and (b) 128 votes with twice the steps in every stage. Each step still tries 8 gates, now of 1792 instead of 1152, so (b) also tells whether 128 votes are undertrained. By time per step I would expect 4-5 hours per run for both; memory for (a) must be measured first.
+
+CAVEATS: 2 seeds, one data seed. Standard error of one held number about 0.2; all runs share the held curves. Equal numbers of examples, not equal time: 128 votes took 1.4-1.8 times as long. Seconds depend on how many runs went side by side.
+
+CODE: counting.py changed since the 64-vote runs (--sharp-steps; sha256 now 275df56c75bd0a4d9861ef25c30c8aa554a694d6edf2bbc435a04a6802d7e973). A short run, 2 seeds with 64 votes, gave identical results with the 38e5cb2 code and this one, so I compare them directly.
+MEMORY: 4.1 GB per run at the peak, 3 at a time. No failures; two stops by the time limit, continued from KEEP_STATE.
+
+RESULT LINES (command part: counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 128 --round 6 --encoding none --free 0:7 --beyond --pool 64000 --held 10000 --forms one,pair,place --mirror 20:40 --examples N --stages 1000:4000 4000:1500 16000:350 --seeds S; thresholds left out here):
+N 64000 S 1 || train 3.6% held 4.5% | 1792 shared gates | 9867 s | 367 comparators on 3721 wires, 4364 two-input gates | layer 1: 173 of 361, 185 wires; layer 2: 182 of 1280, 189 wires | place wires over time 0 113 202 248 267 273 259 253 237 259 265 265 266 281 283 308 318 334 339 354 373
+N 64000 S 2 || train 3.6% held 4.3% | 1792 shared gates | 9518 s | 368 comparators on 3748 wires, 4386 two-input gates | layer 1: 167 of 362, 174 wires; layer 2: 198 of 1280, 203 wires | place wires over time 1 128 224 275 274 276 291 295 286 298 266 286 279 296 312 330 364 370 375 377 376
+N 16000 S 1 || train 2.2% held 4.0% | 1792 shared gates | 10328 s | 366 comparators on 3708 wires, 4369 two-input gates | layer 1: 171 of 387, 184 wires; layer 2: 148 of 1280, 151 wires | place wires over time 0 131 219 258 253 262 254 246 253 256 252 244 262 259 277 302 314 332 337 327 332
+N 16000 S 2 || train 2.4% held 4.4% | 1792 shared gates | 7847 s | 372 comparators on 3674 wires, 4425 two-input gates | layer 1: 155 of 362, 160 wires; layer 2: 187 of 1280, 192 wires | place wires over time 0 103 192 244 255 265 239 245 235 245 262 268 285 288 280 306 320 327 356 351 354
+Unshortened log on this machine: /tmp/claude-0/s/099997212284/scratchpad/m.log, sha256 1a7be036de465219863c88e0bf8f64438c194840b5a8556aa0fa71491578f354.
+
+Nothing was committed, pushed or posted. The working tree is clean at 5e193d8 and nothing is running.
