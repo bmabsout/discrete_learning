@@ -1,0 +1,32 @@
+# library_design, report of the batch session
+
+Design for the library project, written before any code (design.txt sha256 3a198eefa42ff2adb0ed630d5051b41958804633c5518474beb5b5f351d2fea2, 23:11:49 UTC). I'm going on without waiting. Correct me if one of these choices is not what you meant: old gates cost nothing but naming one costs an address, and votes are bought one by one like gates.
+
+A LIBRARY OF LEARNED STRUCTURE: design (library.py, new file, built on the kept state and exact flips of fast_place.py)
+
+DATA. Per data seed 16000 + 2000 curves. First task: classes 0-4, all their curves (about 8000). Second task: classes 5-9 with n = 10, 30, 100, 300 curves per class. Then the reverse split. Third: the same classes 0-4, but half mirrored (another kind of change: labels stay, inputs move). Settings are chosen on data 7 with unused curves of the 16000; errors are reported on the second task's test curves (about 1000) for data 7, 50, 98 separately, 3 or more draws of the few curves; every method gets the same draws.
+
+CIRCUIT. Same 640 bits and 33 windows. Signals: inputs, the gates of the first circuit (its votes too, as plain gates), new gates, new votes. Objective: loss in nats on all n curves + price * length, price 1.
+- an old gate as it is: 0. Naming it costs the reader an address, like any wire.
+- a new gate: ln 16 + ln(signals it could read) for each wire that its table really reads. About 18 nats.
+- a new vote: a gate too, so about 11 nats for one wire. A vote slot is empty at first and costs 0. So the NUMBER of votes is learned, and with it the sharpness of the count (a step of a grid).
+- a changed old gate: ln(old gates) + ln 7 (which parts differ) + only the parts that differ. What reads it follows at no cost.
+- what falls out of use is refunded. All moves are judged exactly, by one rule.
+Proposed on a random half of the curves, decided on all by loss + length. As a second arm: decided on the other half only (scaled up), since you asked for that. With length AND other curves the evidence is paid for twice, so I don't expect it to be better.
+
+ARMS, equal seconds, one thread
+ circuit: library + price (the question) | nothing + price | nothing, price 0 | old gates frozen, only new votes, price 0 and 1 | trained further: library, everything may change, price 0
+ network (window, cnn_bits): nothing | fine-tuned | frozen + new last layer. Width, rate, epochs, weight decay chosen for each n on data 7.
+MEASURES. Error against n. n* = curves per class at which a method reaches the error of its own family from nothing at 300 (interpolated in ln n); also for one common level. Gain = 300 / n*. Reuse: share of old gates among gates at work by layer, changed ones, new ones, nats spent.
+
+PREDICTIONS, split 1, test error % at 10 / 30 / 100 / 300 per class
+ nothing + price 55/38/22/12; nothing, price 0 45/28/13/6; library + price 45/25/13/8; frozen, price 0 35/18/9/5; further 35/18/9/5
+ cnn_bits nothing 35/18/7/3; fine-tuned 20/9/4/2.5
+1. Library + price needs fewer curves than nothing + price at every n: 90 %. n* about 100, a gain of 3.
+2. But price 1 is too dear for few curves: 50 curves hold only 80 nats, that is about 6 votes. At 10 and 30 per class the frozen circuit with free votes beats library + price: 75 %.
+3. The circuit gains more from the first task (300 / n*, each against its own family) than cnn_bits: 35 %. In plain error fine-tuned cnn_bits wins at every n: 80 %.
+4. At n = 300 more than 60 % of the hidden gates at work are old ones; hardly any (under 5 %) are changed: 75 %.
+5. Half mirrored: the library gains less than on new classes, because the old gates see the wrong half: 65 %.
+MAIN RISKS. The length of the votes, not of the gates, may decide everything at few curves. The first circuit is learned without a price, so it is good but not tidy; a first circuit learned with price 1 is a second library to try.
+
+Tuning data 7, 50, 98 only. No commits, pushes or posts.
