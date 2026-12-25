@@ -1,0 +1,80 @@
+# relaxed_final, report of the batch session
+
+Final report: the relaxed network at its edge, plus MLP and boosting, on the new bits.
+
+**Your circuits still win over every gate network on both tasks, but the half-mirrored lead shrinks from 6.2 to 1.6 points.** Before its gates are made discrete, the large relaxed network ties with your circuits there (11.78 against 11.65). A reviewer will notice both. Please replace the old large relaxed numbers (10.5 / 17.8) with the new ones.
+
+Setup: input `levels:16+slope:16:1,2,3+compare:16:2,3,4`, 4000 examples. Tuned on data 7 only; tested on data 50 and 53, seeds 1-3 (6 runs each). Your circuits and the CNN are the runs already reported.
+
+**Ordinary, test error (%)**
+
+| model | mean | data 50, seeds 1/2/3 | data 53, seeds 1/2/3 | before discrete |
+|---|---|---|---|---|
+| CNN | 1.28 | 1.4 / 1.5 / 1.35 | 1.1 / 1.4 / 0.95 | - |
+| your circuits | 3.30 | 3.8 / 3.8 / 3.0 | 2.9 / 3.1 / 3.2 | - |
+| relaxed, 1024 ch, 16000 steps (new) | 8.79 | 9.75 / 8.9 / 9.75 | 7.6 / 8.0 / 8.75 | 7.22 |
+| relaxed, 512 ch, 8000 steps (old) | 10.52 | 10.75 / 11.35 / 11.4 | 8.95 / 9.8 / 10.85 | 9.00 |
+| boosting | 15.89 | 16.15 / 15.4 / 17.05 | 15.4 / 15.45 / 15.9 | - |
+| relaxed, 102 ch, 25000 steps (old) | 17.25 | 16.5 / 19.25 / 18.45 | 16.75 / 16.35 / 16.2 | 14.43 |
+| relaxed, 102 ch, 50000 steps (new) | 17.34 | 17.1 / 19.05 / 17.85 | 16.7 / 16.25 / 17.1 | 14.48 |
+| MLP | 24.43 | 24.75 / 25.8 / 26.45 | 24.0 / 22.65 / 22.95 | - |
+
+**Half-mirrored, test error (%)**
+
+| model | mean | data 50, seeds 1/2/3 | data 53, seeds 1/2/3 | before discrete |
+|---|---|---|---|---|
+| CNN | 2.27 | 2.45 / 2.4 / 2.35 | 2.5 / 1.8 / 2.1 | - |
+| your circuits | 11.65 | 11.8 / 12.3 / 11.8 | 10.9 / 11.6 / 11.5 | - |
+| relaxed, 1024 ch, 32000 steps (new) | 13.28 | 13.95 / 14.0 / 14.35 | 12.1 / 12.8 / 12.5 | 11.78 |
+| boosting | 15.99 | 16.2 / 16.1 / 16.1 | 16.1 / 16.1 / 15.35 | - |
+| relaxed, 512 ch, 8000 steps (old) | 17.84 | 16.2 / 19.65 / 17.95 | 15.3 / 19.3 / 18.65 | 15.64 |
+| relaxed, 102 ch, 50000 steps (new) | 25.34 | 22.75 / 27.9 / 26.1 | 22.7 / 26.15 / 26.45 | 21.89 |
+| MLP | 25.75 | 26.65 / 26.9 / 27.0 | 25.35 / 23.5 / 25.1 | - |
+| relaxed, 102 ch, 25000 steps (old) | 26.07 | 24.0 / 27.65 / 26.6 | 23.1 / 28.85 / 26.2 | 21.85 |
+
+Within each data seed, every half-mirrored run of yours beats every run of the new large relaxed network. But that is only two data sets, with three seeds each.
+
+At your size, by the announced rule the 50000-step setting is the chosen one. Its difference from the old one is noise on ordinary and small on half-mirrored. I list both so nobody has to pick by test error.
+
+**Sizes (mean, places / distinct)**
+
+| model | built | in use | in use and needs both inputs |
+|---|---|---|---|
+| your circuits, ordinary | see your files | 45,188 / 1,369 | 44,358 / 1,344 |
+| relaxed 1024, ordinary | 638,400 / 74,176 | 267,119 / 45,547 | 151,096 / 23,635 |
+| relaxed 102 new, ordinary | 67,200 / 10,998 | 45,410 / 8,886 | 27,978 / 5,570 |
+| your circuits, half-mirrored | see your files | 43,142 / 1,346 | 41,873 / 1,307 |
+| relaxed 1024, half-mirrored | 638,400 / 74,176 | 298,979 / 48,833 | 170,549 / 27,743 |
+| relaxed 102 new, half-mirrored | 67,200 / 10,998 | 46,034 / 8,995 | 27,910 / 5,708 |
+
+"Built distinct" leaves out the fixed ORs. On half-mirrored the large network uses about 7 times your places and 36 times your distinct gates; counting only gates that need both inputs, about 4 and 21 times. At about equal places in use, yours is far ahead: 3.3 against 17.3, and 11.65 against 25.3.
+
+**Tuning (data 7)**
+- Relaxed: 7 new settings per task on fold 0, then folds 1 and 2 for the best new one per size. Numbers are in my last message.
+- MLP: 16 random settings per task on fold 0, the best 3 on three folds. Chosen for both tasks: width 256, depth 3, norm, dropout .5, weight decay 3, lr .003, 100 epochs. Validation 25.96 / 25.83.
+- Boosting: 10 random settings per task, the best 2 on three folds. Chosen for both: lr .2, 200 rounds, 15 leaves, 10% of the features per split, at least 5 examples per leaf, no l2. Validation 21.00 / 21.17.
+
+**Predictions against outcome (ordinary / half-mirrored)**
+
+| | predicted | got | |
+|---|---|---|---|
+| large relaxed | 8.5 / 14.5 | 8.79 / 13.28 | close; half-mirrored better than I thought |
+| your size relaxed | 16.5 / 25 | 17.34 / 25.34 | close; hardly any gain |
+| boosting | 20 / 21 | 15.89 / 15.99 | wrong, 4-5 points too pessimistic |
+| MLP | 25 / 26 | 24.43 / 25.75 | right |
+
+- I expected 1024 channels at 32000 steps to win both; on ordinary, 16000 steps won.
+- I gave about 10% to the relaxed network coming within 1 point or winning on half-mirrored. It did not (1.6 points).
+- Boosting tests about 5 points better than it validated. The same happened on the raw numbers (32 to 26), so it is not special to these bits. Likely reasons are the full 4000 training examples instead of 3200 and data 7 being harder; I did not separate them.
+
+**What speaks against the claim**
+1. The relaxed network was still improving with width. 1024 channels is the largest I tried, so the 1.6-point lead may not survive a wider one. The safe claim is "better with far fewer gates", not "better than any relaxed gate network".
+2. On half-mirrored, the remaining gap is about the size of what is lost when the gates are made discrete (1.5 points). A better conversion method could close it. I tested none.
+3. The new bits were designed for your circuits, not for the relaxed network.
+4. The CNN is still far ahead of all gate networks (1.28 / 2.27).
+5. Only two test data seeds.
+6. Forest was not run on the new bits (you asked for MLP and boosting only), so that cell is empty.
+
+Training time of the large relaxed network, four runs at once on this machine: about 54 min per ordinary run and 100 min per half-mirrored run. Yours logged about 15 min.
+
+No code changed: baselines.py is as you committed it. The runs came from small job lists calling its run_all. The new-bits log follows as text in the next message.
