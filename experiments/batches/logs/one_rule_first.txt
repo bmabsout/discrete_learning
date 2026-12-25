@@ -1,0 +1,20 @@
+# one_rule_first, report of the batch session
+
+one_rule.py passes its check (loss of every example and code length equal a plain evaluation after every kind of move) and is now fixed: sha256 c16c58769f546794fa969812ee46c468666a5166a1a611ee2db73c2b954118e5, in my scratchpad, uncommitted. Your three remarks are taken up. Comparison is starting; what follows are single tuning runs (data 7, seed 1, 2000 examples), not results.
+
+FIRST FINDINGS
+1. All gates paid collapses, much worse than I predicted (I said 1.5-4 points). border at 1024 gates, 1000 steps: 45.2% test against 12.3% for fixed (1000 steps). Loss 2797 + code 1969 = 4766 nats; no circuit at all is E ln 10 = 4605. So at 2000 examples the rule does what it is told: this code cannot pay for a circuit of the usual kind. 8000 will show how that changes.
+2. First version free, 1024 gates, 2000 steps (trials included), 230-370 s: regions exactly right on border, three and aba, none on one, detail missed. Test 7.4 one, 9.2 border, 9.8 three, 10.0 aba, 8.5 detail. No reference at equal time yet.
+3. Bias: accepted single gates are overestimated. In those five runs the estimates sum to 9,400-12,100 against 7,300-9,700 over all examples (which is itself too kind, since it contains the choosing blocks). My sentence "accepting on the mean minimises the expected total" was wrong: most proposals are bad, so the accepted ones are partly lucky. I have NOT added the k standard errors; it is reported first. The log now also gives the change on the block that is neither chooser nor judge during trials.
+
+CHANGES AGAINST THE DESIGN, all made on data 7 seed 1 while looking at runs
+- 1024 gates instead of 256: at 256 every method is at 39-47%.
+- New trial: a whole zone gets another setting.
+- What failed is not proposed again until something succeeds.
+- Birth proposals use the inverse covariance of the inputs (ridge 1% of the largest eigenvalue, a number that only proposes). Without it the mirrored setting wins over upside down.
+- A trial whose new structure vanished on the way counts as no success.
+- Every zone, the first included, pays for its settings.
+
+HELD-OUT RULE (strange.py, written after one_rule.py was fixed): places permuted within every filter, about half of the units turned, thresholds moved by 8 modulo 16. No unit can be said by a setting. A first version without the threshold shift had 22 of 38 units that a setting could say by chance; I changed it before any real run on it.
+
+RUNNING: 126 runs at 2000 examples (data 7/50/98 with seeds 1/2/3; six tasks; one_rule paid and first free, fixed, told .1, zones .1 and .3, learned .3; 2000 of my steps against 3000 of theirs, chosen for equal seconds), then 90 at 8000 without zones .3 and learned. Predictions are written (predict.txt). Mirrored seed 2 of the examples question should end between 00:30 and 01:30 UTC. No commits, pushes or posts.
