@@ -1,0 +1,67 @@
+# counting_46000, report of the batch session
+
+The 46000-step runs are finished, all 4 lines (the list of counting_place_judge_time.txt with --stages 1000:46000), code 877b3aa.
+
+RESULT: twice the steps lowers the training error again in all 4 runs. Test error falls from 6.35 to 5.95 on mirrored curves, but all of that comes from seed 2. On ordinary curves it goes from 2.45 to 2.35, too little to tell from noise.
+
+Wrong %, train / test:
+| | reference | 6000 steps | 23000 steps | 46000 steps (seconds) |
+|---|---|---|---|---|
+| mirrored, seed 1 | 5.2 / 7.0 | 5.4 / 6.7 | 4.2 / 5.9 | 3.5 / 6.0 (12567) |
+| mirrored, seed 2 | 4.9 / 6.5 | 6.3 / 7.4 | 4.3 / 6.8 | 3.2 / 5.9 (12879) |
+| mirrored, mean | 5.05 / 6.75 | 5.85 / 7.05 | 4.25 / 6.35 | 3.35 / 5.95 |
+| ordinary, seed 1 | 1.7 / 2.5 | 1.8 / 2.8 | 1.2 / 2.4 | 0.9 / 2.4 (12953) |
+| ordinary, seed 2 | 1.6 / 2.5 | 1.9 / 2.9 | 1.0 / 2.5 | 0.9 / 2.3 (13158) |
+| ordinary, mean | 1.65 / 2.50 | 1.85 / 2.85 | 1.10 / 2.45 | 0.90 / 2.35 |
+
+PREDICTIONS (written 00:11:51 UTC, before the start)
+- Mirrored 3.6 / 6.1: got 3.35 / 5.95. Ordinary 0.75 / 2.35: got 0.90 / 2.35.
+- Training lower than at 23000 in all 4 runs (93 %): yes.
+- Mirrored test lower by at least 0.2 on average (55 %): yes, 0.40, but seed 1 is +0.1 and seed 2 is -0.9.
+- Ordinary test within 0.2 of 2.45 (75 %): yes.
+- Mirrored more than twice as bad (95 %): yes, 2.5 times.
+- Place wires at the end about 165 and 55: too high. Got 154 and 144 (mirrored), 34 and 42 (ordinary).
+- 155-175 min per run: wrong, 209-219 min. Twice the steps took 2.6 times the seconds of the 23000-step runs. The first third ran at about 0.15 s per step and the middle at about 0.33. I did not look into why.
+
+WHAT IT SAYS
+- Do more steps keep helping? For training yes. For the test on ordinary curves hardly: it has levelled off at about 2.4. On mirrored curves the mean still falls about as fast per doubling as before (0.36 per doubling from 6000 to 23000, 0.40 now), but two seeds that disagree cannot settle it.
+- The gap between test and train keeps growing: mirrored 1.20, 2.10, 2.60 at 6000, 23000, 46000 steps; ordinary 1.00, 1.35, 1.45. More and more of what is gained is particular to the training examples.
+- Mirrored curves stay about 2.5 times as bad (2.5, 2.6, 2.5 at the three lengths), so more steps do not close that difference.
+- Against the reference the mirrored test is 0.80 lower, both seeds lower (-1.0, -0.6), but at 2.7 times its time.
+
+CIRCUITS: about the same as at 23000 steps, so the lower training error does not come with more gates or more place wires.
+| | 23000 steps | 46000 steps |
+|---|---|---|
+| layer 1, gates at work, mirrored | 308, 309 | 316, 310 |
+| layer 1, gates at work, ordinary | 326, 334 | 342, 347 |
+| layer 1, asking for the place, mirrored | 149, 136 | 139, 131 |
+| layer 1, asking for the place, ordinary | 36, 34 | 32, 42 |
+| layer 2, asking for the place, mirrored | 2, 2 | 5, 3 |
+| layer 2, asking for the place, ordinary | 3, 0 | 2, 0 |
+| two-input gates per place, mirrored | 3721, 3687 | 3707, 3756 |
+| two-input gates per place, ordinary | 3884, 3938 | 3961, 3845 |
+Mirrored thresholds in layer 1 again gather around 13 to 20 in both seeds.
+
+PLACE WIRES OVER TIME
+mirrored seed 1: 2 120 124 125 123 121 120 118 117 119 123 125 126 135 130 134 135 147 150 152
+mirrored seed 2: 1 122 120 119 119 122 119 120 121 121 124 123 123 124 135 137 141 145 145 146
+ordinary seed 1: 0 6 5 5 6 6 5 6 9 11 14 19 21 21 22 27 32 32 35 34
+ordinary seed 2: 0 10 7 8 9 8 10 11 11 14 16 20 22 24 28 35 35 34 36 39
+Same shape as at 23000 steps, stretched over the longer run: mirrored nearly all by the second reading and a slow rise in the second half, ordinary a rise from about 40 % of the steps on. (Readings are every 5 % of the steps, the last at 95 %.)
+
+INTERRUPTIONS: three tasks. The first was ended by a restart of the container at about step 15000, the second by its time limit at about step 36000. KEEP_STATE continued all 4 runs both times. By the check these results are those of uninterrupted runs; I did not repeat a full 46000-step run to confirm it.
+
+CAVEATS
+- 2 seeds, one data seed (7), 2000 test curves shared by all runs. Standard error of one test figure about 0.5 at 6 % and 0.35 at 2.4 %. The step from 23000 to 46000 is not established on the test for either kind of curve.
+- I have no per-curve comparison. --save would give one if you want to repeat any of this.
+- The sharpness schedule stretches with the steps, so each length is a separate run.
+
+RESULT LINES (common options: counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 32 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --forms one,pair,place --judge 16000 --tries 8 --stages 1000:46000; all with positions [33, 33], 832 shared gates with 4 wires, 0 prepared bits on 0 wires)
+1) --mirror 20:40 --seeds 1 | train 3.5% test 6.0% | 12567 s | 286 comparators on 1127 wires, 3707 two-input gates per place | layer 1: 139 of 316 gates at work, 149 wires, thresholds 0.. 0 0 2 1 2 1 0 4 3 0 3 0 3 12 6 16 13 11 25 24 20 0 1 1 1 0 0 0 0 0 0 0 0 0; layer 2: 5 of 320, 5 wires (thresholds 10, 15, 15, 18, 23)
+2) --mirror 20:40 --seeds 2 | train 3.2% test 5.9% | 12879 s | 290 comparators on 1115 wires, 3756 two-input gates per place | layer 1: 131 of 310 gates at work, 141 wires, thresholds 0.. 0 0 0 2 0 0 1 4 3 3 2 6 4 13 4 9 16 17 22 10 23 1 0 1 0 0 0 0 0 0 0 0 0 0; layer 2: 3 of 320, 3 wires (thresholds 17, 18, 20)
+3) --seeds 1 | train 0.9% test 2.4% | 12953 s | 311 comparators on 1370 wires, 3961 two-input gates per place | layer 1: 32 of 342 gates at work, 32 wires, thresholds 0.. 0 0 3 0 2 0 0 3 3 2 1 1 0 1 0 0 0 1 0 0 1 2 1 2 2 6 1 0 0 0 0 0 0 0; layer 2: 2 of 320, 2 wires (thresholds 17, 20)
+4) --seeds 2 | train 0.9% test 2.3% | 13158 s | 299 comparators on 1373 wires, 3845 two-input gates per place | layer 1: 42 of 347 gates at work, 42 wires, thresholds 0.. 0 0 1 0 2 1 3 2 3 2 0 0 1 0 0 1 0 0 1 2 2 2 4 7 4 2 2 0 0 0 0 0 0 0; layer 2: 0 of 320, 0 wires
+
+Full log: /tmp/claude-0/s/099997212284/scratchpad/i.log on this machine, sha256 5a0fc58a26c92bbbdf98c642f42766f84663b9e47e387468c0d4f2e9477ac396.
+
+Working tree clean at 877b3aa, nothing committed, pushed or posted. Nothing is running.
