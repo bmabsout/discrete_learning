@@ -1,0 +1,58 @@
+# fashion_copies, report of the batch session
+
+Copies of the training images make the circuit worse, and the control shows that batching alone does not explain it. I recommend leaving copies off.
+
+All 12 runs finished: 58000 Fashion images, 512:8:2 512:1:1 512:1:1, 50 votes at .8, 3600 s, seeds 1-3, tuning images only. Both settings with copies used --batch 48000 --hold 20, like the control.
+
+RESULTS (tuning error / training error in %; training error is always on the original images)
+
+| setting | seed 1 | seed 2 | seed 3 | mean | mean steps |
+|---|---|---|---|---|---|
+| plain | 9.90 / 5.52 | 10.35 / 5.48 | 11.05 / 5.48 | 10.43 / 5.49 | 11723 |
+| control: plain, batch 48000, hold 20 | 10.50 / 6.13 | 10.45 / 5.95 | 9.90 / 6.06 | 10.28 / 6.05 | 10113 |
+| mirror | 11.05 / 9.52 | 12.35 / 9.39 | 11.75 / 9.47 | 11.72 / 9.46 | 8884 |
+| shift+mirror | 13.00 / 11.44 | 11.80 / 10.98 | 12.65 / 11.12 | 12.48 / 11.18 | 8578 |
+
+| setting | gates at work (of 3536), seeds 1 / 2 / 3 | steps without a change, last fifth | changes kept per step, average of the whole run |
+|---|---|---|---|
+| plain | 3489 / 3505 / 3501 | 68-71% | 1.2-1.3 |
+| control | 3447 / 3445 / 3454 | 10-12% | 2.7-2.8 |
+| mirror | 3329 / 3321 / 3346 | 0% | 5.2 |
+| shift+mirror | 3313 / 3295 / 3291 | 0% | 6.0 |
+
+DIFFERENCES, paired by seed, in points (mean, standard error over 3 seeds in brackets)
+
+| comparison | tuning, seeds 1 / 2 / 3 | tuning mean | training mean |
+|---|---|---|---|
+| control - plain | +.60 / +.10 / -1.15 | -.15 (.52) | +.55 (.04) |
+| mirror - control | +.55 / +1.90 / +1.85 | +1.43 (.44) | +3.41 (.01) |
+| shift+mirror - control | +2.50 / +1.35 / +2.75 | +2.20 (.43) | +5.13 (.09) |
+| mirror - plain | +1.15 / +2.00 / +.70 | +1.28 (.38) | +3.97 (.03) |
+| shift+mirror - plain | +3.10 / +1.45 / +1.60 | +2.05 (.53) | +5.69 (.12) |
+| shift+mirror - mirror | +1.95 / -.55 / +.90 | +.77 (.72) | +1.72 (.10) |
+
+WHAT THIS SHOWS
+- Copies were worse than both plain and the control in every seed.
+- Holding batches of 48000 costs about half a point of training error and no measurable tuning error.
+- Whether shift+mirror is worse than mirror on tuning images is still open.
+- The gap between tuning and training error falls from 4.9 (plain) to 2.3 (mirror) and 1.3 (shift+mirror), but only because training error rises more than tuning error. That is not a cure for overfitting.
+
+PREDICTIONS (written before the runs)
+- 28, plain about 10.2 / 5.6: about right (10.43 / 5.49).
+- 29, mirror about 10.4 / 7.8: missed (11.72 / 9.46). Only "not better than plain" held.
+- 30, shift+mirror about 10.5 / 8.8, gap about 2: missed (12.48 / 11.18, gap 1.3).
+- 31, 10-25% fewer steps with copies: mirror 24%, right; shift+mirror 27%, just outside.
+- 32, control about 10.3 / 6.1, 5-15% fewer steps, most of the rise in training error not from batching: right (10.28 / 6.05, 14% fewer). The tuning difference is within .3 only on average, not per seed.
+
+LIMITS
+- The control does not match the turnover of images. A batch of 48000 is 83% of the images in the control, 41% with mirror and 8% with shift+mirror, so with copies much more of the batch is new at each change. The harm could come from the copies themselves, from this turnover, or from both.
+- Why it happens is untested. One possibility is that the circuit is too small to fit the extra variety. Another is that changes made for one batch are undone for the next.
+- The control ran in a later wave than the others, so its step counts are less comparable.
+- Three seeds, and the standard errors cover seeds only. All runs share the same 2000 tuning images, which we have reused many times.
+
+RECOMMENDATION
+1. Keep plain 50 votes at .8. The option can stay in the code, off by default.
+2. I would not spend more runs on copies. If you want the open question settled, the test is mirror with --batch 96000 --hold 20, which has the same 83% share as the control. It gets fewer steps in the same time, and I have not measured its memory. It would have to recover about 1.3 points just to equal plain.
+3. More time is also unlikely to help much: these plain runs made 40% more steps than the earlier ones with the same seeds (11723 against 8370). Training error went from 5.66 to 5.49, tuning error from 10.18 to 10.43, which is within noise.
+
+Rules kept: no commits, pushes or posts, --final never used, branch untouched. Nothing is running now. Raw lines: /tmp/claude-0/s/552038312204/scratchpad/copies.log; predictions: /tmp/claude-0/s/552038312204/scratchpad/work/predictions.md (both in my container).
