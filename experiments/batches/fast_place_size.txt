@@ -1,0 +1,9 @@
+# Size at equal time with the fast learner: 2048 to 16384 gates, 16000 examples, 6000 s, seed 1, both kinds. KEEP_STATE. Tuning data
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 2048 --seeds 1
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 2048 --half-mirrored --seeds 1
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 4096 --seeds 1
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 4096 --half-mirrored --seeds 1
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 8192 --seeds 1
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 8192 --half-mirrored --seeds 1
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 16384 --seeds 1
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 16384 --half-mirrored --seeds 1

@@ -1,0 +1,65 @@
+# fast_place_final, report of the batch session
+
+fast_place, final report. All runs finished, none FAILED. The file follows as text in the next message (one part, 28160 bytes, sha256 f569fca683a91edfa9757ebdcd0e5c8edfdfc21f0c544b98737464aac39b6e4c).
+
+RESULT
+- 16000 examples, 4096 gates: the new learner matches or beats the 5400 s reference (1.7 ordinary, 4.2 half mirrored) within 1800 s for every batch size. At the measured times it is at least 3 times as fast on ordinary data and, with batch 1024 or 4096, at least 6 times on half mirrored.
+- 8192 gates, 16000 examples, 6000 s, batch 4096: test 1.25 and 1.45 ordinary, 2.75 and 2.30 half mirrored (seeds 1, 2). Train 0.00 / 0.00 and 0.01 / 0.03.
+
+Correction to my first report: its headline "3.4 to 5.0 times" was for batch 2048 only. Over all batch sizes in 3a the range is 2.8 to 5.0.
+
+3a. 4000 examples, 2048 gates, data 7, same number of accepted changes (5656 / 5904), seeds 1, 2, two at a time
+  present learner  test 3.55 3.55   873 879 s
+  batch all        test 3.45 4.10   236 258 s   3.7x 3.4x   &lt;- gain from the kept state alone, without the smaller batch
+  batch 2048       test 3.70 3.60   175 258 s   5.0x 3.4x
+  batch 1024       test 3.85 3.50   291 310 s   3.0x 2.8x
+"Kept state alone" also includes the other differences from the present learner: one gate per try, bit-packed values, exact one-by-one acceptance. I did not separate these.
+At equal time (875 s, batch 2048): 3.95 3.15.
+A smaller batch makes a try cheaper, but more tries are refused, so it gains little per accepted change.
+
+3b. 16000 examples, 4096 gates, data 50, seed 1 ONLY, two at a time. Test error after seconds:
+                        120   240   480   900   1800   train at 1800
+  ordinary  1024        3.4   2.4   2.1   1.8   1.40   0.30
+  ordinary  2048        2.8   2.4   1.8   1.8   1.50   0.21
+  ordinary  4096        3.0   2.2   2.0   1.8   1.65   0.12
+  reference: test 1.7, train 0.5, loss 1260, 5351 s
+  mirrored  1024        7.0   5.6   4.3   4.0   4.10   1.51
+  mirrored  2048        8.2   6.0   4.7   4.3   3.45   1.27
+  mirrored  4096        9.5   7.1   4.5   3.8   3.20   1.32
+  reference: test 4.2, train 2.8, loss 4433, 5444 s
+Train error reaches the reference's by 900 s in all six runs. With one seed, the differences between batch sizes in test error are not established.
+
+3c. I chose batch 4096 because it had the lowest (ordinary) or practically lowest (mirrored: 1507 against 1506) training loss at 1800 s. I stopped at 6000 s, not the full 2 hours, so that both kinds of data fitted into the 6 hours.
+
+PREDICTIONS (written down before any code ran)
+1. 3a test error within 0.7 points of the present learner (mean of 2 seeds): MET (3.65 to 3.78 against 3.55).
+2. At least 10 times faster per accepted change with a small batch (guess 25): MISSED (2.8 to 5.0). Kept state alone at least 3 times (guess 6): MET, but only 3.4 to 3.7.
+3. Reaches 1.7 / 4.2 in under 600 s with the best batch: NOT SHOWN, so I count it as missed. Best at 480 s was 1.8 / 4.3, at 900 s 1.8 / 3.8. Ordinary clearly missed; mirrored was crossed somewhere between 480 and 900 s.
+4. Batch 1024 ahead early, 4096 ahead or equal at the end: MIXED. Early yes for mirrored, for ordinary only against 4096 at 30 s and 60 s. At the end 4096 is best on mirrored, but worst on ordinary in test (best in train).
+5. 8192 gates, about 100 min, ordinary test at or under 1.7: MET (1.25, 1.45).
+
+CHECKS
+`fast_place.py check` passes on this exact file: loss and kept values equal a plain evaluation after many accepted and rejected changes; 410 real flips and 90 sets of gains right; a continued run is identical. Every learn run also asserts that its train and test errors equal those of discover_sharing's own evaluation. The check found one real bug on the way (a free gate named but not used by a gate at work was scored with outdated values); it was fixed before any of the runs above.
+Not tested: continuing a real long run after a stop. None was interrupted; only the small check covers continuing.
+
+THINGS TO KNOW
+- Data 7 and 50 are tuning data. The 8192-gate runs have no present-learner reference at that size, so they say nothing about speed.
+- 8192 gates against 4096 mixes more gates with more time (6000 against 1800 s). At 1800 s with batch 4096: ordinary 1.5 / 1.7 against 1.65, mirrored 3.1 / 2.9 against 3.20, so at equal time the gain is small or none.
+- Ordinary train error is 0.0 from 1800 s on; the loss still falls.
+- Profile, 16000 examples, 4096 gates, batch 1024: 2.21 ms a try, of which propose 1.67 (scoring the candidate wires 0.90, fetching them 0.33, batch effects 0.29) and the test on all examples 0.50. Batch all: 27.8 ms a try.
+- 4 CPUs, 16 GB, one thread per run, two at a time; about 1.6 GB per 8192-gate run.
+- The repository is at 6eb3ab9 with fast_place.py as the only (untracked) change. Nothing committed, pushed or posted; no detached processes; nothing is running.
+
+LOG 3b (verbatim)
+fast_place.py learn --data 50 --examples 16000 --gates 4096 --batch 2048 --seconds 1800 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 4096 gates, batch 2048 | seed 1 | wrong: train  1.27% test  3.45% | loss 1506 at sharpness 1.4 | 2797 gates at work | 465698 tries, 404507 tested, 11607 accepted | after seconds: train/test (accepted): 30: 17.8/18.4 (1925), 60: 10.6/11.5 (3067), 120: 6.9/8.2 (4353), 240: 4.4/6.0 (5974), 480: 3.0/4.7 (7690), 900: 1.9/4.3 (9392) | 1800 s
+fast_place.py learn --data 50 --examples 16000 --gates 4096 --batch 2048 --seconds 1800 --seeds 1 || in order, 16000 examples, 4096 gates, batch 2048 | seed 1 | wrong: train  0.21% test  1.50% | loss 428 at sharpness 1.4 | 2802 gates at work | 452279 tries, 415436 tested, 11107 accepted | after seconds: train/test (accepted): 30: 4.9/5.3 (2085), 60: 3.1/3.8 (3096), 120: 2.0/2.8 (4261), 240: 1.3/2.4 (5555), 480: 0.7/1.8 (7014), 900: 0.5/1.8 (8704) | 1800 s
+fast_place.py learn --data 50 --examples 16000 --gates 4096 --batch 1024 --seconds 1800 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 4096 gates, batch 1024 | seed 1 | wrong: train  1.51% test  4.10% | loss 1640 at sharpness 1.4 | 2807 gates at work | 764980 tries, 710610 tested, 11658 accepted | after seconds: train/test (accepted): 30: 17.3/17.7 (2091), 60: 10.2/10.6 (3234), 120: 6.5/7.0 (4589), 240: 4.5/5.6 (6090), 480: 3.2/4.3 (7834), 900: 2.3/4.0 (9518) | 1800 s
+fast_place.py learn --data 50 --examples 16000 --gates 4096 --batch 1024 --seconds 1800 --seeds 1 || in order, 16000 examples, 4096 gates, batch 1024 | seed 1 | wrong: train  0.30% test  1.40% | loss 489 at sharpness 1.4 | 2844 gates at work | 757070 tries, 724859 tested, 11578 accepted | after seconds: train/test (accepted): 30: 4.9/5.2 (2360), 60: 3.3/4.2 (3423), 120: 2.1/3.4 (4686), 240: 1.3/2.4 (6042), 480: 0.9/2.1 (7581), 900: 0.5/1.8 (9375) | 1800 s
+fast_place.py learn --data 50 --examples 16000 --gates 4096 --batch 4096 --seconds 1800 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 4096 gates, batch 4096 | seed 1 | wrong: train  1.32% test  3.20% | loss 1507 at sharpness 1.4 | 2773 gates at work | 247692 tries, 188066 tested, 11229 accepted | after seconds: train/test (accepted): 30: 21.6/22.2 (1513), 60: 12.6/13.6 (2405), 120: 8.7/9.5 (3324), 240: 5.2/7.1 (5012), 480: 3.2/4.5 (7100), 900: 2.1/3.8 (9042) | 1800 s
+fast_place.py learn --data 50 --examples 16000 --gates 4096 --batch 4096 --seconds 1800 --seeds 1 || in order, 16000 examples, 4096 gates, batch 4096 | seed 1 | wrong: train  0.12% test  1.65% | loss 391 at sharpness 1.4 | 2798 gates at work | 244316 tries, 203658 tested, 11289 accepted | after seconds: train/test (accepted): 30: 6.8/7.0 (1646), 60: 3.8/4.5 (2549), 120: 2.6/3.0 (3421), 240: 1.4/2.2 (4994), 480: 0.7/2.0 (6852), 900: 0.4/1.8 (8874) | 1800 s
+
+LOG 3c (verbatim)
+fast_place.py learn --data 50 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --seeds 2 || in order, 16000 examples, 8192 gates, batch 4096 | seed 2 | wrong: train  0.00% test  1.45% | loss 75 at sharpness 1.4 | 5765 gates at work | 834514 tries, 726598 tested, 29178 accepted | after seconds: train/test (accepted): 30: 8.3/8.9 (1683), 60: 3.8/3.8 (2902), 120: 2.1/2.9 (4328), 240: 1.1/1.9 (6397), 480: 0.4/1.8 (8933), 900: 0.2/1.5 (11776), 1800: 0.0/1.7 (15990), 3600: 0.0/1.5 (22231), 5400: 0.0/1.4 (27509) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --seeds 1 || in order, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.00% test  1.25% | loss 79 at sharpness 1.4 | 5687 gates at work | 837279 tries, 729750 tested, 29945 accepted | after seconds: train/test (accepted): 30: 8.6/9.8 (1599), 60: 3.7/4.3 (2861), 120: 2.2/3.4 (4167), 240: 1.1/2.4 (6412), 480: 0.5/1.7 (9050), 900: 0.1/1.5 (11852), 1800: 0.0/1.5 (16165), 3600: 0.0/1.3 (22578), 5400: 0.0/1.2 (28106) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.01% test  2.75% | loss 475 at sharpness 1.4 | 5751 gates at work | 813186 tries, 671667 tested, 24415 accepted | after seconds: train/test (accepted): 30: 24.5/25.3 (1675), 60: 12.9/13.5 (2913), 120: 7.3/8.6 (4550), 240: 3.7/6.1 (6828), 480: 2.2/5.2 (9333), 900: 1.1/3.8 (12170), 1800: 0.5/3.1 (15745), 3600: 0.2/2.5 (20414), 5400: 0.0/2.9 (23538) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --half-mirrored --seeds 2 || half mirrored, 16000 examples, 8192 gates, batch 4096 | seed 2 | wrong: train  0.03% test  2.30% | loss 464 at sharpness 1.4 | 5723 gates at work | 808405 tries, 664382 tested, 24434 accepted | after seconds: train/test (accepted): 30: 25.3/26.2 (1734), 60: 12.9/14.8 (2974), 120: 6.9/8.1 (4611), 240: 3.9/5.0 (6846), 480: 2.2/3.9 (9387), 900: 1.1/3.1 (12284), 1800: 0.5/2.9 (15874), 3600: 0.1/2.5 (20520), 5400: 0.0/2.2 (23529) | 6000 s
