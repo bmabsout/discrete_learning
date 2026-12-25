@@ -1,0 +1,25 @@
+# Registered test votes_time_142_145: 128 votes (1000:3000 4000:1700) against 64 votes with longer stages at about equal seconds (1000:5300 4000:3000), width 1024, unused data 142-145, seeds 1-3, test curves
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --data 142 --seeds 1
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:5300 4000:3000 --data 142 --seeds 1
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --data 142 --seeds 2
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:5300 4000:3000 --data 142 --seeds 2
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --data 142 --seeds 3
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:5300 4000:3000 --data 142 --seeds 3
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --data 143 --seeds 1
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:5300 4000:3000 --data 143 --seeds 1
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --data 143 --seeds 2
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:5300 4000:3000 --data 143 --seeds 2
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --data 143 --seeds 3
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:5300 4000:3000 --data 143 --seeds 3
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --data 144 --seeds 1
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:5300 4000:3000 --data 144 --seeds 1
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --data 144 --seeds 2
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:5300 4000:3000 --data 144 --seeds 2
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --data 144 --seeds 3
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:5300 4000:3000 --data 144 --seeds 3
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --data 145 --seeds 1
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:5300 4000:3000 --data 145 --seeds 1
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --data 145 --seeds 2
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:5300 4000:3000 --data 145 --seeds 2
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --data 145 --seeds 3
+counting.py learn --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --stages 1000:5300 4000:3000 --data 145 --seeds 3

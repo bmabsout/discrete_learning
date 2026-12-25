@@ -1,0 +1,42 @@
+# counting_votes_width, report of the batch session
+
+RESULT, votes alone at width 1024 (data 7, plain, 1000:3000 4000:1700, seeds 1-3, commit ab4966c): by the fixed rules VOTES ENOUGH. 128 votes at width 1024 give 2.50, the same as the double width with 128 votes. 256 votes give 2.47, and whether votes keep paying is formally NOT DECIDED, by a hair; I see no evidence that they do. All 6 runs finished, none failed.
+
+MEANS (train 0.0% in every run; rows marked * are from earlier reports)
+name        circuit      held % by seed  mean  seconds  processor s  comparators  wires  gates/place
+PLAIN *     1024, 64 v   2.8 2.5 2.7     2.67  3256     3260         350          3007   4283
+V128        1024, 128 v  2.5 2.5 2.5     2.50  5692     5685         364          5011   4359
+V256        1024, 256 v  2.5 2.6 2.3     2.47  9066     9237 (a)     385          8537   4494
+GATES *     2048, 64 v   2.6 2.8 3.0     2.80  3334     3403 (a)     362          4000   4341
+BIG PLAIN * 2048, 128 v  2.5 2.5 2.5     2.50  5566     5618 (a)     385          6971   4490
+(a) includes a little repeated work from runs stopped at the 2-hour limit and continued.
+
+SEED BY SEED (held points)
+V128 - PLAIN:      -0.3  0.0 -0.2   mean -0.17
+V128 - BIG PLAIN:   0.0  0.0  0.0   mean  0.00
+V256 - V128:        0.0 +0.1 -0.2   mean -0.03
+V256 - PLAIN:      -0.3 +0.1 -0.4   mean -0.20
+V128 - LONG (1024/64, 5005 s, 2.70):  -0.1 -0.2 -0.3   mean -0.20
+
+FIXED RULES
+- VOTES ENOUGH: V128's mean is 2.50 (at most 2.55 needed). So what I called SIZE in the last report is votes, not width: at both 64 and 128 votes the double width is no better.
+- KEEP PAYING fails (0.10 lower and higher on no seed needed; it is 0.03 lower and higher on seed 2). STOPPED needed "at most 0.03 lower"; the printed values give 0.033, so it just misses and the rule says not decided. The log prints held error to 0.1, so that hair is below what I can resolve. In practice: 1.59 times the seconds of V128 for no visible gain.
+- Time: V128 beats LONG on all 3 seeds with 1.14 times its seconds. The earlier near copy at 5670 s (1000:5300 4000:3000: 2.5 2.8, seeds 1-2) matches V128's time and is 0.0 and 0.3 worse. So extra time on 64 votes does not appear to explain V128. Not tested for 256.
+
+PREDICTIONS
+right: V128 in range (2.50, expected 2.57), lower than PLAIN, not lower than BIG PLAIN (a tie); V256 in range (2.47, expected 2.55); seconds 1.75 times PLAIN for V128 (1.5-1.8) and 2.78 for V256 (2.3-3.3); train 0.0. "V256 lower than V128" was 50%, so no call either way.
+wrong: none.
+
+LIMITS: the lead of 128 over 64 votes is 0.17 points, about 3 of 2000 examples, with a tie on seed 2; held examples used many times before; one data set, 3 seeds. The seeds are not independent evidence of the 2.5 level, since all share the same held examples.
+
+If you want to settle it, the comparison worth unused data is 1024/64 with longer stages against 1024/128, at equal seconds, with the rule registered beforehand. I have not started anything.
+
+No code changed; no commits, pushes or posts.
+
+LOG LINES, cut as before (same prefix: counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond; all with positions [36, 36], train 0.0%, gates with 4 wires, 0 prepared bits on 0 wires)
+--layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --seeds 1 || held 2.5% | 2304 gates | 5693 s | 367 comparators on 5006 wires, 4380 two-input gates per place
+--layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --seeds 2 || held 2.5% | 2304 gates | 5729 s | 367 comparators on 5060 wires, 4364 two-input gates per place
+--layers 1024:5:1 --votes 128 --stages 1000:3000 4000:1700 --seeds 3 || held 2.5% | 2304 gates | 5653 s | 358 comparators on 4967 wires, 4332 two-input gates per place
+--layers 1024:5:1 --votes 256 --stages 1000:3000 4000:1700 --seeds 1 || held 2.5% | 3584 gates | 9086 s | 376 comparators on 8508 wires, 4442 two-input gates per place
+--layers 1024:5:1 --votes 256 --stages 1000:3000 4000:1700 --seeds 2 || held 2.6% | 3584 gates | 8995 s | 390 comparators on 8498 wires, 4547 two-input gates per place
+--layers 1024:5:1 --votes 256 --stages 1000:3000 4000:1700 --seeds 3 || held 2.3% | 3584 gates | 9118 s | 390 comparators on 8605 wires, 4492 two-input gates per place
