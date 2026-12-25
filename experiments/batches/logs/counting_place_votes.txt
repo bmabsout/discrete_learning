@@ -1,0 +1,61 @@
+# counting_place_votes, report of the batch session
+
+counting_place_votes.txt is complete: 4 of 4 results.
+
+RESULT
+Doubling the votes from 32 to 64 lowers test error on half mirrored curves from 6.75 to 4.85 (512 gates) and from 6.85 to 4.95 (1024 gates). The gain appears in all four pairs. A wider first layer still adds nothing. So with these stages the vote layer was a limit; the first layer was not.
+
+TABLE (mirrored 20:40, with place, 16,000 examples, stages 1000:3000 4000:4000, wrong in %)
+layers | votes | seed | test | train
+512:8:1 | 32 | 1 | 7.0 | 5.2
+512:8:1 | 32 | 2 | 6.5 | 4.9
+512:8:1 | 64 | 1 | 5.1 | 3.1
+512:8:1 | 64 | 2 | 4.6 | 3.4
+1024:8:1 | 32 | 1 | 7.0 | 5.4
+1024:8:1 | 32 | 2 | 6.7 | 5.4
+1024:8:1 | 64 | 1 | 4.9 | 3.4
+1024:8:1 | 64 | 2 | 5.0 | 3.6
+Test gain per pair: 1.9, 1.9, 2.1, 1.7. The 32-vote rows are from the earlier two lists.
+
+Place wires over time, 64 votes
+512 s1: 0 150 201 193 197 189 198 185 177 183 179 188 189 193 196 204 204 205 226 222
+512 s2: 1 163 199 189 181 174 173 177 166 167 181 181 174 173 178 194 203 195 212 219
+1024 s1: 0 167 253 267 269 272 250 238 233 237 254 268 261 266 259 264 267 270 276 276
+1024 s2: 1 167 246 274 266 263 236 247 254 266 250 246 242 242 244 235 243 254 256 255
+
+GATES AT WORK (seed 1 / seed 2)
+layers, votes | layer 1 read by anything | of these with place | layer 2 with place | two-input gates per place
+512, 32 | 196 / 197 of 512 | 93 / 91 | 34 / 34 of 320 | 3842 / 3788
+512, 64 | 292 / 285 of 512 | 147 / 130 | 82 / 76 of 640 | 4111 / 4113
+1024, 32 | 263 / 277 of 1024 | 128 / 127 | 39 / 31 of 320 | 3865 / 3933
+1024, 64 | 397 / 409 of 1024 | 186 / 188 | 76 / 70 of 640 | 4192 / 4193
+The circuit per place grows only 7-8%. That figure is for one position of the votes, so summing the extra votes may not be fully included.
+
+AGAINST THE PREDICTIONS (written 20:52 UTC, before any of these runs; sha256 96f8027f0ec17aebe744db8883d608d66d30c0952e8a5503cc30337af2fb61c0)
+- (a) test predicted 6.2 (5.7-6.7), got 4.85; train predicted 4.6, got 3.25; layer 1 predicted 260, got 289
+- (c) test predicted 6.0 (5.4-6.6), got 4.95; train predicted 4.5, got 3.5; layer 1 predicted 370, got 403
+- Both test errors fall below my ranges: I underestimated the votes. I also expected (c) to be slightly better than (a), and it is not.
+- My rule for "votes are the limit" had two parts. (a) at least 0.4 below 6.75: met, by 1.9. (c) no worse than (a): strictly not met, 4.95 against 4.85. With two seeds I read 0.1 as a tie, but that is a judgement after the fact.
+- The rule for "steps are the limit" is clearly not met. That does not show more steps would not help.
+
+WHAT SPEAKS AGAINST IT
+- There is no 64-vote run on ordinary curves with 16,000 examples. So I cannot say the gain is specific to mirrored curves, nor how much of the gap to ordinary curves (2.5 at 32 votes) it closes.
+- Two seeds per setting, one data set (tuning data 7). The seeds vary the training, not the data.
+- We do not know whether 64 votes are enough; the error may keep falling with 128.
+- Settings with 16,000 examples so far: 8.
+
+HOW THEY WERE RUN
+- Three runs were lost to the 2-hour limit, all on the old version: (c) seed 1 twice and (a) seed 2 once. Both were then rerun fresh. No results were discarded; the lost runs never printed one.
+- (a) seed 1 ran on 5d0b232. The other three ran entirely on 877b3aa with KEEP_STATE, from a separate copy, checkout untouched. (c) seed 2 was stopped by the limit and continued from about step 6,800; the other two finished in one task.
+- Before switching I compared both versions on one 100-step run with place and 64 votes: identical result lines.
+- Nothing committed or pushed.
+
+LOG
+counting_place_votes.log, 4 lines, sha256 44fcb0e0ad84379ba56f1b2bf7f6095c827b3fe49ca2429dea4ca06939073b05. The line for 512 seed 1 is in my earlier message. The other three:
+
+counting.py learn --data 7 --single --wires 4 --votes 64 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 1024:8:1 --forms one,pair,place --mirror 20:40 --seeds 2 || mirrored 20:40 | positions [33, 33] | seed 2 | wrong: train   3.6% test   5.0% | 1664 shared gates with 4 wires | 7299 s | 345 comparators on 2522 wires, 4193 two-input gates per place | 0 prepared bits on 0 wires | places: layer 1: 188 of 409 gates at work, 196 wires, thresholds 0.. 0 0 1 1 0 0 1 0 4 2 2 5 5 10 14 17 30 28 35 15 20 0 3 1 0 0 1 1 0 0 0 0 0 0; layer 2: 70 of 640 gates at work, 71 wires, thresholds 0.. 0 0 0 0 1 0 0 2 1 2 2 0 3 6 3 11 9 4 8 2 10 1 0 3 1 2 0 0 0 0 0 0 0 0 | place wires over time 1 167 246 274 266 263 236 247 254 266 250 246 242 242 244 235 243 254 256 255
+counting.py learn --data 7 --single --wires 4 --votes 64 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair,place --mirror 20:40 --seeds 2 || mirrored 20:40 | positions [33, 33] | seed 2 | wrong: train   3.4% test   4.6% | 1152 shared gates with 4 wires | 6207 s | 328 comparators on 1986 wires, 4113 two-input gates per place | 0 prepared bits on 0 wires | places: layer 1: 130 of 285 gates at work, 138 wires, thresholds 0.. 0 1 0 0 0 0 1 0 0 0 3 5 3 5 10 9 16 25 20 12 21 2 0 0 2 2 1 0 0 0 0 0 0 0; layer 2: 76 of 640 gates at work, 78 wires, thresholds 0.. 0 0 0 1 3 1 1 0 0 2 2 2 4 8 1 8 12 9 10 3 5 2 0 1 1 1 1 0 0 0 0 0 0 0 | place wires over time 1 163 199 189 181 174 173 177 166 167 181 181 174 173 178 194 203 195 212 219
+counting.py learn --data 7 --single --wires 4 --votes 64 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 1024:8:1 --forms one,pair,place --mirror 20:40 --seeds 1 || mirrored 20:40 | positions [33, 33] | seed 1 | wrong: train   3.4% test   4.9% | 1664 shared gates with 4 wires | 6408 s | 342 comparators on 2455 wires, 4192 two-input gates per place | 0 prepared bits on 0 wires | places: layer 1: 186 of 397 gates at work, 200 wires, thresholds 0.. 0 0 0 0 0 1 0 2 1 2 4 1 5 18 14 16 20 23 38 14 29 6 2 0 2 1 1 0 0 0 0 0 0 0; layer 2: 76 of 640 gates at work, 78 wires, thresholds 0.. 0 0 0 0 0 1 2 1 1 1 1 3 4 6 9 10 6 11 8 6 4 0 2 0 0 1 1 0 0 0 0 0 0 0 | place wires over time 0 167 253 267 269 272 250 238 233 237 254 268 261 266 259 264 267 270 276 276
+
+NEXT, IF YOU WANT IT
+512:8:1 with place, seeds 1-2: 64 votes on ordinary curves (is the gain specific to mirrored?) and 128 votes on mirrored curves (does it continue?). 4 runs, with KEEP_STATE. I am not starting anything until you say so.

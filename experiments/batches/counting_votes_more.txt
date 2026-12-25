@@ -1,0 +1,7 @@
+# Votes beyond 64: 64 votes on ordinary curves (is the gain specific to mirrored?), 128 and 256 votes on mirrored. 512:8:1 with place, seeds 1-2, data 7. KEEP_STATE
+counting.py learn --data 7 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair,place --votes 64 --seeds 1
+counting.py learn --data 7 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair,place --votes 128 --mirror 20:40 --seeds 1
+counting.py learn --data 7 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair,place --votes 256 --mirror 20:40 --seeds 1
+counting.py learn --data 7 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair,place --votes 64 --seeds 2
+counting.py learn --data 7 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair,place --votes 128 --mirror 20:40 --seeds 2
+counting.py learn --data 7 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --examples 16000 --stages 1000:3000 4000:4000 --layers 512:8:1 --forms one,pair,place --votes 256 --mirror 20:40 --seeds 2
