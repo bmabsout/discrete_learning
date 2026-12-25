@@ -1,0 +1,23 @@
+# images_place_final_digits, report of the batch session
+
+images_place_final_digits: HELD, narrowly. Mean error on the official test images 2.145% (seed 1: 2.17%, seed 2: 2.12%); limit 2.2%.
+
+| seed | official test images | tuning images (earlier run) | different gates | at work per position |
+|---|---|---|---|---|
+| 1 | 2.17% | 1.80% | 27696 | 11138 |
+| 2 | 2.12% | 1.70% | 27706 | 11209 |
+| mean | 2.145% | 1.75% | 27701 | 11174 |
+
+How to read it: the margin is 0.055 points, about 5 or 6 of the 10000 test images. The standard error from the choice of test images is about 0.14 points per seed, and both seeds share the images, so this does not show that the true error is below 2.2%. The registered criterion held, but the error is 0.4 points higher than on the tuning images. The standard error of that difference is about 0.3 points (2000 tuning images), so chance and flattering tuning images can both explain it. The claim's wording "keeps its tuning error" is stronger than what the criterion tested.
+
+PREDICTIONS, written 05:26:39 UTC before any --final run: seed 1 2.0%, seed 2 2.0%, mean 2.0% (expected 1.7 to 2.4); held with 75%; training error 0.00% and the same gate counts as the tuning runs. Outcome: held; the mean was 0.145 above my prediction and inside the range; training error and gate counts as predicted.
+
+LINES (only "split per position" dropped; 0 everywhere)
+images.py learn --folder ../../images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --examples 10000 --steps 3000 --depth 4 --version fixed --regions 2 --place --gates 16384 --pick 128 --images mnist --sharp0 .8 --sharp .8 --seed 1 --final || test 2.17% train 0.00% | split off 0.00% | at work per position 11138, different gates 27696 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 532 bits per window | steps without a change 0 0 0 0 0% | 8946 s
+images.py learn --folder ../../images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --examples 10000 --steps 3000 --depth 4 --version fixed --regions 2 --place --gates 16384 --pick 128 --images mnist --sharp0 .8 --sharp .8 --seed 2 --final || test 2.12% train 0.00% | split off 0.00% | at work per position 11209, different gates 27706 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 532 bits per window | steps without a change 0 0 0 0 0% | 8798 s
+
+VERSION CHECK before the runs: 100 steps, same settings, seed 1, tuning images. The repository's images.py at 7a923f4 printed the same as my version except the seconds (tuning 3.15%, train 1.15%; 273 s against 289 s), and the saved circuits are equal in every array. images.py check passes at 7a923f4.
+
+TIMING (UTC): 3 tracked tasks, 05:36:27 to 10:37:56. Seed 1 stopped at the task limit, continued from step 2260 (6672 s); seed 2 continued from step 1610 (4537 s). No FAILED lines. Each line was run with --final once, with that one continuation.
+
+SETUP: commit 7a923f4, no local changes. My earlier uncommitted diff is out of the checkout (kept in my scratch folder, sha256 7a564c1b...). The registration I checked in the repository: Predicted 'images_place_final_digits', 25 Dec 05:25:57, 2 seeds, limit 2.2%. 4 CPUs, 16 GB, one run at a time with one thread. Nothing left running. No commits, pushes or posts, so the outcome is not recorded in the claims; that is yours to do.
