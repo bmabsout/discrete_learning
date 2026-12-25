@@ -8,6 +8,14 @@ effects of a few gates on all examples. Here the values of all signals at work a
            and then the counts of the examples they touch. The change is made only if the loss does not go up
 A refused change writes nothing, so there is nothing to undo. No fastmath: a continued run must give the same bits.
 
+--silence S: this share of the vote gates does not count, for all examples and positions at once, and every --hold tries
+others are drawn. A change is made only if the loss goes up neither with the votes that count now nor with all votes:
+without the second condition most changes harm the silent votes, and learning fails (15.8% -> 54% to 86% wrong after 60 s).
+From the start it fails even so (64% or more): a gate votes at every position, so in a young circuit a silent one moves a whole class.
+--silence-from TRIES: begin when the circuit has learned.
+All votes count at the end and in every reported error. (Silencing single votes per example would only
+add noise of a fixed size, because a vote is always +1 or -1: a softer loss, not a pressure on the circuit.)
+
 A free gate (one that no vote depends on) is drawn anew each time it is a candidate. It reads inputs and gates at work.
 
 Case order: word [p, b] of a signal has position p and the examples 64 b to 64 b + 63. A batch consists of random
@@ -108,11 +116,13 @@ def find_cone(d, A, B, live, g, cone, within):
 
 
 @njit(cache=True)
-def count_votes(V, last, votes, Z):
+def count_votes(V, last, votes, Z, on):
     """Z[j, e] = votes for class j minus votes against it, over all positions"""
     Z[:] = 0
     P, blocks = V.shape[1], V.shape[2]
     for k in range(last, len(V)):
+        if not on[k]:
+            continue
         z = Z[(k - last) // votes]
         for p in range(P):
             v = V[k, p]
@@ -140,7 +150,7 @@ def losses(Z, y, scale, power, total, each):
 
 
 @njit(cache=True)
-def decide(d, last, A, B, T, V, g, a, b, t, cone, n, votes, N, moved, delta, touched, write):
+def decide(d, last, A, B, T, V, g, a, b, t, cone, n, votes, N, moved, delta, touched, write, on):
     """
     Gate g becomes (a, b, t). The change of the counts goes to delta. write: also bring V up to date.
     Works through one position after the other, so that the new values stay in the cache
@@ -169,7 +179,7 @@ def decide(d, last, A, B, T, V, g, a, b, t, cone, n, votes, N, moved, delta, tou
                     break
                 continue
             moved[k] = True
-            if k >= last and not write:
+            if k >= last and not write and on[k]:
                 j = (k - last) // votes
                 if not touched[j]:
                     touched[j] = True
@@ -206,7 +216,7 @@ def take(V, k, groups, U, have):
 
 
 @njit(cache=True)
-def batch_effects(d, last, A, B, T, V, g, cone, n, votes, groups, Z, total, y, weight, power, scale, U, have, D, moved, shift, sums, gold, G, r):
+def batch_effects(d, last, A, B, T, V, g, cone, n, votes, groups, Z, total, y, weight, power, scale, U, have, D, moved, shift, sums, gold, G, r, on):
     """
     r[c]: loss with output 0 minus loss with output 1 of gate g in case c of the batch, by flipping it there for real.
     Case c = 64 w + i has word w of the batch. A flip acts on one position, so all cases are done at once
@@ -238,7 +248,7 @@ def batch_effects(d, last, A, B, T, V, g, cone, n, votes, groups, Z, total, y, w
             if some == 0:
                 continue
             moved[k] = True
-        if k >= last:
+        if k >= last and on[k]:
             j = (k - last) // votes
             touched[j] = True
             s, x_, v = shift[j], D[k - d], U[k]
@@ -351,6 +361,8 @@ class Fast:
         self.sums, self.gold, self.r, self.ro = (np.zeros(64 * size, np.float32) for _ in range(4))
         self.value = np.zeros((wires + 1, 16), np.float32)
         self.tries = self.tested = self.accepted = 0
+        self.on, self.all_on = np.ones(S, bool), np.ones(S, bool)  # votes that count
+        self.Zall = None  # with silent votes: the counts of all votes
         self.start()
 
     def start(self):
@@ -358,9 +370,36 @@ class Fast:
         c = self.c
         for k in range(self.d, c.at[-1]):
             compute_whole(self.V, k, c.A[k - self.d], c.B[k - self.d], c.T[k - self.d])
-        count_votes(self.V, self.last, c.votes, self.Z)
+        count_votes(self.V, self.last, c.votes, self.Z, self.on)
         self.loss = self.measure(self.Z, self.total, self.each)
         self.look()
+
+    def silence(self, share, rng):
+        """Other votes are silent: exactly this share of every class"""
+        c = self.c
+        self.on[:] = True
+        for j in range(c.J):
+            self.on[self.last + j * c.votes + rng.choice(c.votes, round(share * c.votes), replace=False)] = False
+        self.Zall = np.zeros_like(self.Z)
+        count_votes(self.V, self.last, c.votes, self.Zall, self.all_on)
+        count_votes(self.V, self.last, c.votes, self.Z, self.on)
+        self.loss = self.measure(self.Z, self.total, self.each)
+        self.loss_all = self.measure(self.Zall, self.total2, self.each2)
+
+    def unharmed(self, g, a, b, t):
+        """After test: does the loss with all votes not go up? Then their counts are brought up to date. The state for accept is kept"""
+        if self.Zall is None:
+            return True
+        c = self.c
+        decide(self.d, self.last, c.A, c.B, c.T, self.V, g, a, b, t, self.cone, self.n, c.votes, self.N, self.moved, self.delta, self.touched, False, self.all_on)
+        new = self.Zall.copy()
+        for j in np.flatnonzero(self.touched):
+            new[j] += self.delta[j]
+        loss = self.measure(new, np.zeros_like(self.total), np.zeros_like(self.each))
+        if loss > self.loss_all + 1e-3:
+            return False
+        self.Zall, self.loss_all = new, loss
+        return True
 
     def measure(self, Z, total, each):
         losses(Z[:, :self.E], self.y[:self.E], self.scale, self.power, total[:self.E], each[:self.E])
@@ -399,7 +438,7 @@ class Fast:
         groups = np.sort(rng.choice(self.n_groups, self.take_groups, replace=False)) if self.take_groups < self.n_groups else np.arange(self.n_groups)
         n = find_cone(d, c.A, c.B, self.live, g, self.cone, self.moved)
         self.have[:] = False
-        batch_effects(d, self.last, c.A, c.B, c.T, self.V, g, self.cone, n, c.votes, groups, self.Z, self.total, self.y, self.weight, self.power, self.scale, self.U, self.have, self.D, self.moved, self.shift, self.sums, self.gold, self.G, self.r)
+        batch_effects(d, self.last, c.A, c.B, c.T, self.V, g, self.cone, n, c.votes, groups, self.Z, self.total, self.y, self.weight, self.power, self.scale, self.U, self.have, self.D, self.moved, self.shift, self.sums, self.gold, self.G, self.r, self.on)
         fetch(self.V, d, need, self.live, c.A, c.B, c.T, groups, self.U, self.have)
         s, t = best_change(self.U, cand, other, self.r, self.ro, self.value)
         self.n, wire = n, cand[s]
@@ -411,7 +450,7 @@ class Fast:
         for k in {a, b}:
             if k >= d and not self.live[k]:
                 compute_whole(self.V, k, c.A[k - d], c.B[k - d], c.T[k - d])
-        decide(d, self.last, c.A, c.B, c.T, self.V, g, a, b, t, self.cone, self.n, c.votes, self.N, self.moved, self.delta, self.touched, False)
+        decide(d, self.last, c.A, c.B, c.T, self.V, g, a, b, t, self.cone, self.n, c.votes, self.N, self.moved, self.delta, self.touched, False, self.on)
         self.new[:] = self.Z
         for j in np.flatnonzero(self.touched):
             self.new[j] += self.delta[j]
@@ -419,7 +458,7 @@ class Fast:
 
     def accept(self, g, a, b, t, loss):
         c, i = self.c, g - self.d
-        decide(self.d, self.last, c.A, c.B, c.T, self.V, g, a, b, t, self.cone, self.n, c.votes, self.N, self.moved, self.delta, self.touched, True)
+        decide(self.d, self.last, c.A, c.B, c.T, self.V, g, a, b, t, self.cone, self.n, c.votes, self.N, self.moved, self.delta, self.touched, True, self.on)
         c.A[i], c.B[i], c.T[i] = a, b, t
         self.Z, self.new, self.total, self.total2, self.each, self.each2 = self.new, self.Z, self.total2, self.total, self.each2, self.each
         self.loss = loss
@@ -430,11 +469,13 @@ class Fast:
         a, b, t = self.propose(rng, g)
         self.tries += 1
         i = g - self.d
+        if not self.on.all() and not self.r.any():  # only silent votes depend on it: nothing to learn here now
+            return
         if (a, b, t) == (c.A[i], c.B[i], c.T[i]):
             return
         self.tested += 1
         loss = self.test(g, a, b, t)
-        if loss <= self.loss + 1e-3:
+        if loss <= self.loss + 1e-3 and self.unharmed(g, a, b, t):
             self.accept(g, a, b, t, loss)
             self.accepted += 1
 
@@ -459,7 +500,7 @@ def classes(c, W, n):
     for k in range(c.d, len(V)):
         compute_whole(V, k, c.A[k - c.d], c.B[k - c.d], c.T[k - c.d])
     Z = np.zeros((c.J, 64 * W.shape[2]), np.int32)
-    count_votes(V, c.at[-2], c.votes, Z)
+    count_votes(V, c.at[-2], c.votes, Z, np.ones(len(V), bool))
     return Z[:, :n].argmax(0)
 
 
@@ -478,7 +519,7 @@ def wrong_there(c, X, y):
     return 100 * float(bad / len(y))
 
 
-def plain(c, X, y, scale, change=None):
+def plain(c, X, y, scale, change=None, on=None):
     """Loss by a direct evaluation. change (gate, example, position, value): what one gate says in one case"""
     V = list(X.astype(int))
     for k in range(c.K):
@@ -487,12 +528,15 @@ def plain(c, X, y, scale, change=None):
             v = v.copy()
             v[change[1], change[2]] = change[3]
         V.append(v)
-    Z = (2 * np.stack(V[-c.J * c.votes:]) - 1).reshape(c.J, c.votes, *X.shape[1:]).sum((1, 3)) * scale
+    Z = (2 * np.stack(V[-c.J * c.votes:]) - 1)
+    if on is not None:
+        Z = Z * on[-c.J * c.votes:, None, None]
+    Z = Z.reshape(c.J, c.votes, *X.shape[1:]).sum((1, 3)) * scale
     return float((np.log(np.exp(Z).sum(0)) - Z[y, np.arange(len(y))]).sum()), np.stack(V)
 
 
 def check():
-    for seed, (E, batch) in enumerate(((700, 0), (1100, 512), (512, 0))):
+    for seed, (E, batch, share) in enumerate(((700, 0, 0), (1100, 512, 0), (512, 0, 0), (700, 0, .5), (1100, 512, .25))):
         rng = np.random.default_rng(seed)
         X, P = rng.integers(0, 2, (12, E, 5)).astype(np.uint8), 5
         y = (X[:3].sum((0, 2)).astype(int) + rng.integers(0, 2, E)) % 4
@@ -500,11 +544,19 @@ def check():
         f = Fast(c, pack(X), y, 1.4, batch, wires=30)
         first, flips, gains, main = f.loss, 0, 0, f
         for step in range(1500):
+            if share and step % 200 == 0:
+                f.silence(share, np.random.default_rng((seed, step)))
+                first = max(first, f.loss)
+                lowest = f.loss_all
+                assert (~f.on).sum() == 4 * round(share * c.votes)
             f.step(rng)
             if step % 50:
                 continue
-            loss, V = plain(c, X, y, f.scale)
+            loss, V = plain(c, X, y, f.scale, on=f.on)
             assert abs(loss - f.loss) < 1e-6 * max(1, loss), (loss, f.loss)
+            if share:
+                whole = plain(c, X, y, f.scale)[0]
+                assert abs(whole - f.loss_all) < 1e-6 * max(1, whole) and whole <= lowest + 1e-3 * step
             now = np.flatnonzero(f.live)
             kept = np.unpackbits(f.V[now].view(np.uint8), axis=2, bitorder='little')[:, :, :E]  # after E: filled up
             assert (kept == V[now].transpose(0, 2, 1)).all()
@@ -518,7 +570,7 @@ def check():
                     if e >= E:
                         assert f.r[i] == 0
                         continue
-                    real = plain(c, X, y, f.scale, (g - c.d, e, p, 0))[0] - plain(c, X, y, f.scale, (g - c.d, e, p, 1))[0]
+                    real = plain(c, X, y, f.scale, (g - c.d, e, p, 0), f.on)[0] - plain(c, X, y, f.scale, (g - c.d, e, p, 1), f.on)[0]
                     assert abs(real - f.r[i]) < 1e-4, (real, f.r[i])
                     flips += 1
             # the gains of the candidates are those of discover_sharing.quadrants
@@ -529,7 +581,7 @@ def check():
                 best_change(f.U, np.array([c.A[s]]), c.B[s], f.r, f.ro, f.value)
                 assert np.abs(f.value[0] - Q[0]).max() < 1e-2
                 gains += 1
-        assert f.loss < first and f.accepted > 100 and f.tested - f.accepted > 100, (f.accepted, f.tested)
+        assert f.loss < first and f.accepted > (20 if share else 100) and f.tested - f.accepted > 100, (f.accepted, f.tested)
         assert abs(wrong(c, pack(X), y) - wrong_there(c, X, y)) < 1e-9
         # interrupted and continued: the same circuit
         one, two = [], []
@@ -546,7 +598,7 @@ def check():
                 f.step(rng)
             out += [c.A, c.B, c.T]
         assert all((u == v).all() for u, v in zip(one, two))
-        print(f'{E} examples, batch {batch or E}: {main.tries} tries, {main.tested} tested, {main.accepted} accepted; loss and kept values equal a plain evaluation, {flips} flips and {gains} sets of gains are right, continued run is the same')
+        print(f'{E} examples, batch {batch or E}, {share:.0%} of the votes silent: {main.tries} tries, {main.tested} tested, {main.accepted} accepted; loss and kept values equal a plain evaluation, {flips} flips and {gains} sets of gains are right, continued run is the same')
 
 
 def check_data():
@@ -584,7 +636,7 @@ def main(a):
         c = Circuit(len(X), 10, a.gates // a.depth, a.depth, rng)
         before, counts, track, path = 0., (0, 0, 0), [], None
         if os.environ.get('KEEP_STATE'):
-            usual = dict(pool=0, tests=2000)  # left out, so that runs saved before these options are still found
+            usual = dict(pool=0, tests=2000, silence=0., hold=1000, silence_from=0)  # left out, so that runs saved before these options are still found
             name = hashlib.sha256(repr((sorted((k, v) for k, v in vars(a).items() if k != 'seeds' and (k, v) not in usual.items()), seed)).encode()).hexdigest()[:16]
             path = os.path.join(os.environ['KEEP_STATE'], f'fast_place_{name}.pickle')
             if os.path.exists(path):
@@ -594,6 +646,7 @@ def main(a):
         begin = time.perf_counter()
         s = Fast(c, W, y[order], a.sharp, a.batch, a.inputs, a.wires)
         s.tries, s.tested, s.accepted = counts
+        drawn = -1
         saved, away = begin, 0.  # away: time spent on measuring errors and saving, not on learning
         marks = [t for t in (30, 60, 120, 240, 480, 900, 1800, 3600, 5400) if t > (track[-1][0] if track else 0)]
         while True:
@@ -610,16 +663,19 @@ def main(a):
                     pickle.dump((c.A, c.B, c.T, rng.bit_generator.state, now, (s.tries, s.tested, s.accepted), track), f)
                 os.replace(path + '.new', path)
                 away += time.perf_counter() - pause
+            if a.silence and s.tries >= a.silence_from and s.tries // a.hold != drawn:  # drawn from the number of tries: a continued run has the same silent votes
+                drawn = s.tries // a.hold
+                s.silence(a.silence, np.random.default_rng((seed, 77, drawn)))
             s.step(rng)
         train, test = wrong(c, W, y[order]), wrong(c, Wt, yt)
         there = wrong_there(c, X, y), wrong_there(c, Xt, yt)
         assert abs(train - there[0]) + abs(test - there[1]) < 1e-6, (train, test, there)
         if os.environ.get('KEEP_CIRCUIT'):
-            name = f'{"half_mirrored" if a.half_mirrored else "ordinary"}_data{a.data}_pool{a.pool}_tests{a.tests}_examples{a.examples}_gates{a.gates}_seed{seed}.npz'
+            name = f'{"half_mirrored" if a.half_mirrored else "ordinary"}_data{a.data}_pool{a.pool}_tests{a.tests}_examples{a.examples}_gates{a.gates}{f"_silence{a.silence:g}" if a.silence else ""}_seed{seed}.npz'
             np.savez_compressed(os.path.join(os.environ['KEEP_CIRCUIT'], name), A=c.A, B=c.B, T=c.T, said=classes(c, Wt, len(yt)).astype(np.uint8), test=yt.astype(np.uint8))
         if path and os.path.exists(path):
             os.remove(path)
-        print(f'{"half mirrored" if a.half_mirrored else "in order"}, {len(y)} examples, {a.gates} gates, batch {s.take_groups * 64 * GROUP if a.batch else "all"} | seed {seed} | wrong: train {train:5.2f}% test {test:5.2f}% | loss {s.loss:.0f} at sharpness {a.sharp:g} | {len(s.at_work)} gates at work | {s.tries} tries, {s.tested} tested, {s.accepted} accepted | after seconds: train/test (accepted): {", ".join(f"{t}: {u:.1f}/{v:.1f} ({n})" for t, u, v, _, n in track)} | {now:.0f} s', flush=True)
+        print(f'{"half mirrored" if a.half_mirrored else "in order"}, {len(y)} examples, {a.gates} gates, batch {s.take_groups * 64 * GROUP if a.batch else "all"}{f", {a.silence:.0%} of the votes silent from try {a.silence_from}" if a.silence else ""} | seed {seed} | wrong: train {train:5.2f}% test {test:5.2f}% | loss {s.loss:.0f} at sharpness {a.sharp:g} | {len(s.at_work)} gates at work | {s.tries} tries, {s.tested} tested, {s.accepted} accepted | after seconds: train/test (accepted): {", ".join(f"{t}: {u:.1f}/{v:.1f} ({n})" for t, u, v, _, n in track)} | {now:.0f} s', flush=True)
 
 
 if __name__ == '__main__':
@@ -639,6 +695,9 @@ if __name__ == '__main__':
     p.add_argument('--inputs', type=float, default=.5, help='share of the candidate wires that come from the inputs')
     p.add_argument('--wires', type=int, default=128)
     p.add_argument('--batch', type=int, default=2048, help='examples that propose a change, in groups of 512; 0: all')
+    p.add_argument('--silence', type=float, default=0., help='share of the vote gates that do not count while learning, for all examples at once')
+    p.add_argument('--hold', type=int, default=1000, help='with --silence: tries until other votes are silent')
+    p.add_argument('--silence-from', type=int, default=0, help='with --silence: tries with all votes before that')
     p.add_argument('--seconds', type=float, default=0., help='stop after this time of learning')
     p.add_argument('--tries', type=int, default=0, help='or after so many proposals')
     p.add_argument('--accepted', type=int, default=0, help='or after so many changes')

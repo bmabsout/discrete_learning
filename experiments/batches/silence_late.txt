@@ -1,0 +1,5 @@
+# Tuning: silent vote gates once the circuit has learned (from try 100000), against none. One seed, 10000 test curves
+fast_place.py learn --data 50 --pool 32000 --tests 10000 --examples 16000 --gates 4096 --batch 4096 --half-mirrored --seconds 6000 --seeds 1
+fast_place.py learn --data 50 --pool 32000 --tests 10000 --examples 16000 --gates 4096 --batch 4096 --half-mirrored --seconds 6000 --seeds 1 --silence .1 --silence-from 100000
+fast_place.py learn --data 50 --pool 32000 --tests 10000 --examples 16000 --gates 4096 --batch 4096 --half-mirrored --seconds 6000 --seeds 1 --silence .25 --silence-from 100000
+fast_place.py learn --data 50 --pool 32000 --tests 10000 --examples 16000 --gates 4096 --batch 4096 --half-mirrored --seconds 6000 --seeds 1 --silence .5 --silence-from 100000
