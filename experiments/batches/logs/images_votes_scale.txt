@@ -1,0 +1,52 @@
+# images_votes_scale, report of the batch session
+
+The separating test is done: all 6 runs, none failed.
+
+**Result:** the gain comes from the votes, not from the scale. At the scale of 50 votes, 25 votes gets worse on the training images, not better, in all 6 seeds. On the tuning images it is 1.03 points behind 50 votes at that same scale (standard error .22), with the same sign in 6 of 6.
+
+Setup: your 25-vote lines with only `--sharp0 .566 --sharp .566` changed. Width 512, 58000 Fashion images, 3600 s, seeds 1 to 6, 3 at a time, code of c8869ae.
+
+## Per seed
+Tuning error / training error in %, then steps.
+
+| seed | 25 votes at .8 | 25 votes at .566 | 50 votes at .8 |
+|---|---|---|---|
+| 1 | 11.65 / 7.26, 6862 | 11.50 / 7.77, 8558 | 9.60 / 5.69, 8481 |
+| 2 | 11.05 / 7.13, 6910 | 11.05 / 7.86, 8555 | 10.35 / 5.69, 7903 |
+| 3 | 10.30 / 7.16, 7325 | 12.10 / 7.82, 8251 | 10.60 / 5.60, 8726 |
+| 4 | 10.95 / 7.12, 7571 | 11.25 / 7.96, 7568 | 10.55 / 5.65, 9244 |
+| 5 | 10.10 / 7.21, 7164 | 11.10 / 7.80, 7953 | 10.40 / 5.71, 8611 |
+| 6 | 11.30 / 7.16, 7574 | 10.85 / 8.01, 7503 | 10.15 / 5.61, 7854 |
+| mean | 10.89 / 7.17, 7234 | 11.31 / 7.87, 8065 | 10.28 / 5.66, 8470 |
+| gates at work | 2393 | 2379 | 3488 |
+| idle steps, last fifth | 67% | 68% | 60% |
+
+## Paired differences over the 6 seeds (standard error)
+| comparison | tuning | training | steps |
+|---|---|---|---|
+| votes 25 to 50, same scale | -1.03 (.22), 6 of 6 better | -2.21 (.05) | +405 (318) |
+| scale down, 25 votes (.8 to .566) | +.42 (.34), not resolved | +.70 (.06), worse in 6 of 6 | +830 (313) |
+| both together (25 at .8 to 50 at .8) | -.62 (.37) | -1.51 (.02) | +1235 (215) |
+
+The first two rows add up to the third. So the lower scale that comes with 50 votes does not help 25 votes, and more votes more than make up for it.
+
+## Steps
+The lower scale gave 11% more steps on average, so part of the extra steps with 50 votes may come from the scale. I would not rely on that: the increase is about 1420 in seeds 1 to 3 and about 240 in seeds 4 to 6. The two sharpness settings ran at different times, so the load of the machine may differ. More steps did not help here: 25 votes at .566 made more steps than at .8 and still fits worse.
+
+## Predictions, written before the runs
+| # | predicted | outcome |
+|---|---|---|
+| 21 | training error rises to about 7.9 | held: 7.87 |
+| 22 | tuning 10.8 to 11.2, and .5 to .9 above 50 votes | missed slightly: 11.31, and 1.03 above |
+| 23 | steps within 5% of 25 votes at .8, fewer than 50 votes; idle share a little lower than 67% | mostly wrong: 11% more steps, idle share 68%. Fewer than 50 votes held on average |
+
+## Limits
+- **"Same scale" is not the only fair match.** With 25 votes at that scale the total a class can reach is half that of 50 votes, so 25 votes is also held back there. That is why I give the comparison at .8 as well (.62, not settled). The training error agrees in both: 50 votes is lower in 6 of 6.
+- **"Votes" means more voting gates,** 2000 against 1000, so also a larger circuit. The width 850 runs suggest that size alone does much less, but they do not match in gates at work.
+- **One corner is missing:** 50 votes at the scale of 25 (sharpness about 1.13). So I can't say whether the scale matters in the same way at 50 votes.
+- The tuning images are reused, and the same six 50-vote runs serve both comparisons.
+
+## What I would do
+Keep 50 votes at .8. If you want one more list, I would run the missing corner: 50 votes at sharpness 1.13, seeds 1 to 6, about 2 hours. The lower scale hurt 25 votes on the training images, so a higher one could lower the training error at 50 votes. Whether tuning follows is open: at width 256, one seed, 1.2 gave training 7.19 against 7.97 at .8, but tuning 11.35 against 11.25.
+
+Tuning images only, no --final. No commits, pushes or posts, and the branch is unchanged. Nothing is still running. The log is scale.log in my scratchpad.
