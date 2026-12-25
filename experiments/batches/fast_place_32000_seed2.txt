@@ -1,0 +1,4 @@
+fast_place.py learn --data 50 --examples 32000 --batch 4096 --seconds 9000 --gates 16384 --seeds 2
+fast_place.py learn --data 50 --examples 32000 --batch 4096 --seconds 9000 --gates 16384 --half-mirrored --seeds 2
+fast_place.py learn --data 50 --examples 32000 --batch 4096 --seconds 9000 --gates 8192 --seeds 2
+fast_place.py learn --data 50 --examples 32000 --batch 4096 --seconds 9000 --gates 8192 --half-mirrored --seeds 2

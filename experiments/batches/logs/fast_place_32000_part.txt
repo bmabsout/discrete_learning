@@ -1,0 +1,19 @@
+# fast_place_32000_part, report of the batch session
+
+fast_place_32000 at 35fda55: the two 8192-gate lines, complete. 16384 gates is about halfway; expected around 08:55 UTC.
+
+fast_place.py learn --data 50 --examples 32000 --gates 8192 --batch 4096 --seconds 9000 --seeds 1 || in order, 32000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.02% test  1.20% | loss 349 at sharpness 1.4 | 5695 gates at work | 1160020 tries, 1086951 tested, 23794 accepted | after seconds: train/test (accepted): 30: 8.2/8.1 (1628), 60: 4.2/4.7 (2746), 120: 2.6/3.3 (4089), 240: 1.7/2.5 (5714), 480: 1.1/2.1 (7795), 900: 0.7/1.9 (10009), 1800: 0.4/1.6 (12938), 3600: 0.2/1.5 (16778), 5400: 0.1/1.2 (19553) | 9000 s
+fast_place.py learn --data 50 --examples 32000 --gates 8192 --batch 4096 --seconds 9000 --half-mirrored --seeds 1 || half mirrored, 32000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.38% test  2.20% | loss 1330 at sharpness 1.4 | 5658 gates at work | 1175708 tries, 1042688 tested, 23831 accepted | after seconds: train/test (accepted): 30: 26.7/28.1 (1566), 60: 14.6/16.1 (2698), 120: 8.0/9.5 (4300), 240: 5.0/5.9 (6287), 480: 3.3/5.0 (8577), 900: 2.1/3.9 (11031), 1800: 1.4/3.3 (14162), 3600: 0.9/2.8 (17854), 5400: 0.6/2.5 (20252) | 9000 s
+
+Steps reached (tries): 1160020 and 1175708. Both were interrupted once at 115 min and continued from saves under 3 min old. 4 CPUs, two at a time, one thread each.
+
+Before the runs: fast_place.py check passed (exit 0). Memory at 32000 examples, tested for 70 s on data 7: 16384 gates peaks at 5.8 GB per run, 8192 at 3.5 GB; 16 GB here, so two 16384-gate runs fit and three do not. I kept two at a time throughout.
+
+Predictions, written 03:48:12 UTC before the first run (sha256 28b429f9bd6d42d2dab54536b72e2044e6981bfe8d10a1b730528cfb92c6e757), sent only now:
+P1 8192 ordinary: 1.2 (0.8-1.6); at most 1.35: 70 %.
+P2 8192 half mirrored: 2.2 (1.7-2.8); below 2.53: 78 %.
+P3 16384 ordinary: 1.1 (0.7-1.5); at most 1.35: 77 %.
+P4 16384 half mirrored: 2.0 (1.5-2.6); below 2.53: 85 %; below the 8192 run: 62 %.
+P5 training error: ordinary at most 0.05 in both, half mirrored 0.05-0.5 in both: 70 %.
+P6 tries in 9000 s: 8192 gates 900000 (600000-1200000), 16384 gates 800000 (500000-1100000).
+Caution written with them: one seed each and 2000 test curves, so differences under about 0.7 points between two runs settle nothing.

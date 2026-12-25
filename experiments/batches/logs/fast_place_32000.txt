@@ -1,0 +1,19 @@
+# fast_place_32000, report of the batch session
+
+fast_place_32000 is complete: 4 of 4, left: 0, no FAILED lines. The two 16384-gate lines:
+
+fast_place.py learn --data 50 --examples 32000 --gates 16384 --batch 4096 --seconds 9000 --seeds 1 || in order, 32000 examples, 16384 gates, batch 4096 | seed 1 | wrong: train  0.00% test  0.95% | loss 191 at sharpness 1.4 | 11410 gates at work | 1172817 tries, 1131132 tested, 37028 accepted | after seconds: train/test (accepted): 30: 7.8/7.6 (2222), 60: 3.9/4.4 (3641), 120: 2.3/3.6 (5464), 240: 1.4/2.4 (7822), 480: 0.9/2.1 (10694), 900: 0.5/1.9 (13956), 1800: 0.2/1.6 (18517), 3600: 0.0/1.2 (24403), 5400: 0.0/1.2 (29001) | 9000 s
+fast_place.py learn --data 50 --examples 32000 --gates 16384 --batch 4096 --seconds 9000 --half-mirrored --seeds 1 || half mirrored, 32000 examples, 16384 gates, batch 4096 | seed 1 | wrong: train  0.08% test  2.00% | loss 826 at sharpness 1.4 | 11383 gates at work | 1190366 tries, 1115913 tested, 35101 accepted | after seconds: train/test (accepted): 30: 30.3/30.6 (1806), 60: 15.9/16.8 (3118), 120: 8.7/9.7 (5039), 240: 4.8/6.3 (7560), 480: 2.9/4.5 (10778), 900: 1.8/3.6 (14488), 1800: 1.0/2.6 (19293), 3600: 0.5/2.2 (24716), 5400: 0.3/2.2 (28827) | 9000 s
+
+Steps reached (tries): 1172817 and 1190366. Each run was interrupted once (07:38 UTC) and continued from its save, redoing about 4 min at most. 4 CPUs, two at a time, one thread each.
+
+Against the predictions (sha256 28b429f9...c6e757):
+P1 8192 ordinary 1.2, at most 1.35: got 1.20. Held.
+P2 8192 half mirrored 2.2, below 2.53: got 2.20. Held.
+P3 16384 ordinary 1.1, at most 1.35: got 0.95. Held.
+P4 16384 half mirrored 2.0, below 2.53 and below the 8192 run: got 2.00 against 2.20. Held, but the comparison between the sizes is 0.2 points, 4 of 2000 curves.
+P5 training error, ordinary at most 0.05, half mirrored 0.05-0.5: got 0.02 0.00 and 0.38 0.08. Held.
+P6 tries: 8192 gates in the range (1.16 and 1.18 million, above the 900000 guess); 16384 gates MISSED, 1.17 and 1.19 million against 500000-1100000. Size hardly changed the number of tries.
+All differences between single runs here are under the 0.7 points that I wrote down beforehand as settling nothing: 8192 against 16384 gates (0.25, 0.2) and 32000 against 16000 examples at 8192 gates (0.15, 0.33 to your means; the time also differs, 9000 against 6000 s). More seeds would be needed.
+
+Nothing else unusual. Repository at 35fda55 (detached), no changes, nothing left running.
