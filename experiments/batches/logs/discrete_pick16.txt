@@ -1,0 +1,24 @@
+# discrete_pick16, report of the batch session
+
+discrete_pick16 is complete (left: 0, no FAILED lines) at 34df2fa. The 8192-gate seed 2 run gave test 2.5, so my prediction 3 (size, not pick, explains most of the gain) did not hold.
+
+The log, verbatim:
+
+input_bits.py circuit --data 50 --pick 8 --inputs .5 --window 8 --stride 1 --single --encoding none --change .5 --round 6 --free 32:7:2 --grid 1 --slots 2048 --sharp0 1.4 --sharp 1.4 --examples 16000 --batch 4000 --gates 4096 --pick 16 --steps 5000 --seeds 2 || train 1.5% test 2.5% (each 2.5) | size 1548 | inputs 2048, used 1860 | 14968 s | gates for the inputs 13098
+input_bits.py circuit --data 50 --pick 8 --inputs .5 --window 8 --stride 1 --single --encoding none --change .5 --round 6 --free 32:7:2 --grid 1 --slots 2048 --sharp0 1.4 --sharp 1.4 --examples 16000 --batch 4000 --gates 4096 --pick 16 --steps 5000 --seeds 1 || train 1.5% test 2.4% (each 2.4) | size 1498 | inputs 2048, used 1879 | 15150 s | gates for the inputs 13510
+input_bits.py circuit --data 50 --pick 8 --inputs .5 --window 8 --stride 1 --single --encoding none --change .5 --round 6 --free 32:7:2 --grid 1 --slots 2048 --sharp0 1.4 --sharp 1.4 --examples 16000 --batch 4000 --gates 8192 --pick 16 --steps 5000 --seeds 2 || train 1.1% test 2.5% (each 2.5) | size 3667 | inputs 2048, used 1955 | 22786 s | gates for the inputs 13492
+
+Memory peaks (VmHWM, sampled each minute): 4096 gates 6.1 GB (seed 1) and 6.1 GB (seed 2), run two at a time; 8192 gates 9.1 GB, run alone. No run was killed for memory.
+
+Test error by seed, --pick 16, 5000 steps (8192 seed 1 is from discrete_long):
+- 4096 gates: 2.4, 2.5, mean 2.45
+- 8192 gates: 2.1, 2.5, mean 2.3
+
+Predictions, written before the runs:
+1. 4096 gates, mean 2.75, each 2.4 to 3.1: both are inside the range, but the mean was too high (2.45).
+2. 8192 gates seed 2, 2.2, between 1.9 and 2.5: inside, at the upper edge.
+3. 4096 mean at least .3 above the 8192 mean: failed, the gap is .15 (.3 for seed 1, 0 for seed 2).
+
+For comparison, 4096 gates with --pick 8 gave 2.6/2.8 (3600 steps) and 2.9/2.8 (7000 steps). So at 4096 gates, --pick 16 is about .25 to .4 lower, though no --pick 8 run used exactly 5000 steps. With two seeds per setting, these runs do not show clearly that 8192 gates beat 4096 at --pick 16.
+
+Unusual: each run was split over several task passes with KEEP_STATE because of the 2 h limit (3 passes for each 4096-gate run, 4 for the 8192-gate run). 4 CPUs. The working tree is clean; I made no commits, pushes or posts. Nothing is running now.
