@@ -1,0 +1,5 @@
+# More examples with the fast learner: 8192 gates at 32000 examples, and 16384 gates at 32000, both kinds, seed 1, 9000 s, data 50. Compare with 8192 at 16000 (1.35 / 2.53). KEEP_STATE
+fast_place.py learn --data 50 --examples 32000 --gates 8192 --batch 4096 --seconds 9000 --seeds 1
+fast_place.py learn --data 50 --examples 32000 --gates 8192 --batch 4096 --seconds 9000 --half-mirrored --seeds 1
+fast_place.py learn --data 50 --examples 32000 --gates 16384 --batch 4096 --seconds 9000 --seeds 1
+fast_place.py learn --data 50 --examples 32000 --gates 16384 --batch 4096 --seconds 9000 --half-mirrored --seeds 1

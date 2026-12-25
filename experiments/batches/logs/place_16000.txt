@@ -1,0 +1,17 @@
+# place_16000, report of the batch session
+
+place_16000 is complete: 4 of 4, left: 0, no FAILED lines. The two seed 2 lines (68a617a + the KEEP_STATE patch; 4 CPUs, two at a time; "over time" and "per position" dropped):
+
+discover_sharing.py learn --data 50 --examples 16000 --free-pattern --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --together --window 8 --stride 1 --pick 16 --single --sharp0 1.4 --sharp 1.4 --place --price 1000 --gates 8192 --steps 6000 --seeds 2 || in order, levels:16+slope:16:1,2,3+compare:16:2,3,4, place as input | price 1000, sharpness 1.4 to 1.4, one by one, pattern free, starts together | seed 2 | wrong: train   0.0% test   1.5% | shared 100% of gates (same version within ends 100, across 100) | description 0 nats + loss 434, by chance 36841, objective 434 | steps without a change 0 0 0 0 0% | gates in use: places 186978, distinct 5666; needing both inputs: places 180345, distinct 5465 | 10746 s
+discover_sharing.py learn --data 50 --examples 16000 --free-pattern --encoding levels:16+slope:16:1,2,3+compare:16:2,3,4 --inputs 0.5 --together --window 8 --stride 1 --pick 16 --single --sharp0 1.4 --sharp 1.4 --place --price 1000 --gates 8192 --steps 6000 --half-mirrored --seeds 2 || half mirrored, levels:16+slope:16:1,2,3+compare:16:2,3,4, place as input | price 1000, sharpness 1.4 to 1.4, one by one, pattern free, starts together | seed 2 | wrong: train   0.3% test   2.6% | shared 100% of gates (same version within ends 100, across 100) | description 0 nats + loss 1906, by chance 36841, objective 1906 | steps without a change 0 0 0 0 0% | gates in use: places 184602, distinct 5594; needing both inputs: places 177507, distinct 5379 | 10911 s
+
+Clock time per run: ordinary seed 2 about 11100 s, half mirrored seed 2 about 11350 s (seed 1: about 11080 and 11160). Each seed 2 run was interrupted twice (at 01:17 and 03:12 UTC) and continued from its save, each time redoing up to 4 min that the printed seconds leave out.
+
+Against the predictions written at 21:27:39 UTC (sha256 3219ad1a...77fbe, sent earlier):
+P1 ordinary mean 1.5, below 1.9: got 1.3 1.5, mean 1.4. Held.
+P2 half mirrored mean 2.7, below 3.35 and below 3.0: got 2.8 2.6, mean 2.7. Held.
+P3 training error ordinary at most 0.1, half mirrored 0.1-0.8: got 0.0 0.0 and 0.4 0.3. Held.
+P4 more data helps half mirrored more, in points: 3.35 to 2.7 (0.65) against 1.9 to 1.4 (0.5). Held in direction only: a 0.15 point difference is well inside the noise (one run's standard error is about 0.3, two seeds each, and the test curves differ between --examples 8000 and 16000), so it is not evidence.
+P5 11000 s (10000-12500) per run: got 10746-10913 s computing, 11080-11350 s clock. Held.
+
+Nothing else unusual. Repository unchanged, nothing left running.
