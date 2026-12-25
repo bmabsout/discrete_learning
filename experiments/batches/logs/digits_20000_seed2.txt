@@ -1,0 +1,25 @@
+# digits_20000_seed2, report of the batch session
+
+Both seed 2 runs are done: 8192 gates 2.00%, 16384 gates 1.90%. Over the four runs, 20000 examples give 151 wrong out of 8000 answers, against 149 with 10000: no gain. The --pick 256 run started at about 20:43 UTC.
+
+Complete lines ("split per position" dropped):
+images.py learn --folder /home/user/images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --examples 20000 --steps 3000 --depth 4 --version fixed --regions 2 --gates 8192 --pick 64 --place --images mnist --sharp0 .8 --sharp .8 --seed 2 || tuning 2.00% train 0.00% | split off 0.00% | at work per position 5723, different gates 14107 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 532 bits per window | steps without a change 0 0 0 0 0% | 4212 s
+images.py learn --folder /home/user/images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --examples 20000 --steps 3000 --depth 4 --version fixed --regions 2 --gates 16384 --pick 128 --place --images mnist --sharp0 .8 --sharp .8 --seed 2 || tuning 1.90% train 0.00% | split off 0.00% | at work per position 11406, different gates 27810 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 532 bits per window | steps without a change 0 0 0 0 0% | 10989 s
+
+Tuning error, seed 1 / seed 2 = mean:
+gates | 10000 examples | 20000 examples
+8192 | 1.95 / 2.00 = 1.975% | 1.75 / 2.00 = 1.875%
+16384 | 1.80 / 1.70 = 1.75% | 1.90 / 1.90 = 1.90%
+
+Predictions, written 16:25:53 UTC before the runs:
+- 8192 seed 2: 1.90%, got 2.00%. "Lower than 2.00%" (70%): failed, it is equal.
+- 16384 seed 2: 1.80%, got 1.90%. "Lower than 1.70%" (25%): did not happen.
+- Mean at 20000 lower for 16384 than for 8192 (45%): did not happen (1.90 against 1.875, one image in 4000).
+- 20000 wrong on fewer images than 10000 in total (55%): did not happen (151 against 149).
+- Training error 0.00 to 0.05%: held in both (0.00%).
+
+Limits: two seeds, always the same 2000 tuning images, 3000 steps in all runs. So this says nothing about more data with more steps or another --pick.
+
+How it ran: one run at a time, one thread, 4 CPUs, 16 GB, version with the memory change. The 16384 run went over three tasks (two planned stops, exit 124, continued from the saved state). Highest memory 9718944 KB. The times vary (8192: 4212 s against 5863 s for seed 1; 16384: 10989 s against 13895 s); I didn't look into why, so don't compare speeds from them.
+
+I'll send the --pick 256 line when it ends. No commits, pushes or posts.
