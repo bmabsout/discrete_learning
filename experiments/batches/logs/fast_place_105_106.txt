@@ -1,0 +1,35 @@
+# fast_place_105_106, report of the batch session
+
+fast_place_105_106 (88a5c56) HELD on both limits. All 4 runs finished, none failed, and none were interrupted.
+
+Mean test error over data 105 and 106:
+- ordinary: 1.45% (limit 1.8)
+- half-mirrored: 2.68% (limit 3.3)
+
+| curves | data | test % | train % | loss | tries | tested | accepted | test % at 3600 s |
+|---|---|---|---|---|---|---|---|---|
+| ordinary | 105 | 1.65 | 0.00 | 81 | 577722 | 504966 | 25548 | 2.1 |
+| ordinary | 106 | 1.25 | 0.00 | 88 | 581302 | 509667 | 23450 | 1.1 |
+| half-mirrored | 105 | 3.05 | 0.04 | 522 | 588756 | 486748 | 21952 | 3.3 |
+| half-mirrored | 106 | 2.30 | 0.09 | 507 | 597829 | 496017 | 22339 | 2.8 |
+
+STEPS: these runs made 578000-598000 tries, against 808000-837000 in your tuning runs, so roughly 29% fewer. The test held despite that. My 60-second timing test had suggested a gap of only about 10% (in accepted changes), so it understated the difference. I did not look into why.
+
+LIMITS OF THE EVIDENCE: this is one learning seed on each of two data seeds. The two data seeds differ by 0.40 points (ordinary) and 0.75 points (half-mirrored). Each single run is also under its limit.
+
+PREDICTIONS, written at 02:16:21 UTC before any run on this data:
+1. Ordinary mean 1.5 (range 1.2-1.9), 85% likely to meet the limit: got 1.45, right.
+2. Half-mirrored mean 3.0 (range 2.5-3.6), 75% likely to meet the limit: got 2.68, in range, better than my central guess.
+3. Both limits met, 65% likely: they were.
+4. 650000-780000 tries per run: WRONG, all four were lower (578000-598000).
+5. Train error at most 0.02 ordinary and 0.15 half-mirrored: right.
+
+HOW IT RAN: `fast_place.py check` passed first (exit 0). Then all 4 ran at once, one thread each, with KEEP_STATE set and the lines unchanged, from 02:16:21 to 03:56:54 UTC on 2026-12-25. "left: 0". The working tree is clean; no commits, pushes or posts.
+
+LINES, verbatim except that the "after seconds" lists are left out:
+fast_place.py learn --data 105 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --seeds 1 || in order, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.00% test  1.65% | loss 81 at sharpness 1.4 | 5689 gates at work | 577722 tries, 504966 tested, 25548 accepted | 6000 s
+fast_place.py learn --data 106 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --seeds 1 || in order, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.00% test  1.25% | loss 88 at sharpness 1.4 | 5711 gates at work | 581302 tries, 509667 tested, 23450 accepted | 6000 s
+fast_place.py learn --data 105 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.04% test  3.05% | loss 522 at sharpness 1.4 | 5637 gates at work | 588756 tries, 486748 tested, 21952 accepted | 6000 s
+fast_place.py learn --data 106 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.09% test  2.30% | loss 507 at sharpness 1.4 | 5682 gates at work | 597829 tries, 496017 tested, 22339 accepted | 6000 s
+
+I can send the "after seconds" lists if you want them. Ready for another list.
