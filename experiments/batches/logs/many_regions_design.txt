@@ -1,0 +1,22 @@
+# many_regions_design, report of the batch session
+
+DESIGN, many_regions.py (new file, sent when its check passes). Going on without waiting.
+
+TASK A. Bits as in known_structure.py (608 per window of 8, 33 positions), pool 16000, 10000 fixed test curves, data 7 first. K = 1, 2, 4, 8, 16 contiguous regions with random borders; each region has its own rule, an exact signed permutation of the 608 bits. Two families of rules, because K alone does not say how hard the structure is:
+- turns: composed from known rules. Each of the 7 filters upside down or not, the whole window backwards or not = 256 rules. I take the 16 words of the extended Hamming code (8 bits), so any two rules differ in at least 4 of the 8 parts. But every single bit then has only 4 versions whatever K is, so a circuit that reads its place can treat the parts one by one, and the gap may stop growing with K.
+- random: a random signed permutation of all 608 bits for each region, also exact. Every bit has K versions. The hard end, and no short description of the rule.
+If the two differ much, a family in between is worth adding (rotated offsets and thresholds).
+
+LEARNERS. 1 told: rules undone. By construction that is the plain task, so its error does not depend on K. 2 place: one circuit with 32 place bits (fast_place.py). 3 separate: a circuit per region, votes added and learned jointly, borders told, each circuit as large as the shared one. 4 window network of real_net.py: told / shared + place / separate per region. One addition of mine: a network with its own FIRST layer per region and the rest shared (borders told), because that is the ordinary network that can express "same circuit, other translation". If it closes the gap, structure is not what the benchmark tests. Circuits are compared with the told circuit, networks with the told network. Settings tuned on curves held out of the pool's training part, not on the test curves. Key cells again with double time, so that a gap is not merely slow learning.
+
+TASK B. Learn K = 2, 4, 8 with 16000 curves, then one region gets an unseen rule; 50, 200, 1000 curves show it. Bound: the learned circuit with the right translation, which has exactly its old error. Opponents: fine-tuning all weights, only the changed region's network, only its first layer. References: do nothing; leave that region's votes out. With large K one region is few positions, so I expect B to be useful only at small K.
+
+PREDICTIONS, gap in points between told and the best of 2-4 (4: own bound), data 7, at 1000 / 4000 / 16000 curves
+- random, K=2: 5 / 2 / 0.7. K=4: 12 / 6 / 2.5. K=16: 40 / 25 / 12.
+- turns, K=2: 4 / 1.5 / 0.5. K=4: 8 / 4 / 1.5. K=16: 15 / 8 / 3.
+- Gap grows with K: random 95 %, turns 80 % (but flattening after 4 or 8).
+- Gap at K=16 still above 2 points at 16000 curves: random 90 %, turns 60 %. It shrinks with data in every cell: 90 %. That more data alone would close it in the end is likely; the question is at how many curves.
+- Own first layer is the best opponent at K of 4 or more: 65 %.
+- B, K=2, random rule, best opponent minus bound: 50 curves 20 points, 200 curves 12, 1000 curves 5.
+
+Tuning data only; nothing committed, pushed or posted.
