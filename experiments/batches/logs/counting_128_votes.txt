@@ -42,3 +42,5 @@ N 16000 S 2 || train 2.4% held 4.4% | 1792 shared gates | 7847 s | 372 comparato
 Unshortened log on this machine: /tmp/claude-0/s/099997212284/scratchpad/m.log, sha256 1a7be036de465219863c88e0bf8f64438c194840b5a8556aa0fa71491578f354.
 
 Nothing was committed, pushed or posted. The working tree is clean at 5e193d8 and nothing is running.
+
+CORRECTION (from the same session, 16:48 UTC): "twice the votes cost only about 5% more two-input gates per place" is wrong as a statement about the circuit. That count covers only the comparators; the counting gates and the vote sum are not in it, and 128 votes have twice as many vote gates (1280 against 640). The error rates are not affected.
