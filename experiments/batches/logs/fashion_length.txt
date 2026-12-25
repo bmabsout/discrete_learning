@@ -1,0 +1,49 @@
+# fashion_length, report of the batch session
+
+Length runs done: longer training is not better. By the rule I wrote down first, neither 6000 nor 12000 steps beats 3000. Training error keeps falling while tuning error stays put, so changes still being accepted at the end was not a sign of unfinished learning that would help new images.
+
+SETUP. Fashion, free (a separate circuit per position), 2048 gates, pick 8, 58000 images, seeds 3-6, one run at a time, code at 284f8f9 unchanged. The 3000-step runs are the earlier ones. 2000 tuning images, so one image = 0.05 points. Test images not used.
+
+TUNING ERROR (%)
+steps   seed 3  seed 4  seed 5  seed 6   mean   sd    training  time
+3000     9.40    9.10    9.50    9.00    9.25   0.24   1.41      861 s
+6000     9.55    9.45    8.70    8.90    9.15   0.41   0.80     1782 s
+12000    9.50    9.85    9.40    8.85    9.40   0.41   0.43     3654 s
+
+PAIRED DIFFERENCES (points, negative = longer is better)
+6000 - 3000:   +0.15 +0.35 -0.80 -0.10   mean -0.10, SE 0.25
+12000 - 3000:  +0.10 +0.75 -0.10 -0.15   mean +0.15, SE 0.21
+12000 - 6000:  -0.05 +0.40 +0.70 -0.05   mean +0.25, SE 0.18
+The -0.10 at 6000 comes entirely from seed 5. With the earlier seeds 1 and 2 (+0.15, +0.25), the six-seed mean for 6000 - 3000 is 0.00, SE 0.17.
+
+VOTES OF THE FOUR SEEDS ADDED (each saved circuit's own tuning error reproduced exactly)
+steps   added   all four wrong
+3000    8.75%   5.60%
+6000    8.90%   5.50%
+12000   8.90%   5.30%
+The added votes differ by 3 images, which is noise. Four 3000-step runs take about as long as one 12000-step run (3442 s against 3654 s): 8.75% added against 9.40% mean alone. The added circuit is four times as large, though.
+
+AT THE END. Steps without a change: 0% in every fifth of all 8 runs. Gates at work per position barely grow: 1288, 1305, 1309 of 2048.
+
+PREDICTIONS (written before any run)
+1. 6000 steps: 9.25% (8.9-9.6), training 0.79%. Right: 9.15%, 0.80%.
+2. 12000 steps: 9.3% (8.9-9.8), training 0.40%. Right: 9.40%, 0.43%.
+3. Paired differences 0.0 and +0.05, neither beyond twice its SE. Right: -0.10 and +0.15.
+4. Added votes 8.7% (8.4-9.0) for both. In range: 8.90% twice, though above my central guess.
+5. Changes still accepted at every step with 12000. Right.
+
+LIMITS. Four seeds rule out only large effects: about twice the SE either way leaves roughly -0.6 to +0.4 for 6000 and -0.3 to +0.6 for 12000. That 12000 is worse than 3000 or 6000 is not shown either. One data set, one gate count, one pick, and the same 2000 tuning images as all earlier choices. I did not look at tuning error during the runs, only at the end.
+
+SUGGESTION. Keep 3000 steps for this line; extra time is better spent on more seeds with votes added, if the size is acceptable.
+
+No interruptions or restarts, no failed runs. Nothing committed, pushed or posted.
+
+FULL LINES. All 8 share: images.py learn --folder ../../images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --regions 2 --depth 4 --version free --images fashion --sharp0 .4 --sharp .4 --examples 58000 --gates 2048 --pick 8, plus --save. All: 25 positions, 524 bits per window, steps without a change 0 0 0 0 0%. (Split per position left out: 99-100 where I looked, seed 3.)
+--steps 6000 --seed 3 | tuning 9.55% train 0.80% | split off 99.48% | at work 1311, different gates 32773 | per layer 99.2 99.5 99.6 99.6 | 1831 s
+--steps 12000 --seed 3 | tuning 9.50% train 0.42% | split off 99.80% | at work 1312, different gates 32804 | per layer 99.8 99.8 99.9 99.8 | 3638 s
+--steps 6000 --seed 4 | tuning 9.45% train 0.79% | split off 99.43% | at work 1303, different gates 32563 | per layer 99.4 99.5 99.4 99.5 | 1761 s
+--steps 12000 --seed 4 | tuning 9.85% train 0.42% | split off 99.79% | at work 1308, different gates 32692 | per layer 99.7 99.8 99.8 99.8 | 3659 s
+--steps 6000 --seed 5 | tuning 8.70% train 0.79% | split off 99.39% | at work 1303, different gates 32571 | per layer 99.2 99.4 99.5 99.5 | 1761 s
+--steps 12000 --seed 5 | tuning 9.40% train 0.45% | split off 99.80% | at work 1311, different gates 32772 | per layer 99.8 99.8 99.9 99.8 | 3676 s
+--steps 6000 --seed 6 | tuning 8.90% train 0.81% | split off 99.43% | at work 1302, different gates 32540 | per layer 99.4 99.3 99.5 99.5 | 1776 s
+--steps 12000 --seed 6 | tuning 8.85% train 0.41% | split off 99.75% | at work 1304, different gates 32606 | per layer 99.7 99.7 99.9 99.8 | 3643 s
