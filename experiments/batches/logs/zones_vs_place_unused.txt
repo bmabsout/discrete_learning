@@ -1,0 +1,130 @@
+# zones_vs_place_unused, report of the batch session
+
+zones_vs_place_unused: all 72 runs done, none failed, "left: 0". HEAD dc614b3, check passed first, every command of the list is in the log exactly once. Nothing changed on the way; I read the errors only after the last run.
+
+REGISTERED CRITERION: HELD
+A-B, mean over the three tasks, 8 data seeds, paired: -.92, spread .42, 95% interval [-1.27, -.57]. The upper end is -.57, far below +1. The interval also excludes 0: zones are better than place here, in 8 of 8 data seeds. That stronger statement was not registered.
+
+A = zones .1 2048/16, B = place 2048/16, C = zones .1 1024/8
+
+PER DATA SEED (test %, mean over three, aba, border)
+data     A      B      C      A-B     A-C     C-B
+78     4.53   5.10   5.03    -.57    -.50    -.07
+79     4.57   5.67   5.53   -1.10    -.97    -.13
+80     5.70   6.83   6.43   -1.13    -.73    -.40
+81     5.00   5.50   6.20    -.50   -1.20    +.70
+82     5.23   6.07   6.13    -.83    -.90    +.07
+83     5.23   5.73   5.97    -.50    -.73    +.23
+84     4.87   5.87   5.83   -1.00    -.97    -.03
+85     4.90   6.63   5.97   -1.73   -1.07    -.67
+mean   5.00   5.93   5.89    -.92    -.88    -.04
+
+PAIRED DIFFERENCES (mean, spread over data seeds, 95% interval by paired t with 7 degrees of freedom, seeds below / above 0)
+A-B   mean     -.92  .42  [-1.27, -.57]  8 / 0     (registered)
+      three   -1.26  .65  [-1.81, -.72]  7 / 0
+      aba      -.97  .69  [-1.56, -.39]  8 / 0
+      border   -.53  .47  [-.92, -.13]   6 / 0
+A-C   mean     -.88  .22  [-1.07, -.70]  8 / 0
+      three   -1.01  .51  [-1.44, -.58]  8 / 0
+      aba      -.76  .37  [-1.07, -.46]  8 / 0
+      border   -.88  .45  [-1.25, -.50]  7 / 1
+C-B   mean     -.04  .41  [-.38, +.30]   5 / 3
+      three    -.25  .87  [-.97, +.47]   7 / 1
+      aba      -.21  .67  [-.78, +.35]   3 / 4
+      border   +.35  .60  [-.15, +.85]   2 / 5
+(Where the counts don't add to 8, the rest are exact ties.) The per-task intervals are not corrected for looking at several.
+
+BY SETTING (means over 8 data seeds; three / aba / border)
+    test %                    train %         different gates           extra versions   zones agree    s per run
+A   5.71 / 4.66 / 4.64 = 5.00  .00/.01/.02   1542/1492/1492 = 1509    142/110/99       .91/.94/.96    1780
+B   6.98 / 5.64 / 5.16 = 5.93  .58/.30/.19   1373/1367/1390 = 1377    -                -              1584
+C   6.72 / 5.43 / 5.51 = 5.89  .57/.54/.62    993/950/902 = 948       242/194/161      .86/.86/.94     850
+
+WHAT IT SAYS
+1. At similar size, zones beat reading the position by about .9 points. Most on three, least on border.
+2. Size helps zones: 59% more different gates give .88 points.
+3. The small zones are level with the large place with 31% fewer gates and about half the time. The whole interval lies within +-.4, but no margin was registered for this.
+
+WHAT SPEAKS AGAINST IT
+- A has 9.6% more different gates than B, 132 on average. A straight line between C and A gives about .2 points for 132 gates, so size explains a part of the .92, not most. That is an interpolation, not a measurement.
+- A reaches training error 0 and B .35. Part of B's gap may still be underfitting, and place might need more gates or steps than zones for its best error. "Zones beat place" holds for this budget (2048 slots, 16 changes, 5000 steps), not for place at its best.
+- The three tasks consist of regions with sharp borders, which is what zones assumes. detail and one were not in this test, and zones divides one falsely.
+- The three tasks of a data seed share their curves, so the 24 differences per pair are not independent. The registered measure takes that into account, since its unit is the data seed.
+- border at data 78 has the same border as border seed 1 of the tuning data (last 8 positions), which the fixed circuit solved. It may not test the position at all; A and B tie there at 4.2.
+- My forecast was off: I expected about -.5 for A-B and said 8 seeds would probably not decide it. The difference is larger and its spread smaller (.42 against my planned .75). The tuning means were 5.35 / 5.90 / 6.10 for A / B / C, now 5.00 / 5.93 / 5.89.
+
+THE 72 LINES (data = seed, task, setting; zone history left out)
+78 three A | train 0.0 test 5.0 | loss 487 | gates 1410 extra 161 of 1161 | paid 2730 | agree 0.91 | 1800 s
+78 three B | train 0.5 test 6.2 | loss 849 | gates 1415 extra 0 of 1248 | paid 0 | agree - | 1691 s
+78 three C | train 0.5 test 5.9 | loss 830 | gates 768 extra 256 of 608 | paid 4315 | agree 1.00 | 812 s
+78 aba A | train 0.0 test 4.4 | loss 408 | gates 1351 extra 109 of 594 | paid 1864 | agree 0.88 | 1827 s
+78 aba B | train 0.5 test 4.9 | loss 762 | gates 1357 extra 0 of 600 | paid 0 | agree - | 1696 s
+78 aba C | train 0.5 test 5.1 | loss 847 | gates 762 extra 182 of 337 | paid 3076 | agree 0.88 | 866 s
+78 border A | train 0.0 test 4.2 | loss 351 | gates 1387 extra 46 of 650 | paid 799 | agree 1.00 | 1799 s
+78 border B | train 0.1 test 4.2 | loss 417 | gates 1398 extra 0 of 642 | paid 0 | agree - | 1628 s
+78 border C | train 0.5 test 4.1 | loss 726 | gates 724 extra 115 of 324 | paid 1945 | agree 1.00 | 889 s
+79 three A | train 0.0 test 4.7 | loss 473 | gates 1426 extra 137 of 1213 | paid 2359 | agree 0.93 | 1907 s
+79 three B | train 0.6 test 6.6 | loss 810 | gates 1382 extra 0 of 1237 | paid 0 | agree - | 1661 s
+79 three C | train 0.7 test 6.0 | loss 866 | gates 745 extra 223 of 621 | paid 3766 | agree 0.93 | 965 s
+79 aba A | train 0.0 test 4.6 | loss 471 | gates 1389 extra 130 of 599 | paid 2237 | agree 0.88 | 1835 s
+79 aba B | train 0.2 test 5.1 | loss 770 | gates 1360 extra 0 of 602 | paid 0 | agree - | 1429 s
+79 aba C | train 0.6 test 5.3 | loss 862 | gates 779 extra 209 of 328 | paid 3528 | agree 1.00 | 781 s
+79 border A | train 0.0 test 4.4 | loss 472 | gates 1416 extra 127 of 638 | paid 2181 | agree 0.76 | 1717 s
+79 border B | train 0.4 test 5.3 | loss 703 | gates 1365 extra 0 of 620 | paid 0 | agree - | 1541 s
+79 border C | train 0.6 test 5.3 | loss 858 | gates 743 extra 171 of 320 | paid 2875 | agree 0.76 | 850 s
+80 three A | train 0.0 test 6.8 | loss 502 | gates 1388 extra 159 of 1185 | paid 2729 | agree 0.90 | 1744 s
+80 three B | train 0.8 test 8.4 | loss 916 | gates 1355 extra 0 of 1225 | paid 0 | agree - | 1509 s
+80 three C | train 0.9 test 8.2 | loss 938 | gates 739 extra 245 of 651 | paid 4096 | agree 0.83 | 829 s
+80 aba A | train 0.0 test 5.2 | loss 402 | gates 1400 extra 118 of 605 | paid 2024 | agree 1.00 | 1595 s
+80 aba B | train 0.3 test 5.7 | loss 749 | gates 1376 extra 0 of 619 | paid 0 | agree - | 1406 s
+80 aba C | train 0.6 test 5.3 | loss 823 | gates 775 extra 240 of 342 | paid 4054 | agree 0.66 | 760 s
+80 border A | train 0.0 test 5.1 | loss 450 | gates 1399 extra 124 of 631 | paid 2127 | agree 1.00 | 1590 s
+80 border B | train 0.2 test 6.4 | loss 703 | gates 1356 extra 0 of 589 | paid 0 | agree - | 1481 s
+80 border C | train 0.8 test 5.8 | loss 861 | gates 749 extra 192 of 337 | paid 3244 | agree 0.88 | 806 s
+81 three A | train 0.0 test 5.8 | loss 419 | gates 1371 extra 124 of 1173 | paid 2118 | agree 0.91 | 1725 s
+81 three B | train 0.3 test 5.8 | loss 757 | gates 1353 extra 0 of 1197 | paid 0 | agree - | 1577 s
+81 three C | train 0.9 test 7.6 | loss 976 | gates 754 extra 217 of 619 | paid 3652 | agree 0.59 | 795 s
+81 aba A | train 0.0 test 4.9 | loss 387 | gates 1371 extra 114 of 562 | paid 1943 | agree 1.00 | 1789 s
+81 aba B | train 0.2 test 6.2 | loss 734 | gates 1349 extra 0 of 588 | paid 0 | agree - | 1547 s
+81 aba C | train 0.2 test 5.3 | loss 757 | gates 749 extra 170 of 311 | paid 2866 | agree 0.88 | 796 s
+81 border A | train 0.0 test 4.3 | loss 351 | gates 1397 extra 86 of 656 | paid 1497 | agree 1.00 | 1868 s
+81 border B | train 0.1 test 4.5 | loss 488 | gates 1429 extra 0 of 653 | paid 0 | agree - | 1563 s
+81 border C | train 0.6 test 5.7 | loss 751 | gates 750 extra 132 of 319 | paid 2229 | agree 1.00 | 870 s
+82 three A | train 0.0 test 6.3 | loss 460 | gates 1392 extra 122 of 1200 | paid 2073 | agree 0.91 | 1937 s
+82 three B | train 0.7 test 7.3 | loss 861 | gates 1408 extra 0 of 1278 | paid 0 | agree - | 1592 s
+82 three C | train 0.3 test 7.0 | loss 876 | gates 770 extra 237 of 626 | paid 4005 | agree 0.81 | 924 s
+82 aba A | train 0.0 test 4.5 | loss 411 | gates 1378 extra 98 of 624 | paid 1694 | agree 0.87 | 1640 s
+82 aba B | train 0.2 test 5.7 | loss 717 | gates 1402 extra 0 of 639 | paid 0 | agree - | 1599 s
+82 aba C | train 0.4 test 5.7 | loss 843 | gates 744 extra 198 of 316 | paid 3347 | agree 0.55 | 794 s
+82 border A | train 0.0 test 4.9 | loss 381 | gates 1398 extra 77 of 618 | paid 1331 | agree 1.00 | 1802 s
+82 border B | train 0.0 test 5.2 | loss 482 | gates 1406 extra 0 of 663 | paid 0 | agree - | 1597 s
+82 border C | train 0.4 test 5.7 | loss 814 | gates 737 extra 144 of 339 | paid 2444 | agree 1.00 | 890 s
+83 three A | train 0.0 test 6.0 | loss 461 | gates 1385 extra 155 of 1172 | paid 2651 | agree 1.00 | 1758 s
+83 three B | train 0.5 test 6.8 | loss 802 | gates 1330 extra 0 of 1159 | paid 0 | agree - | 1559 s
+83 three C | train 0.4 test 6.1 | loss 867 | gates 740 extra 243 of 601 | paid 4090 | agree 0.92 | 822 s
+83 aba A | train 0.0 test 4.9 | loss 366 | gates 1401 extra 106 of 617 | paid 1818 | agree 0.88 | 1809 s
+83 aba B | train 0.3 test 5.6 | loss 730 | gates 1367 extra 0 of 613 | paid 0 | agree - | 1606 s
+83 aba C | train 0.5 test 5.9 | loss 861 | gates 768 extra 210 of 340 | paid 3543 | agree 1.00 | 833 s
+83 border A | train 0.0 test 4.8 | loss 431 | gates 1379 extra 109 of 624 | paid 1865 | agree 1.00 | 1851 s
+83 border B | train 0.1 test 4.8 | loss 640 | gates 1368 extra 0 of 641 | paid 0 | agree - | 1633 s
+83 border C | train 0.8 test 5.9 | loss 880 | gates 734 extra 172 of 331 | paid 2909 | agree 1.00 | 866 s
+84 three A | train 0.0 test 5.2 | loss 466 | gates 1389 extra 132 of 1167 | paid 2276 | agree 0.91 | 1787 s
+84 three B | train 0.4 test 6.9 | loss 825 | gates 1387 extra 0 of 1245 | paid 0 | agree - | 1754 s
+84 three C | train 0.4 test 6.0 | loss 853 | gates 732 extra 244 of 573 | paid 4101 | agree 0.90 | 812 s
+84 aba A | train 0.0 test 4.6 | loss 405 | gates 1381 extra 102 of 611 | paid 1738 | agree 1.00 | 1909 s
+84 aba B | train 0.3 test 5.2 | loss 747 | gates 1372 extra 0 of 629 | paid 0 | agree - | 1809 s
+84 aba C | train 0.6 test 5.6 | loss 841 | gates 743 extra 179 of 319 | paid 3001 | agree 1.00 | 932 s
+84 border A | train 0.1 test 4.8 | loss 392 | gates 1375 extra 90 of 620 | paid 1555 | agree 1.00 | 1823 s
+84 border B | train 0.1 test 5.5 | loss 571 | gates 1424 extra 0 of 664 | paid 0 | agree - | 1541 s
+84 border C | train 0.6 test 5.9 | loss 810 | gates 735 extra 160 of 322 | paid 2697 | agree 1.00 | 869 s
+85 three A | train 0.0 test 5.9 | loss 496 | gates 1442 extra 147 of 1278 | paid 2524 | agree 0.81 | 1696 s
+85 three B | train 0.8 test 7.8 | loss 868 | gates 1353 extra 0 of 1212 | paid 0 | agree - | 1527 s
+85 three C | train 0.5 test 7.0 | loss 938 | gates 759 extra 271 of 672 | paid 4551 | agree 0.90 | 813 s
+85 aba A | train 0.1 test 4.2 | loss 425 | gates 1381 extra 104 of 603 | paid 1789 | agree 1.00 | 1726 s
+85 aba B | train 0.4 test 6.7 | loss 744 | gates 1355 extra 0 of 610 | paid 0 | agree - | 1494 s
+85 aba C | train 0.9 test 5.2 | loss 843 | gates 731 extra 162 of 303 | paid 2740 | agree 0.88 | 978 s
+85 border A | train 0.1 test 4.6 | loss 467 | gates 1393 extra 134 of 639 | paid 2277 | agree 0.88 | 1781 s
+85 border B | train 0.5 test 5.4 | loss 760 | gates 1373 extra 0 of 622 | paid 0 | agree - | 1571 s
+85 border C | train 0.7 test 5.7 | loss 917 | gates 762 extra 199 of 335 | paid 3362 | agree 0.88 | 837 s
+
+PROCEDURE: five tracked passes of 98, 107, 100, 99 and 58 min (15, 17, 16, 15, 9 runs), at most 4 at once, one thread each, the same command each time. Between passes I read only the number of finished, failed and left runs. List sha256 73fb60ca91f85f88d8e9dff4fe36ab20c7debc982870623339e503d5a2077bb9. Log experiments/zones_vs_place_unused.log, 72 lines, sha256 0381547fa590a7b7cf3699848777fd5cda1d5f428073b4c8798d21dd6b691825, uncommitted. The stop hook asked for commit and push after each pass; declined as instructed.
