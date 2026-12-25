@@ -1,0 +1,72 @@
+# regroup_tuning, report of the batch session
+
+REGROUPING, part 1 of 2: report. Part 2 is the complete diff.
+
+RESULT. On tuning data `--regroup 1.25` brings the four poor half-mirrored cases at 704 gates from 17.5-19.7% to 7.9-9.4% test error. None of the controls got worse beyond noise. It mostly does not work the way I designed it: moves of single positions do the work, and only one of the four poor cases split. All of this data is now tuning data, so it needs a test on fresh data before you rely on it. The default is unchanged (option off).
+
+CAUSE. In all four poor cases the decision put the purely normal positions (0-12) and the purely mirrored ones (20-32) in one group and separated only the mixed middle (13-19). So two opposite regions had to share one circuit.
+
+METHOD. Active only if 2 to 4 groups were chosen at the decision.
+- Split: choices made from one half of the examples are judged on the other half. If choosing separately for the best two parts of a group is worth more than 1.25 times choosing for the whole group, it splits. This needs at least 500 steps since the group last changed. The difference must also exceed 0.25 of the most the group was ever worth since then.
+- Move: every 100 steps each position in turn takes another group's circuit if that lowers the training loss (computed exactly). An emptied group disappears, which is how groups can merge. No group disappeared in these runs.
+
+DIAGNOSTICS BEFORE THE RUNS
+- Nothing changed, only measured: at step 2000 the best split of the big group was exactly 0-12 against 20-32 in all four poor cases, ratio 2.27, 1.52, 1.54, 1.70. In the good ones it was 1.13 or less at step 2000 (71:2 later reached 1.21, then 1.58 when little was left to learn).
+- True regions forced at the decision: 9.1, 8.6, 8.4, 8.1.
+
+HALF-MIRRORED, 704 gates, test error in %. "Before" is the repaired rule. "Before, again" is the same rule and groups with only float rounding different, so it shows the noise.
+data:seed | before | before, again | regroup | splits only, no moves | what happened with regroup | different gates
+7:1 poor | 19.1 | 20.2 | 9.4 | 9.5 | 10 moves | 1334
+7:2 poor | 17.5 | 21.6 | 8.1 | 10.7 | 10 moves | 1407
+100:2 poor | 19.1 | 20.2 | 8.2 | 8.0 | 9 moves | 1397
+113:1 poor | 19.7 | 17.4 | 7.9 | 8.2 | 6 moves, 1 split at step 2000 | 1765
+113:2 good | 7.9 | 7.8 | 7.8 | - | no change | 1359
+114:1 good | 8.0 | 8.2 | 8.2 | - | no change | 1304
+71:2 good | 10.0 | 9.2 | 7.8 | - | 6 moves | 1319
+99:3 good | 10.2 | 11.2 | 8.6 | - | 1 move | 1758
+71:1 middling | 13.7 | - | 8.2 | - | 6 moves | 1875
+99:2 middling | 12.3 | - | 8.1 | - | 6 moves | 1887
+Mean of the four poor: 18.9 before, 19.9 again, 8.4 with regroup, 9.1 with splits only.
+Splits only: each of the four split once, at step 2000, at exactly 20-32, ratios 1.92, 1.52, 1.53, 1.69; different gates 1816, 1695, 1844, 1725.
+
+HOW THE MOVES WORK. From step 1600 the mirrored positions next to the middle (20, 21, 22...) go over to the circuit of positions 16-18, which are mostly mirrored. That circuit then gets better for mirrored input and draws in the next ones. By step 2000-2400 most of 20-32 have gone over. Some stragglers stay with the left group (for example 28, 30, 31, 32 in 100:2), so the final groups are not exactly the true regions. Each move also restarts the 500-step wait of its group, which is probably why three of the four never split.
+
+ORDINARY AND SCRAMBLED, 704 gates
+case | before | regroup | changes
+ordinary 7:1, normal decision (one circuit) | 5.7 | 5.7 | nothing to regroup
+ordinary 71:1, normal decision (3 groups) | 6.0 | 7.6 | none
+scrambled 7:1, normal decision (separate) | 41.5 | 41.5 | nothing to regroup
+ordinary 7:1, three groups forced | 6.6 | 6.2 | none
+ordinary 99:1, three groups forced | 6.6 | 5.7 | none
+scrambled 7:1, three groups forced | 54.6 | 54.2 | none
+On 71:1 regrouping changed nothing. The 6.0 against 7.6 comes from rounding, because gains are summed from two halves; the diagnostic run with the same arithmetic also gave 7.6. On one run I cannot separate that from chance, so treat it as unexplained up to noise, not as shown harmless.
+
+PREDICTIONS (written before)
+1. Left against right in at least 3 of 4, ratio over 1.25 within 1000 steps: right, 4 of 4.
+2. Good cases stay below 1.2: wrong for 71:2, right for the others.
+3. True regions forced give 7.5-9.5: right.
+4. Poor cases split once at step 2000, errors 8-11: errors right (113:1 slightly better, 7.9); mechanism WRONG, only 1 of 4 split.
+5. Good ones do not split, errors within 1.5: no splits, right; 71:2 and 99:3 improved by 2.2 and 1.6, more than predicted.
+6. 71:1 and 99:2 split, to 9-11: WRONG, neither split; they moved, and got 8.2 and 8.1.
+7. Ordinary 7:1 and scrambled 7:1 identical: right. Ordinary 71:1 no split, about 6: no split, but 7.6.
+8. Splits only as good as both, within 1 point: right in 3 of 4; 7:2 is 2.6 worse.
+9. Forced groups: ordinary no split, right. Scrambled several splits and lower error: WRONG, no change at all. Regrouping does not rescue a wrong choice of groups on scrambled curves.
+
+WHAT SPEAKS AGAINST IT
+- Data 7, 71, 99, 100, 113, 114 are all tuning data. The poor cases were picked because they were poor, so part of a gain could be return to the mean. The repeat (17.4-21.6) and the splits-only runs argue against that being the main part.
+- 1.25 was set before the diagnostics, but the condition on the most a group was worth was added after seeing them.
+- Moves are judged on the training loss, without held-out examples, and some gains were tiny (below 1 in about 2000). There is no threshold beyond 0.001. I saw no harm, but only 5 half-mirrored non-poor cases had moves, and no ordinary case did.
+- The moves spread from a middle group that happens to be mostly mirrored. If the decision gave no such group, only the splits could help. I did not run moves without splits as a separate control; in 7:1, 7:2 and 100:2 the full run amounts to that.
+- Only one size (704), one kind of regional difference, one repeat of the noise. The one-circuit and separate-circuit controls cannot differ by construction, so the evidence of no harm rests on three ordinary runs and one scrambled run with groups.
+- 71:1, 99:2 and the ordinary and scrambled cases have one "before" run each.
+
+CHECKS. `weigh_evidence.py check` passes, with new asserts: a group splits where its halves differ and only then; after moves the signals equal a fresh evaluation, the loss is lower, and each group has one circuit. A separate test of whole learning runs with wrong groups forced (6 seeds, 12 moves, 1 split) confirms the same at the end of learning. I wrote that test after the 23 runs; its first setting produced no changes and so tested nothing, and I made the task harder until changes occurred. 23 of 23 runs finished, none failed, file unchanged throughout.
+
+SUGGESTED NEXT, not started: a registered test on fresh data, half-mirrored 704, with and without `--regroup 1.25` on the same seeds, enough of them to include several poor cases without choosing them; the same pairs on ordinary curves for harm; and one other size. A fair criterion would be the mean difference plus "no pair worse by more than 2 points".
+
+FILES
+base: weigh_evidence.py 56644d5ade427cc7a233e51967761fcd19708248e0913f24de97ff7ad22b432b (your c11a789)
+new: weigh_evidence.py d6f9cdda0fc626c4355e6ffe3298122416ce389acc7008cf3d02307dd4746089, 33176 bytes
+diff: 77aa6c5bfc485aee4472b40df661a8d632df8ef8c8b964c7e08419b731a5e426, 17200 bytes, apply with patch -p1 in the repository root; I verified that this gives the new sha.
+discover_sharing.py is unchanged. The scripts used only for testing (forced groups, diagnostics, whole-run test) are not in the diff; I can send them.
+Nothing committed, pushed or posted.

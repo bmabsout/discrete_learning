@@ -26,6 +26,7 @@ separate circuits bring beyond a common one, and if none does, separate circuits
   python weigh_evidence.py learn --half-mirrored --groups --window 8 --stride 1 --sharp0 1.4 --sharp 1.4 --begin 0.3
   ... --explain 0.25 --enough 0.75    a decision meant not to depend on the size of the circuit. It does: it failed at 1408 gates
   ... --explain 0.25 --enough 0.75 --rival one    the repaired decision
+  ... --explain 0.25 --enough 0.75 --rival one --regroup 1.25    groups can still split, and positions move, after the decision
 """
 import argparse
 import os
@@ -187,7 +188,99 @@ def decide_by_groups(worth, part, explain, enough, rival='best'):
     return 1 + int((some >= one + enough * (some.max() - one)).argmax())
 
 
-def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.5, held=.1, begin=.7, memory=500, ridge=.1, loyal=.33, own=None, blind=False, groups=False, enough=.6, stay=False, explain=None, rival='best', watch=None):
+class Regroup:
+    """
+    Groups that can still change after the decision.
+    Split: positions of one group share a circuit, so their gains can be compared as before the decision. Choices made
+    with the gains on one half of the examples are judged by the gains on the other half. If choosing for each half of
+    a group on its own is worth `more` times what choosing for the whole group is worth, the group splits, although
+    each part then has less evidence. When little is left to learn both are small, so the difference must also be that
+    large compared to the most the whole group was worth since it last changed.
+    Move: a position takes the circuit of another group if that lowers the loss.
+    """
+
+    def __init__(self, W, more, memory):
+        self.name, self.more, self.memory = np.unique(W, axis=0, return_inverse=True)[1].ravel(), more, memory
+        P = len(W)
+        self.b, self.whole, self.parts, self.most, self.age, self.log = np.zeros((P, P)), np.zeros(P), np.zeros(P), np.zeros(P), np.zeros(P, int), []
+        self.U = self.weights()  # the best split of each group so far
+
+    def weights(self):
+        same = self.name[:, None] == self.name
+        return same / same.sum(1, keepdims=True)
+
+    def step(self):
+        for x in (self.b, self.whole, self.parts):
+            x *= np.exp(-1 / self.memory)
+        self.age += 1
+
+    def see(self, p, w, one, two, here):
+        """one, two: gains of all positions (positions, changes) on each half of the examples, w: weights of p, here: its present choice"""
+        for G, H in ((one, two[p]), (two, one[p])):
+            mine = np.flatnonzero(w > 0)
+            H, G = H - H[here], G[mine]
+            self.b[p, mine] += G @ H
+            self.whole[p] += H[(w[mine].astype(np.float32) @ G).argmax()]
+            self.parts[p] += H[(self.U[p, mine].astype(np.float32) @ G).argmax()]
+
+    def propose(self):
+        self.U = self.weights()
+        for k in np.unique(self.name):
+            i = np.flatnonzero(self.name == k)
+            if len(i) > 2 and np.abs(self.b[np.ix_(i, i)]).max() > 0:
+                self.U[np.ix_(i, i)] = group(self.b[np.ix_(i, i)], [2])[0]
+
+    def forget(self, i):
+        self.b[i], self.b[:, i], self.whole[i], self.parts[i], self.most[i], self.age[i] = 0, 0, 0, 0, 0, 0
+
+    def split(self, step):
+        """Splits every group where that is worth it. Returns whether any did"""
+        done = False
+        for k in np.unique(self.name):
+            i = np.flatnonzero(self.name == k)
+            whole, parts = self.whole[i].sum(), self.parts[i].sum()
+            self.most[i] = max(self.most[i].max(), whole)
+            if self.age[i].min() >= self.memory and parts - whole > (self.more - 1) * self.most[i[0]] and (self.U[i[0], i] == 0).any():
+                away = i[self.U[i[0], i] == 0]
+                self.name[away] = self.name.max() + 1
+                self.log.append(f'{step} split {i[0]}-{i[-1]} at {away[0]}-{away[-1]} ({len(i) - len(away)}+{len(away)}) {1 + (parts - whole) / max(self.most[i[0]], 1e-9):.2f}')
+                self.forget(i)
+                done = True
+        if done:
+            self.U = self.weights()
+        return done
+
+    def move(self, m, y, scale, step):
+        """Every position in turn takes the circuit of the group that gives the lowest loss. Returns whether any changed"""
+        c, done = m.c, False
+        prob, S = np.empty((c.J, len(y)), np.float32), np.zeros_like(m.S[0])
+        Z = m.S.sum(0, dtype=np.int64)
+        now = softmax(Z, y, scale, prob)
+        for p in range(m.P):
+            best = now - 1e-3, None
+            V = m.V[p].copy()
+            for k in np.unique(self.name):
+                q = np.flatnonzero(self.name == k)[0]
+                if k != self.name[p]:
+                    forward(c.d, c.at, m.A[q], m.B[q], m.T[q], V, c.votes, S)
+                    loss = softmax(Z - m.S[p] + S, y, scale, prob)
+                    if loss < best[0]:
+                        best = loss, q
+            if best[1] is not None:
+                q = best[1]
+                self.log.append(f'{step} moved {p} to {q} {now:.0f}>{best[0]:.0f}')
+                Z -= m.S[p]
+                m.A[p], m.B[p], m.T[p] = m.A[q], m.B[q], m.T[q]
+                forward(c.d, c.at, m.A[p], m.B[p], m.T[p], m.V[p], c.votes, m.S[p])
+                Z += m.S[p]
+                now, self.name[p], done = best[0], self.name[q], True
+                self.forget(p)
+        if done:
+            self.U = self.weights()
+        return done
+
+
+def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.5, held=.1, begin=.7, memory=500, ridge=.1, loyal=.33, own=None, blind=False, groups=False, enough=.6, stay=False, explain=None, rival='best', regroup=None, watch=None):
     """
     begin: before this share of the steps the evidence counts equally, so there is one circuit. Then the decision is
     made, and the examples kept out take part too.
@@ -196,6 +289,7 @@ def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.
     groups: the ways are one circuit, groups of positions, and a circuit for each, see `decide` (which uses `enough`
     in place of `loyal`).
     explain: with groups, decide by `decide_by_groups` instead. rival: see there.
+    regroup: if groups were chosen they can still change, see `Regroup`. A group splits if that is worth this many times as much.
     Controls: stay always keeps one circuit, all else as in the rule. own is a fixed weight of a position on itself, with no examples kept out. blind always takes the regression
     """
     c, P, E = m.c, m.P, X.shape[1]
@@ -218,6 +312,8 @@ def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.
         return np.where(gate, rng.integers(d, np.maximum(below, d + 1), size), rng.integers(0, d, size))
     m.run(X)
     new = np.zeros((P, K), bool)
+    m.regroup = None
+    halves = slice(0, E // 2), slice(E // 2, E)
     for step in range(steps):
         f = step / steps
         scale = np.float32(sharp0 * (sharp / sharp0) ** min(1., f / .8) / (c.votes * P) ** .5)
@@ -238,8 +334,23 @@ def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.
             else:
                 picked = len(ways) if blind else 0 if stay else decide(worth[:-1], enough) if groups else 0 if worth[0] >= loyal * worth.max() else int(worth.argmax())
                 W = (ways + [R])[picked]
+            if regroup is not None and groups and own is None and 0 < picked < len(ways) - 1:
+                m.regroup = Regroup(W, regroup, memory)
         for p in range(P):
             liveness(d, at, m.A[p], m.B[p], m.T[p], live[p])
+        late = m.regroup
+        if late:
+            late.step()
+            if step % 10 == 0:
+                changed = late.split(step)
+                if step % 100 == 0 and late.move(m, y, scale, step):
+                    changed = True
+                    for p in range(P):
+                        liveness(d, at, m.A[p], m.B[p], m.T[p], live[p])
+                if changed:
+                    W = late.weights()
+                else:
+                    late.propose()
         dead = np.flatnonzero(~live[:, d:].any(0))  # free trial structure, the same at all positions
         m.A[:, dead], m.B[:, dead], m.T[:, dead] = draw(c.below[dead], len(dead)), draw(c.below[dead], len(dead)), rng.integers(1, 15, len(dead))
         new[:, dead] = True
@@ -266,14 +377,15 @@ def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.
             present, at_wire = np.unique(A[:, g], return_inverse=True)
             others, at_other = np.unique(B[:, g], return_inverse=True)
             cand = np.concatenate([present, draw(c.below[g], wires)])
-            F = np.zeros((P, 2 if asking else 1, len(others), len(cand), 16), np.float32)
+            parts = (keep, out) if asking else halves if late else (everyone,)
+            F = np.zeros((P, len(parts), len(others), len(cand), 16), np.float32)
             for z in np.flatnonzero(live[:, d + g]):
-                F[z] = gains(m.V[z], cand, others, q[z, g], (keep, out) if asking else (everyone,))
+                F[z] = gains(m.V[z], cand, others, q[z, g], parts)
             done = {}  # positions with the same version of the gate and the same weights need one computation
             for p in np.flatnonzero(live[:, d + g]):
                 key = at_other[p], at_wire[p], now[p]
                 if key not in done:
-                    G = F[:, 0, at_other[p]].reshape(P, -1)
+                    G = (F[:, :, at_other[p]].sum(1) if late else F[:, 0, at_other[p]]).reshape(P, -1)
                     G = G - G[:, at_wire[p] * 16 + now[p]][:, None]
                     done[key] = G, (G.astype(np.float64) @ G.T if asking else None)
                 G, square = done[key]
@@ -283,6 +395,8 @@ def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.
                     H = H - H[at_wire[p] * 16 + now[p]]
                     b[p] += G @ H
                     worth += H[(np.array([w[p] for w in ways] + [R[p]], np.float32) @ G).argmax(1)]
+                if late:
+                    late.see(p, W[p], F[:, 0, at_other[p]].reshape(P, -1), F[:, 1, at_other[p]].reshape(P, -1), at_wire[p] * 16 + now[p])
                 best = int((W[p].astype(np.float32) @ G).argmax())
                 if best != at_wire[p] * 16 + now[p]:
                     plans.append((p, g, side, cand[best // 16], best % 16))
@@ -361,6 +475,30 @@ def check():
     hidden = np.array([.5, .3, 0, .2, 0])
     W = regress((G @ G.T)[None].repeat(5, 0), (G @ (hidden @ G + rng.normal(size=4000)))[None].repeat(5, 0), 0.)
     assert np.abs(W - hidden).max() < .05
+    for alike_ones in (False, True):  # a group splits where its halves differ, and only then
+        late = Regroup(np.full((6, 6), 1 / 6), 1.25, 50)
+        for step in range(200):
+            G = rng.normal(size=(2, 1, 60)).repeat(3, 1).reshape(6, 60) if not alike_ones else rng.normal(size=(1, 60)).repeat(6, 0)
+            one, two = (G + .3 * rng.normal(size=G.shape) for _ in range(2))
+            late.step()
+            for p in range(6):
+                late.see(p, late.weights()[p], one, two, 0)
+            if step % 10 == 0 and not late.split(step):
+                late.propose()
+        assert (late.name[:, None] == late.name).tolist() == (np.eye(1 if alike_ones else 2).repeat(6 if alike_ones else 3, 0).repeat(6 if alike_ones else 3, 1) > 0).tolist()
+    loss = lambda m: softmax(m.S.sum(0, dtype=np.int64), y, np.float32(.3), np.empty((4, 80), np.float32))
+    m, moved = Positions(10, 4, 20, 4, 5, rng), 0
+    for _ in range(20):
+        m.T[:3], m.T[3:] = rng.integers(0, 16, m.T.shape[1]), rng.integers(0, 16, m.T.shape[1])
+        m.run(X)
+        late, before = Regroup(np.array([[1, 1, 1, 0, 0]] * 3 + [[0, 0, 0, 1, 1]] * 2) / 3, 1., 50), loss(m)
+        done, S = late.move(m, y, np.float32(.3), 0), m.S.copy()
+        moved += done
+        m.rerun()
+        assert (S == m.S).all() and (loss(m) < before if done else loss(m) == before)
+        for p, r in zip(*np.nonzero(late.weights())):
+            assert (m.A[p] == m.A[r]).all() and (m.B[p] == m.B[r]).all() and (m.T[p] == m.T[r]).all()
+    assert moved
     print('gains are right, equal weights keep one circuit, signals equal a separate evaluation, the regression finds hidden weights')
 
 
@@ -383,6 +521,7 @@ if __name__ == '__main__':
     p.add_argument('--enough', type=float, default=.6, help='with --groups: share of the gain of separate circuits that groups must bring')
     p.add_argument('--explain', type=float, help='with --groups: the decision that does not depend on size, with separate circuits if three groups explain less than this share of the disagreement between positions. --enough is then the share of the gain of the best groups')
     p.add_argument('--rival', choices=['best', 'one'], default='best', help='with --explain: one circuit if the best of one circuit and groups (best) or only if one circuit itself (one) is worth at least as much as separate circuits')
+    p.add_argument('--regroup', type=float, help='with --groups: after the decision a group can split, if that is worth this many times as much as the whole group, and positions can move to another group')
     p.add_argument('--stay', action='store_true', help='control: the same, but always stay with one circuit')
     p.add_argument('--held', type=float, default=.1, help='share of the examples kept out to learn the weights')
     p.add_argument('--begin', type=float, default=.7, help='share of the steps with one circuit, then the decision')
@@ -417,14 +556,16 @@ if __name__ == '__main__':
                     if a.verbose and a.groups and step < a.begin * a.steps:
                         print(step + 1, *(''.join(chr(97 + i) for i in np.unique(w, axis=0, return_inverse=True)[1].ravel()) for w in ways[1:-1]))
             m = Positions(len(X), 10, a.gates // a.depth, a.depth, P, rng)
-            live, W, picked = learn(m, X, y, rng, a.steps, a.pick, sharp0=a.sharp0, sharp=a.sharp, inputs=a.inputs, held=a.held, begin=a.begin, memory=a.memory, ridge=a.ridge, loyal=a.loyal, own=a.own, blind=a.blind, groups=a.groups, enough=a.enough, stay=a.stay, explain=a.explain, rival=a.rival, watch=watch)
+            live, W, picked = learn(m, X, y, rng, a.steps, a.pick, sharp0=a.sharp0, sharp=a.sharp, inputs=a.inputs, held=a.held, begin=a.begin, memory=a.memory, ridge=a.ridge, loyal=a.loyal, own=a.own, blind=a.blind, groups=a.groups, enough=a.enough, stay=a.stay, explain=a.explain, rival=a.rival, regroup=a.regroup, watch=watch)
             chosen = '' if a.own is not None else f', decided {([1, *(k for k in GROUPS if k < P), P, "regression"] if a.groups else [*SELF, "regression"])[picked]}{" circuits" if a.groups else ""}'
             if a.own is None:  # which position belongs where
                 chosen += ' ' + ' '.join(map(str, np.unique(W, axis=0, return_inverse=True)[1].ravel()))
+            if m.regroup:
+                chosen += ' after ' + (', '.join(m.regroup.log) or 'no change')
             took = time.perf_counter() - start
             if a.save:
                 name = f'{a.data}_{"M" if a.half_mirrored else "S" if a.shuffled else "O"}{"_place" if a.place else ""}{"_stay" if a.stay else ""}_{a.gates}_{seed}.npz'
                 np.savez_compressed(os.path.join(a.save, name), A=m.A, B=m.B, T=m.T, live=live, W=W, worths=worths, memory=a.memory)
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((X, y), (Xt, yt)))
             loss = softmax(m.run(X), y, np.float32(1 / (m.c.votes * P) ** .5), np.zeros((10, len(y)), np.float32))
-            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "in order"}{", place as input" if a.place else ""} | {f"own weight {a.own:g}" if a.own is not None else f"held {a.held:g}, memory {a.memory:g}, ridge {a.ridge:g}, {"stay" if a.stay else "blind" if a.blind else f"explain {a.explain:g} (here {m.part:.2f}), enough {a.enough:g}{", rival one" if a.rival == "one" else ""}" if a.groups and a.explain is not None else f"enough {a.enough:g}" if a.groups else f"loyal {a.loyal:g}"}"}, begin {a.begin:g}, sharpness {a.sharp0:g} to {a.sharp:g}{chosen} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | loss {loss:.0f} | regression: weight on itself / on the first or last four from there / gates alike [worth of each way, last the regression], over time: {" ".join(track)} | {"at work per position %.0f, different gates %d" % counted(m, live)} | {took:.0f} s', flush=True)
+            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "in order"}{", place as input" if a.place else ""} | {f"own weight {a.own:g}" if a.own is not None else f"held {a.held:g}, memory {a.memory:g}, ridge {a.ridge:g}, {"stay" if a.stay else "blind" if a.blind else f"explain {a.explain:g} (here {m.part:.2f}), enough {a.enough:g}{", rival one" if a.rival == "one" else ""}{"" if a.regroup is None else f", regroup {a.regroup:g}"}" if a.groups and a.explain is not None else f"enough {a.enough:g}" if a.groups else f"loyal {a.loyal:g}"}"}, begin {a.begin:g}, sharpness {a.sharp0:g} to {a.sharp:g}{chosen} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | loss {loss:.0f} | regression: weight on itself / on the first or last four from there / gates alike [worth of each way, last the regression], over time: {" ".join(track)} | {"at work per position %.0f, different gates %d" % counted(m, live)} | {took:.0f} s', flush=True)
