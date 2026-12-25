@@ -75,7 +75,7 @@ def load(a, world=lambda z: z):
     x, y, xt, yt = curves(max(a.examples, a.pool) + a.held, a.data)
     if a.held:
         xt, yt = x[-a.held:], y[-a.held:]
-    elif a.rest:
+    elif getattr(a, "rest", False):
         xt, yt = np.concatenate([x[a.examples:], xt]), np.concatenate([y[a.examples:], yt])
     x, y, xt = world(x[:a.examples]), y[:a.examples], world(xt)
     if a.round:
