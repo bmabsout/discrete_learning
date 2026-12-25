@@ -1,0 +1,5 @@
+# Registered test fast_place_105_106: the fast learner's best setting on unused data 105-106. Run all 4 at once, one thread each. KEEP_STATE
+fast_place.py learn --data 105 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --seeds 1
+fast_place.py learn --data 105 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --half-mirrored --seeds 1
+fast_place.py learn --data 106 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --seeds 1
+fast_place.py learn --data 106 --examples 16000 --gates 8192 --batch 4096 --seconds 6000 --half-mirrored --seeds 1
