@@ -1,0 +1,1 @@
+Change(genesis='6bd675ff3480cda3896b9eb60b488bc667dc4bfae3e252155bb6a8d520b95378', deps=('edcf2c707baa8513c88045ccb26d618d690166104b03cfbf628e37e65944e6a2',), event=Settled(name='fashion_final_gain', at=datetime(2026, 12, 25, 14, 59, 56, 750399), actor='assistant', phase='held', concerns=()))

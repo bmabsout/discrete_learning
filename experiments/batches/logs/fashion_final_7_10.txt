@@ -1,0 +1,40 @@
+# fashion_final_7_10, report of the batch session
+
+Registered test done: A, B and C all held.
+
+fashion_final_single (A &lt;= 10.5%): HELD, 9.64%
+fashion_final_added (B &lt;= 10.0%): HELD, 9.23%
+fashion_final_gain (C, lower end above 0): HELD, +0.41 points, 95% interval 0.21 to 0.60
+
+score.py OUTPUT, VERBATIM (run once, after all four runs)
+test 10000 images | alone 9.69 9.69 9.49 9.68
+mean alone 9.638 | 95% 9.12 to 10.15
+added 9.230 | 95% 8.68 to 9.79
+mean alone - added 0.407 | 95% 0.21 to 0.60
+all wrong 6.12
+
+The single errors are in the order seeds 7, 8, 9, 10 and match the four log lines exactly.
+
+PREDICTIONS
+1. Single mean 9.85% (9.3-10.4): 9.64%, in range, 0.2 better than my central guess.
+2. Added 9.4% (8.8-9.95): 9.23%, in range.
+3. A minus B 0.45 (0.2-0.65): 0.41, in range.
+4. Spread of the single errors, sd 0.15 (0.05-0.3): 0.10, in range.
+5. Training error 1.41% (1.36-1.46): mean 1.42% (1.39 to 1.46), in range. Steps without a change 0% in every fifth: right.
+
+AGAINST THE TUNING NUMBERS. Single 9.25 -&gt; 9.64, ratio 1.04; added 8.75 -&gt; 9.23, ratio 1.05. Both within the 1.00-1.10 seen in the earlier pairs. The test errors are higher than the tuning errors, as expected, so quote 9.64 and 9.23, not 9.25 and 8.75. This does not separate how much of the shift is harder images and how much is reuse of the tuning images.
+
+WHAT IT DOES NOT SHOW
+- No comparison with another method; no baseline was run on all 58000 images in this test.
+- The limits left about 0.8 points of room, so A and B exclude only a clearly worse result.
+- All intervals cover the choice of test images, not the choice of seeds.
+- The added votes use four times the gates, so C is not a gain at equal size.
+- First test of this line, but the test images had been judged on by other settings on Dec 24. They have now been used for this line too; later choices for it should not use these numbers.
+
+CONDUCT. Code 284f8f9, unchanged; checksums of images.py, discover_sharing.py and score.py were the registered design's after the runs as well. f364784 itself holds newer versions of images.py and discover_sharing.py; I ran 284f8f9, as the registration says. I checked the list, limits and seeds in f364784 against my design just before (list, code) and just after (claim texts) starting the runs; all matched. Started 13:56:45 UTC, finished in 62 minutes, one run at a time. No interruptions, restarts, failures or replaced seeds. Nothing committed, pushed or posted.
+
+FULL LINES. All: images.py learn --folder ../../images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --regions 2 --depth 4 --version free --images fashion --sharp0 .4 --sharp .4 --examples 58000 --steps 3000 --gates 2048 --pick 8 --seed N --save /tmp/claude-0/s/666896155426/scratchpad/seeds_final --final
+--seed 7 || test 9.69% train 1.46% | split off 98.44% | at work per position 1289, different gates 32222 | split per position 98 98 98 97 98 , 99 99 99 98 98 , 98 99 98 98 98 , 99 98 99 99 99 , 99 99 99 98 98 | per layer 98.2 98.4 98.8 98.5 | 25 positions | 524 bits per window | steps without a change 0 0 0 0 0% | 969 s
+--seed 8 || test 9.69% train 1.42% | split off 98.56% | at work per position 1287, different gates 32170 | split per position 98 98 99 98 99 , 99 99 98 99 99 , 99 99 98 98 98 , 99 99 99 98 99 , 98 98 99 99 98 | per layer 98.4 98.4 98.8 98.6 | 25 positions | 524 bits per window | steps without a change 0 0 0 0 0% | 941 s
+--seed 9 || test 9.49% train 1.39% | split off 98.51% | at work per position 1289, different gates 32214 | split per position 98 99 99 98 99 , 99 98 99 98 99 , 98 98 99 98 99 , 98 98 99 99 99 , 98 99 99 99 99 | per layer 98.2 98.7 98.4 98.7 | 25 positions | 524 bits per window | steps without a change 0 0 0 0 0% | 894 s
+--seed 10 || test 9.68% train 1.41% | split off 98.51% | at work per position 1285, different gates 32122 | split per position 99 99 99 99 99 , 98 98 98 98 99 , 98 99 99 99 99 , 99 99 98 98 98 , 98 98 98 98 99 | per layer 98.4 98.5 98.5 98.6 | 25 positions | 524 bits per window | steps without a change 0 0 0 0 0% | 893 s
