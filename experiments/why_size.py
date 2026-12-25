@@ -148,14 +148,14 @@ def check():
     print('gates in use: ' + ', '.join(f'{(live & (o.of == i)).sum()} {n}' for i, n in enumerate(ORIGIN)))
 
 
-def report(out):
+def report(out, seed=50):
     names = sorted(glob(out + '/*_at*.npz'))
     runs = {}  # (mirrored, gates, pick, steps) -> seed -> file
     for f in names:
         k, g, p, s, at = re.fullmatch(r'(\w+)_g(\d+)_p(\d+)_s(\d+)_at(\d+)\.npz', os.path.basename(f)).groups()
         runs.setdefault((k, int(g), int(p), int(at)), {})[int(s)] = f
     for k in ('ordinary', 'mirrored'):
-        X, y, Xt, yt = data(k == 'mirrored')
+        X, y, Xt, yt = data(k == 'mirrored', seed)
         E = lambda Z: wrong(Z, yt)
         load = lambda f: np.load(f)['votes']
         print(f'\n== {k}\nA. votes of circuits trained apart, 5000 steps each')
@@ -231,6 +231,7 @@ if __name__ == '__main__':
     p.add_argument('--out')
     p.add_argument('--gates', type=int, default=2048)
     p.add_argument('--seed', type=int, default=1)
+    p.add_argument('--data', type=int, default=50, help='needs its own --out: the names of the saved circuits do not tell')
     p.add_argument('--steps', type=int, default=5000)
     p.add_argument('--pick', type=int, default=8, help='changes tried per step')
     p.add_argument('--every', type=int, default=1000, help='save after this many steps')
@@ -239,9 +240,9 @@ if __name__ == '__main__':
     if a.mode == 'check':
         check()
     elif a.mode == 'report':
-        report(a.out)
+        report(a.out, a.data)
     else:
-        X, y, Xt, yt = data(a.half_mirrored)
+        X, y, Xt, yt = data(a.half_mirrored, a.data)
         os.makedirs(a.out, exist_ok=True)
         path = f'{a.out}/{"mirrored" if a.half_mirrored else "ordinary"}_g{a.gates}_p{a.pick}_s{a.seed}'
         m, origin, rows = train(X, y, Xt, yt, a.gates, a.seed, a.steps, a.pick, path, a.every)

@@ -1,0 +1,41 @@
+# Registered test ensemble_111_112: four 2048-gate circuits learned apart against one of 8192, unused data 111 and 112, pick 32, 5000 steps. Every circuit is saved as it goes, so a stopped run continues (KEEP_STATE is not needed)
+why_size.py train --data 111 --out ../../why_size/111 --gates 8192 --pick 32 --seed 1 --half-mirrored
+why_size.py train --data 112 --out ../../why_size/112 --gates 8192 --pick 32 --seed 1 --half-mirrored
+why_size.py train --data 111 --out ../../why_size/111 --gates 8192 --pick 32 --seed 2 --half-mirrored
+why_size.py train --data 112 --out ../../why_size/112 --gates 8192 --pick 32 --seed 2 --half-mirrored
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 1 --half-mirrored
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 1 --half-mirrored
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 2 --half-mirrored
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 2 --half-mirrored
+why_size.py train --data 111 --out ../../why_size/111 --gates 8192 --pick 32 --seed 1
+why_size.py train --data 112 --out ../../why_size/112 --gates 8192 --pick 32 --seed 1
+why_size.py train --data 111 --out ../../why_size/111 --gates 8192 --pick 32 --seed 2
+why_size.py train --data 112 --out ../../why_size/112 --gates 8192 --pick 32 --seed 2
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 3 --half-mirrored
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 3 --half-mirrored
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 4 --half-mirrored
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 4 --half-mirrored
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 5 --half-mirrored
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 5 --half-mirrored
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 6 --half-mirrored
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 6 --half-mirrored
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 7 --half-mirrored
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 7 --half-mirrored
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 8 --half-mirrored
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 8 --half-mirrored
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 1
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 1
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 2
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 2
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 3
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 3
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 4
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 4
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 5
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 5
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 6
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 6
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 7
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 7
+why_size.py train --data 111 --out ../../why_size/111 --gates 2048 --pick 32 --seed 8
+why_size.py train --data 112 --out ../../why_size/112 --gates 2048 --pick 32 --seed 8

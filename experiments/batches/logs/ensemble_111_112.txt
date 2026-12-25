@@ -1,0 +1,106 @@
+# ensemble_111_112, report of the batch session
+
+ensemble_111_112: DID NOT HOLD. Half mirrored, 4 x 2048 is not lower than one 8192 on either data seed. All 40 runs finished, none failed, none left out.
+
+HALF MIRRORED (decides; % wrong of 2000, pick 32, 5000 steps)
+                        data 111              data 112
+one 8192                4.125 (3.95 4.30)     4.625 (4.50 4.75)
+4 x 2048                4.175 (4.25 4.10)     4.725 (4.55 4.90)
+difference              +0.05 (1 curve)       +0.10 (2 curves)
+2048 alone, mean of 8   6.57                  6.91
+  seeds 1-8, data 111: 6.00 6.65 6.40 6.60 6.80 7.05 6.55 6.50
+  seeds 1-8, data 112: 6.70 7.50 6.85 6.70 7.10 6.40 7.10 6.95
+
+IN ORDER (reported only)
+one 8192                1.95 (2.00 1.90)      2.50 (2.50 2.50)
+4 x 2048                1.90 (1.95 1.85)      2.575 (2.60 2.55)
+2048 alone, mean of 8   2.56                  3.16
+  seeds 1-8, data 111: 2.50 2.60 2.55 2.65 2.80 2.75 2.20 2.45
+  seeds 1-8, data 112: 3.20 3.05 3.55 3.10 3.50 3.25 2.75 2.90
+
+CURVES ONLY ONE GETS WRONG (8192 : ensemble; 8192 seed 1 against ensembles 1-4, 5-8, then seed 2)
+mirrored 111:  25:31  28:31  30:29  35:31
+mirrored 112:  31:32  32:40  32:28  34:37
+in order 111:  14:13  16:13  14:15  13:12
+in order 112:  11:13  11:12  12:14  12:13
+
+NOT REGISTERED, looked at afterwards
+                        mirrored 111   mirrored 112   in order 111   in order 112
+2 x 2048 (mean of 4)    5.01           5.48           2.00           2.65
+8 x 2048 (1)            3.80           4.60           1.60           2.25
+2 x 8192 (1)            3.55           4.00           1.80           2.20
+
+PREDICTIONS
+                        predicted (mirrored / in order)   found, mean of both data seeds
+one 8192                5.3 / 2.4                         4.38 / 2.23
+4 x 2048                4.8 / 2.6                         4.45 / 2.24
+2048 alone              7.3 / 3.4                         6.74 / 2.86
+I gave the test 65% to hold. Wrong.
+
+READING
+1. The lead on data 50 (4.78 against 5.38) did not repeat. The registered rival fits: a few curves on reused tuning data. On new data the two are level on both tasks, within 2 curves.
+2. So "averaging goes past what one circuit can reach" is not supported at equal total gates. Please withdraw reading 1 and the mirrored half of the practical rule in my follow-up report. I did not test 20000 steps on the new data, so whether 8192 is flat there is open.
+3. What does repeat: four small circuits trained apart do about as well as one with four times the gates. They recover 98% and 96% of the gain from 2048 to 8192 half mirrored, and 108% and 89% in order. This was not the registered claim, and "level" is my reading after the fact, not a tested equivalence.
+4. On data 50 one 8192 looked better than 4 x 2048 in order. That did not repeat either.
+5. Doubling the gates again by averaging (2 x 8192 against one) was better in all four cases, by 0.15-0.63 points. One pair each, not registered.
+
+LIMITS
+- Two data seeds, two repeats per side. A true difference of a few tenths of a point in either direction could be missed.
+- In cost, 4 x 2048 tries 4 times as many changes in total, so level error is not level cost. It took about 2.2-2.7 times the CPU time, but it can run in parallel.
+
+If you want to use the result, the claim to register next would be equivalence: |4 x 2048 - 8192| below a margin fixed in advance (say 0.4 points) on several unused data seeds.
+
+FILES (nothing committed, pushed or posted)
+
+1. Change to experiments/why_size.py, from ea59e4d6...12e53 to 3d60ce14e8e584633b9bd5f478d8a56f39685cac471e06f38b19b9ab96e748a6
+```diff
+--- a/experiments/why_size.py
++++ b/experiments/why_size.py
+@@ -148,14 +148,14 @@
+     print('gates in use: ' + ', '.join(f'{(live &amp; (o.of == i)).sum()} {n}' for i, n in enumerate(ORIGIN)))
+ 
+ 
+-def report(out):
++def report(out, seed=50):
+     names = sorted(glob(out + '/*_at*.npz'))
+     runs = {}  # (mirrored, gates, pick, steps) -&gt; seed -&gt; file
+     for f in names:
+         k, g, p, s, at = re.fullmatch(r'(\w+)_g(\d+)_p(\d+)_s(\d+)_at(\d+)\.npz', os.path.basename(f)).groups()
+         runs.setdefault((k, int(g), int(p), int(at)), {})[int(s)] = f
+     for k in ('ordinary', 'mirrored'):
+-        X, y, Xt, yt = data(k == 'mirrored')
++        X, y, Xt, yt = data(k == 'mirrored', seed)
+         E = lambda Z: wrong(Z, yt)
+         load = lambda f: np.load(f)['votes']
+         print(f'\n== {k}\nA. votes of circuits trained apart, 5000 steps each')
+@@ -231,6 +231,7 @@
+     p.add_argument('--out')
+     p.add_argument('--gates', type=int, default=2048)
+     p.add_argument('--seed', type=int, default=1)
++    p.add_argument('--data', type=int, default=50, help='needs its own --out: the names of the saved circuits do not tell')
+     p.add_argument('--steps', type=int, default=5000)
+     p.add_argument('--pick', type=int, default=8, help='changes tried per step')
+     p.add_argument('--every', type=int, default=1000, help='save after this many steps')
+@@ -239,9 +240,9 @@
+     if a.mode == 'check':
+         check()
+     elif a.mode == 'report':
+-        report(a.out)
++        report(a.out, a.data)
+     else:
+-        X, y, Xt, yt = data(a.half_mirrored)
++        X, y, Xt, yt = data(a.half_mirrored, a.data)
+         os.makedirs(a.out, exist_ok=True)
+         path = f'{a.out}/{"mirrored" if a.half_mirrored else "ordinary"}_g{a.gates}_p{a.pick}_s{a.seed}'
+         m, origin, rows = train(X, y, Xt, yt, a.gates, a.seed, a.steps, a.pick, path, a.every)
+```
+
+2. experiments/batches/ensemble_111_112.txt, 41 lines, 3990 bytes, sha256 813b31af3f51944073e9d77dde176f8aec5f12567b883b65d6efc976c8049730. This script, run in experiments/, writes it (check the sha256):
+```python
+h = "# Registered test ensemble_111_112: four 2048-gate circuits learned apart against one of 8192, unused data 111 and 112, pick 32, 5000 steps. Every circuit is saved as it goes, so a stopped run continues (KEEP_STATE is not needed)"
+L = lambda g, seeds, m: [f"why_size.py train --data {d} --out ../../why_size/{d} --gates {g} --pick 32 --seed {s}{m}" for s in seeds for d in (111, 112)]
+M = " --half-mirrored"
+rows = L(8192, (1, 2), M) + L(2048, (1, 2), M) + L(8192, (1, 2), "") + L(2048, range(3, 9), M) + L(2048, range(1, 9), "")
+open("batches/ensemble_111_112.txt", "w").write("\n".join([h] + rows) + "\n")
+```
+The report mode of why_size.py only adds votes for pick 8, so the numbers above come from a short scratchpad script, written before I added up any ensemble's votes. It adds the saved votes and applies your rule. I can send it if you want it.
