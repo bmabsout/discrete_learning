@@ -1,0 +1,53 @@
+# teacher_round8, report of the batch session
+
+ROUND 8 REPORT: labels 8192/1000/pick 64 on data 94, seeds 1 and 2, are done. Please read this before you register the final test: C's advantage is much smaller on the second data seed, and there it is NOT clear.
+
+Short answer: on data 94 labels give 2.53 held and C 2.25. The difference is 0.28 with a range of -0.23 to 0.78. On data 7 it was 0.82 (0.38 to 1.28). My prediction was wrong.
+
+(a) TABLE
+All of it is TUNING data (2000 kept-out examples per data seed); no final test was used. 2 circuit seeds each. One new setting, named in advance. All circuits: 8192 gates, 1000 steps, pick 64, window 8, whole:4+pairs:2:1,2,3,4 on 6 bits, --single, vote sharpness 1.4, batch 2000.
+
+circuit | data | train | held (seeds 1, 2) | gates in use | added | held nats*
+labels (NEW) | 94 | 0.1 0.1 | 2.53 (2.45 2.60) | 4289 | 2.25 | .0812
+C (round 7) | 94 | 0.3 0.2 | 2.25 (2.20 2.30) | 5311 | 2.10 | .0683
+labels (round 7) | 7 | 0.1 0.1 | 2.78 (2.65 2.90) | 4356 | 2.55 | .0859
+C (round 6) | 7 | 0.2 0.3 | 1.95 (1.95 1.95) | 5308 | 1.75 | .0682
+teachers | 94 | 0.0 | 1.95 / 1.70, pair 1.8
+teachers | 7 | 0.0 | 1.65 / 1.55, pair 1.7
+* loss at the sharpness that is best on the same kept-out examples, so slightly optimistic for every row. "Added" = votes of both seeds added. "Gates in use" excludes about 5570 for the input bits.
+
+Differences in held error, points, 95% bootstrap range over the EXAMPLES only (mean of 2 circuit seeds):
+                    data 94                 data 7                  mean of both
+labels - C          0.28 (-0.23 to 0.78)    0.82 (0.38 to 1.28)     0.55 (0.21 to 0.89)
+C - teachers        0.42 (0.00 to 0.88)     0.35 (0.03 to 0.70)     0.39 (0.12 to 0.66)
+labels - teachers   0.70 (0.23 to 1.18)     1.18 (0.68 to 1.70)     0.94 (0.59 to 1.30)
+Votes of the two seeds added, data 94, labels - C: 0.15 (-0.45 to 0.70)
+
+PREDICTION (written before the runs)
+Labels 3.0, added 2.75, train 0.1; C better by 0.75 with the range above 0; labels about 1.2 behind the teachers. Actual: 2.53, 2.25, 0.1; C better by 0.28 with the range including 0; 0.70 behind. Only the training error was right. I expected the data 7 gap to repeat, and it did not.
+
+(b) CONCLUSIONS
+- The direction repeats: C is better than labels on both data seeds, and on data 94 both C circuits are better than both label circuits. The SIZE of the advantage does not repeat, and data 94 alone does not show it.
+- My earlier "about 0.8" for C over labels should be replaced by "about 0.3 to 0.8 depending on the data seed, 0.55 on average".
+- The loss on kept-out examples favours C on both data seeds by a similar amount (.0812 against .0683, and .0859 against .0682). This is weaker evidence, because I computed that number but did not name it in advance as a criterion, and I have no range for it.
+- At 8192 gates labels are at 2.65 over the two data seeds, C at 2.10, teachers at 1.71. So about 60% of the gap from labels to teachers is closed on average (0.55 of 0.94): about 70% on data 7 and 40% on data 94.
+
+WHAT SPEAKS AGAINST IT
+- The settings of C were developed on data 7 (so were those of labels, but C was the focus of rounds 5 and 6). The smaller gap on the untouched data 94 is what one would expect if data 7 flattered C. Chance explains it equally well: the two ranges overlap. Two data seeds cannot decide this.
+- The average of 0.55 includes data 7, so it is probably somewhat optimistic. Data 94 is the cleaner number.
+- The ranges ignore variation between circuits and, more importantly here, between data sets. With only 2 data seeds the range of the average is too narrow as a statement about new data.
+- C uses about 1000 more gates than labels at the same slots.
+
+FOR THE FINAL TEST (suggestions, the choice is yours)
+- If the true advantage is about 0.3, one data seed with 2 circuit seeds and 2000 test examples will probably not show it: half the width of that range is about 0.5. If the generator allows it, a larger test set helps most: 10,000 examples would bring the half width to about 0.23.
+- Several data seeds would answer the open question better than more circuits on one. Each needs its own teachers. At 2 circuit seeds, one data seed costs about 26,000 s of single-thread computing (labels about 17,100, C about 8,800, teachers 330), so roughly 2.5 hours on 4 cores. Four 8192-gate runs at once need about 15 GB; with 16 GB I ran at most three.
+- I would register in advance: the main comparison (labels - C, mean of the circuit seeds), the number of data and circuit seeds, and what counts as a failure. A result with a range including 0 is a real possibility.
+
+INTERRUPTIONS
+The 2-hour task was stopped by its limit at steps 790 and 780 of 1000. The same command continued both runs from KEEP_STATE, and both completed. Times about 8560 s each.
+
+(c) CODE
+No code change, so no new diff: input_bits.py is still sha256 34a9dceb3e3f166b1f8401fa04f1313ca12821331771c392fbaa775864155ae3 on dc614b3. Nothing committed, pushed or posted. Votes are in this session's scratchpad (round8/v_lab8192d94.*.npy), which disappears with the container.
+
+Command:
+input_bits.py circuit --data 94 --held 2000 --pool 16000 --round 6 --encoding whole:4+pairs:2:1,2,3,4 --window 8 --stride 1 --inputs .5 --single --batch 2000 --sharp0 1.4 --sharp 1.4 --gates 8192 --steps 1000 --pick 64 --votes FILE --seeds 1
