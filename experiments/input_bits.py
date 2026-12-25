@@ -31,6 +31,12 @@ integer arithmetic. Net builds such comparisons from two-input gates and counts 
 --held 2000 keeps that many further examples out of the training set and measures on them instead of the test curves.
 --batch, --price: learn on a changing part of the examples; charge for gates and free units in use.
 
+A network as teacher. `window --exact` reads exactly the input bits of the circuit's window (without it the filters of
+the bank reach further: windows of 5 with differences up to 4 places see 9 numbers) and --save keeps its weights.
+circuit --teacher FILES learns the mean of these networks: --soft is their share in the class probabilities of a curve,
+--local the weight of a second loss that compares the votes with the teacher's at every single position. --extra adds
+curves made from the training part, with the classes of their origin or, by --soft, the teacher's probabilities.
+
   python input_bits.py check
   python input_bits.py circuit --encoding levels:8 --gates 512 --pick 4 --steps 3000 --data 7
   python input_bits.py circuit --encoding levels:8 --free 32:7:3 --gates 512 --pick 4 --steps 3000 --data 7
@@ -46,10 +52,10 @@ import tempfile
 import time
 
 import numpy as np
-from numba import get_num_threads, njit
+from numba import get_num_threads, get_thread_id, njit, prange
 
 from discover_sharing import TABLES, quadrants, swap
-from scaling import Circuit, forward, kind, liveness, mnist1d
+from scaling import Circuit, follow, forward, kind, liveness, mnist1d, readers
 from shared_scaling import counts, effects, pool, softmax, windows
 
 LENGTH = 40
@@ -75,6 +81,21 @@ def load(a, world=lambda z: z):
         lo, hi = np.quantile(x, [.001, .999])
         x, xt = (np.clip(np.floor((z - lo) / (hi - lo) * 2 ** a.round), 0, 2 ** a.round - 1).astype(np.float32) for z in (x, xt))
     return x, y, xt, yt
+
+
+def more_curves(x, y, a, seed):
+    """a.extra curves made from the training curves x, and their class shares (10, examples) from the origin"""
+    rng, n = np.random.default_rng([seed, 5]), a.extra
+    i, one = rng.integers(len(x), size=n), np.eye(10, dtype=np.float32)
+    if a.kind == 'mix':  # of two curves, the first counts more
+        k, part = rng.integers(len(x), size=n), rng.uniform(.5, 1, (n, 1)).astype(np.float32)
+        z, share = part * x[i] + (1 - part) * x[k], part * one[y[i]] + (1 - part) * one[y[k]]
+    else:  # moved by up to 2 places, stretched by about 10 %, smooth noise of 1.5 steps
+        z = np.take_along_axis(x[i], np.clip(np.arange(LENGTH) + rng.integers(-2, 3, (n, 1)), 0, LENGTH - 1), 1)
+        middle = z.mean(1, keepdims=True)
+        noise = rng.normal(size=(n, LENGTH + 4)) @ np.array([[max(0, 3 - abs(r - c - 2)) for c in range(LENGTH)] for r in range(LENGTH + 4)]) / 19 ** .5
+        z, share = middle + (z - middle) * np.exp(rng.normal(size=(n, 1)) * .1) + 1.5 * noise, one[y[i]]
+    return np.clip(np.round(z), 0, 2 ** a.round - 1).astype(np.float32), share.T
 
 
 def slide(x, w):
@@ -154,6 +175,58 @@ def window_bits(groups, window, stride):
         at = np.arange(window - width + 1)[:, None] + stride * np.arange(P)  # (offset, position)
         rows.append(g[:, :, at].transpose(0, 2, 1, 3).reshape(len(g) * len(at), -1))
     return np.ascontiguousarray(np.concatenate(rows)), P
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def soft_loss(Z, target, scale, prob):
+    """shared_scaling.softmax with a share of every class (classes, examples) instead of one class"""
+    loss = 0.
+    for e in prange(Z.shape[1]):
+        top, total, gold = Z[0, e], 0., 0.
+        for j in range(1, len(Z)):
+            top = max(top, Z[j, e])
+        for j in range(len(Z)):
+            prob[j, e] = np.exp(np.float32(Z[j, e] - top) * scale)
+            total += prob[j, e]
+            gold += target[j, e] * (Z[j, e] - top) * scale
+        for j in range(len(Z)):
+            prob[j, e] /= total
+        loss += np.log(total) - gold
+    return loss
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def soft_effects(d, at, A, B, T, V, live, todo, votes, P, prob, target, scale, pooled, near, aim, local, keen, D, moved, queue, shift, q):
+    """
+    shared_scaling.effects for the loss pooled * (curve) + local * (every position by itself). prob, target: probabilities
+    and shares per curve; near, aim: the same per case, where a vote counts keen * scale
+    """
+    start, who = readers(d, A, B, T, live, len(V))
+    J, C, m = len(prob), V.shape[1], 2 * votes
+    G = np.exp(np.arange(-m, m + 1).astype(np.float32) * scale) - 1
+    N = np.exp(np.arange(-m, m + 1).astype(np.float32) * scale * keen) - 1
+    for g in prange(d, len(V)):
+        if not todo[g]:
+            continue
+        i, touched = get_thread_id(), np.zeros(J, np.bool_)
+        follow(d, at, A, B, T, V, start, who, g, votes, D[i], moved[i], queue[i], shift[i], touched)
+        r, v, u, gold = q[g - d], V[g], np.zeros(C, np.float32), np.zeros(C, np.float32)
+        r[:] = 0
+        for j in range(J):
+            if touched[j]:
+                for c in range(C):
+                    z = shift[i, j, c]
+                    if z:
+                        e = c // P
+                        r[c] += prob[j, e] * G[z + m]
+                        gold[c] += pooled * scale * target[j, e] * z
+                        if local > 0:
+                            u[c] += near[j, c] * N[z + m]
+                            gold[c] += local * keen * scale * aim[j, c] * z
+        for c in range(C):
+            r[c] = pooled * np.log1p(r[c]) + local * np.log1p(u[c]) - gold[c]
+            if not v[c]:
+                r[c] = -r[c]
 
 
 @njit(cache=True, fastmath=True)
@@ -294,28 +367,35 @@ class State:
             os.remove(self.path)
 
 
-def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.3, sharp0=.03, sharp=1., single=False, watch=None, batch=0, price=0., state=None):
+def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.3, sharp0=.03, sharp=1., single=False, watch=None, batch=0, price=0., state=None, aim=None, pooled=1., local=0., keen=1.):
     """
     The descent of shared_scaling.learn with `pick` gates per step, but with a choice of how candidate wires are
     drawn: inputs < 0 uniformly from all signals of earlier layers, otherwise this share from the inputs and the
     rest from gates. free: draw fresh threshold units too, afterwards free.unit has the units of the slots.
     batch: learn on so many examples, others every 10 steps. price: nats per gate and per free unit in use, counted
-    at the final sharpness of the votes and in proportion before. state: a State, to continue after an interruption
+    at the final sharpness of the votes and in proportion before. state: a State, to continue after an interruption. y may also be shares (classes, examples); then aim are
+    shares (classes, cases) for the votes of single positions, and the loss is pooled * (curves) + local * (positions)
     """
     first = state.load(c, free, rng) if state else 0
     if first and free:
         for s in range(free.first, c.d):
             X[s] = free.bits(free.unit[s])
-    everything, classes, curve = X, y, free.x if free else None
+    everything, classes, curve, soft, aims = X, y, free.x if free else None, y.ndim == 2, aim
     if batch:
         everything = X.copy()
-        X, y = X[:, :batch * P], y[:batch]
+        X, y, aim = X[:, :batch * P], y[..., :batch], aim[:, :batch * P] if local else None
     d, at, K, J, votes, C = c.d, c.at, c.K, c.J, c.votes, X.shape[1]
     V, S, live = np.zeros((at[-1], C), np.uint8), np.zeros((J, C), np.int16), np.zeros(at[-1], bool)
     V[:d] = X
     Z, prob, q = np.zeros((J, C // P), np.int64), np.zeros((J, C // P), np.float32), np.zeros((K, C), np.float32)
     n = get_num_threads()
     D, moved, queue, shift = np.zeros((n, at[-1], C), np.uint8), np.zeros((n, at[-1]), np.uint8), np.zeros((n, at[-1]), np.int64), np.zeros((n, J, C), np.int16)
+    near_prob = np.zeros((J, C) if local else (J, 1), np.float32)
+
+    def loss():
+        if not soft:
+            return softmax(Z, y, scale, prob)
+        return pooled * soft_loss(Z, y, scale, prob) + (local * soft_loss(S, aim, np.float32(keen * scale), near_prob) if local else 0.)
 
     def draw(n, below):
         if inputs < 0 or below == d:
@@ -329,9 +409,10 @@ def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.
         h = heat * 2 * scale * max(0., 1 - f / .8)
         cost = price * float(scale) * (votes * P) ** .5 / sharp
         if batch and step % 10 == 0:
-            now = np.sort(rng.choice(len(classes), batch, replace=False))
-            np.take(everything, (now[:, None] * P + np.arange(P)).ravel(), 1, V[:d])
-            y = classes[now]
+            now = np.sort(rng.choice(classes.shape[-1], batch, replace=False))
+            cases = (now[:, None] * P + np.arange(P)).ravel()
+            np.take(everything, cases, 1, V[:d])
+            y, aim = classes[..., now], aims[:, cases] if local else None
             if free:
                 free.x, free.v, free.b = curve[now], np.empty(C, np.float32), np.empty(C, np.int64)
         size = liveness(d, at, c.A, c.B, c.T, live) + (live[free.first:d].sum() if free else 0)
@@ -339,11 +420,14 @@ def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.
         c.A[dead], c.B[dead], c.T[dead] = [draw(1, b)[0] for b in c.below[dead]], [draw(1, b)[0] for b in c.below[dead]], rng.integers(1, 15, len(dead))
         forward(d, at, c.A, c.B, c.T, V, votes, S)
         pool(S, P, Z)
-        before = softmax(Z, y, scale, prob) + cost * size
+        before = loss() + cost * size
         gates = rng.choice(np.flatnonzero(live[d:]), min(pick, int(live[d:].sum())), replace=False)
         todo = np.zeros_like(live)
         todo[d + gates] = True
-        effects(d, at, c.A, c.B, c.T, V, live, todo, votes, P, prob, y, scale, D, moved, queue, shift, q)
+        if soft:
+            soft_effects(d, at, c.A, c.B, c.T, V, live, todo, votes, P, prob, y, scale, np.float32(pooled), near_prob, aim if local else near_prob, np.float32(local), np.float32(keen), D, moved, queue, shift, q)
+        else:
+            effects(d, at, c.A, c.B, c.T, V, live, todo, votes, P, prob, y, scale, D, moved, queue, shift, q)
         plans = []
         if free:
             read = np.zeros(d, bool)
@@ -386,7 +470,7 @@ def learn(c, X, y, P, rng, steps, pick, wires=128, inputs=-1., free=None, heat=.
             forward(d, at, c.A, c.B, c.T, V, votes, S)
             pool(S, P, Z)
             size = liveness(d, at, c.A, c.B, c.T, live) + (live[free.first:d].sum() if free else 0) if price else 0
-            return softmax(Z, y, scale, prob) + cost * size, old
+            return loss() + cost * size, old
         done, few, limit = False, plans, before + h
         while few:  # all together, then the better half, ...
             now, old = change(few)
@@ -511,6 +595,30 @@ def bank_units(encoding, x, window):
     return out
 
 
+def teach(files, W, a):
+    """Mean votes (classes, cases) of the networks in these files for the input bits W, in the units of the sum over a curve"""
+    out = 0.
+    for name in files.split(','):
+        m = np.load(name)
+        assert (str(m['encoding']), int(m['window']), int(m['stride'])) == (a.encoding, a.window, a.stride), 'another window'
+        for k in range(0, W.shape[1], 4096):
+            z = W[:, k:k + 4096].T.astype(np.float32)
+            for i in range(3):
+                z = z @ m[f'w{i}'].T + m[f'b{i}']
+                z = np.maximum(z, 0) if i < 2 else z
+            if k == 0:
+                votes = np.zeros((z.shape[1], W.shape[1]), np.float32)
+            votes[:, k:k + 4096] = z.T
+        out = out + votes / len(files.split(','))
+    return out / len(range(0, LENGTH + 1 - a.window, a.stride)) ** .5
+
+
+def shares(z):
+    """Softmax over the classes"""
+    z = np.exp(z - z.max(0))
+    return (z / z.sum(0)).astype(np.float32)
+
+
 def circuit(a, seed):
     """One run: train error, test error, gates in use, input bits, input bits in use, seconds. With --keep the units in use are saved for the other learners"""
     x, y, xt, yt = load(a)
@@ -518,7 +626,18 @@ def circuit(a, seed):
     P = len(range(0, LENGTH + 1 - a.window, a.stride))
     groups = encode(a.encoding, x, (x, xt)) if a.encoding != 'none' else ([], [])
     W, Wt = (window_bits(g, a.window, a.stride)[0] if g else np.zeros((0, len(z) * P), np.uint8) for g, z in zip(groups, (x, xt)))
-    free, first = None, len(W)
+    free, first, goal, aim, own = None, len(W), y, None, W.shape[1]  # own: cases of the real curves
+    assert not (a.free and (a.teacher or a.extra))
+    if a.teacher or a.extra:
+        goal = np.eye(10, dtype=np.float32)[y].T
+        if a.extra:
+            z, share = more_curves(x, y, a, seed)
+            W = np.concatenate([W, window_bits(encode(a.encoding, x, (z,))[0], a.window, a.stride)[0]], 1)
+            goal = np.concatenate([goal, share], 1)
+        if a.teacher:
+            votes = teach(a.teacher, W, a) / a.temper
+            goal = (1 - a.soft) * goal + a.soft * shares(votes.reshape(10, -1, P).sum(2))
+            aim = shares(a.keen * votes)
     if a.free:
         free = Free(x, first + a.slots, first, a.window, a.stride, P, a.free, a.change, rng, a.grid, 2 ** a.round if a.grid else 0)
         W = np.concatenate([W, np.stack([free.bits(u) for u in free.unit[first:]])])
@@ -532,7 +651,7 @@ def circuit(a, seed):
         from shared_scaling import learn as learn_old
         size = learn_old(c, W, y, P, rng, a.steps, a.wires, pick=a.pick)
     else:
-        size = learn(c, W, y, P, rng, a.steps, a.pick, a.wires, a.inputs, free, sharp0=a.sharp0, sharp=a.sharp, single=a.single, batch=a.batch, price=a.price, state=state)
+        size = learn(c, W, goal, P, rng, a.steps, a.pick, a.wires, a.inputs, free, sharp0=a.sharp0, sharp=a.sharp, single=a.single, batch=a.batch, price=a.price, state=state, aim=aim, pooled=a.pooled, local=a.local, keen=a.keen)
     seconds = state.seconds() if state else time.perf_counter() - start
     if free:
         for s in range(first, len(W)):
@@ -554,7 +673,14 @@ def circuit(a, seed):
         state.done()
     if a.votes:
         np.save(f'{a.votes}.{seed}', np.concatenate([counts(c, Wt, P), yt[None]]))
-    bad = [100 * float((counts(c, w, P).argmax(0) != z).mean()) for w, z in ((W, y), (Wt, yt))]
+    if a.teacher:  # how well it is imitated: other class than the teacher, and correlation of the votes of single positions
+        for name, w in (('train', W[:, :own]), ('extra', W[:, own:]), ('measured', Wt)):
+            if w.shape[1]:
+                mine, its = counts(c, w, 1), teach(a.teacher, w, a)
+                other_class = 100 * (mine.reshape(10, -1, P).sum(2).argmax(0) != its.reshape(10, -1, P).sum(2).argmax(0)).mean()
+                r = np.corrcoef((mine - mine.mean(0)).ravel(), (its - its.mean(0)).ravel())[0, 1]
+                print(f'seed {seed} {name}: not the class of the teacher {other_class:.1f}%, votes per position r = {r:.3f}')
+    bad = [100 * float((counts(c, w, P).argmax(0) != z).mean()) for w, z in ((W[:, :own], y), (Wt, yt))]
     return [*bad, size, len(W), int(live[:c.d].sum()), seconds, extra]
 
 
@@ -576,7 +702,10 @@ def other(a, seed):
         groups = encode(a.encoding, x, (x, xt))
     # channels of filters that do not fit at the end are 0 there
     F, Ft = (np.concatenate([np.pad(g.astype(np.float32), ((0, 0), (0, 0), (0, LENGTH - g.shape[2]))) for g in gs]).transpose(1, 0, 2) for gs in groups)
-    start = time.perf_counter()
+    if a.exact:  # the bits of the circuit's window, positions as places
+        F, Ft = (window_bits(g, a.window, a.stride) for g in groups)
+        F, Ft = (w.reshape(len(w), -1, P).transpose(1, 0, 2).astype(np.float32) for w, P in (F, Ft))
+    start, real = time.perf_counter(), len(F)
     if a.mode == 'forest':
         from sklearn.ensemble import RandomForestClassifier
         m = RandomForestClassifier(500, random_state=seed, max_features=a.features if a.features else 'sqrt').fit(F.reshape(len(F), -1), y)
@@ -593,21 +722,33 @@ def other(a, seed):
         class Window(nn.Module):
             def __init__(self):
                 super().__init__()
-                self.net = nn.Sequential(nn.Conv1d(F.shape[1], w, a.window, a.stride), nn.ReLU(), nn.Conv1d(w, w, 1), nn.ReLU(), nn.Conv1d(w, 10, 1))
+                self.net = nn.Sequential(nn.Conv1d(F.shape[1], w, *((1, 1) if a.exact else (a.window, a.stride))), nn.ReLU(), nn.Conv1d(w, w, 1), nn.ReLU(), nn.Conv1d(w, 10, 1))
 
             def forward(self, z):
                 z = self.net(z)
                 return z.sum(2) / z.shape[2] ** .5  # as the votes of the circuit are scaled
         m = Window()
     F, Ft, y, yt = torch.tensor(F), torch.tensor(Ft), torch.tensor(y), torch.tensor(yt)
+    goal = y
+    if a.extra:
+        assert a.exact
+        z, share = more_curves(x, y.numpy(), a, seed)
+        w, P = window_bits(encode(a.encoding, x, (z,))[0], a.window, a.stride)
+        F = torch.cat([F, torch.tensor(w.reshape(len(w), -1, P).transpose(1, 0, 2).astype(np.float32))])
+        goal = torch.cat([nn.functional.one_hot(y, 10).float(), torch.tensor(share.T)])
     o = torch.optim.AdamW(m.parameters(), a.rate, weight_decay=a.decay)
     for e in range(a.epochs):
         for g in o.param_groups:
             g['lr'] = a.rate * (1 - e / a.epochs)
         for i in torch.randperm(len(F)).split(100):
             o.zero_grad()
-            nn.functional.cross_entropy(m(F[i]), y[i]).backward()
+            nn.functional.cross_entropy(m(F[i]), goal[i]).backward()
             o.step()
+    F = F[:real]
+    if a.save:
+        layers = [t for t in m.net if isinstance(t, nn.Conv1d)]
+        parts = {f'{n}{i}': t.detach().numpy().reshape(len(t), -1).squeeze() for i, l in enumerate(layers) for n, t in (('w', l.weight), ('b', l.bias))}
+        np.savez(f'{a.save}.{seed}.npz', encoding=a.encoding, window=a.window, stride=a.stride, **parts)
     with torch.no_grad():
         bad = [100 * float((m(f).argmax(1) != z).float().mean()) for f, z in ((F, y), (Ft, yt))]
         if a.votes:  # to add up networks as well: the logarithms of their probabilities
@@ -701,6 +842,47 @@ def check():
             assert z1 == z2 and all((u == v).all() for u, v in ((a1.A, a2.A), (a1.B, a2.B), (a1.T, a2.T)))
             assert all((u[0] == v[0]).all() and (u[1] == v[1]).all() and u[2] == v[2] for u, v in zip(f1.unit, f2.unit))
     print('a run that is interrupted and continued ends exactly like one that is not')
+    # class shares and a loss at every position: the effect of single flips against a separate evaluation in plain numpy
+    E, P, J, d, scale, pooled, local, keen, tried = 12, 5, 4, 10, np.float32(.4), .7, .6, 1.7, 0
+    X = rng.integers(0, 2, (d, E * P)).astype(np.uint8)
+    goal, aim = (rng.dirichlet(np.ones(J) * .5, n).T.astype(np.float32) for n in (E, E * P))
+    for _ in range(3):
+        c = Circuit(d, J, 20, 4, rng)
+
+        def direct(change=None):
+            V = list(X.astype(int))
+            for k in range(c.K):
+                v = c.T[k] >> (V[c.A[k]] + 2 * V[c.B[k]]) & 1
+                if change and change[0] == k:
+                    v = v.copy()
+                    v[change[1]] = change[2]
+                V.append(v)
+            s = (2 * np.stack(V[-J * c.votes:]) - 1).reshape(J, c.votes, E * P).sum(1) * float(scale)
+            cross = lambda z, t: float((np.log(np.exp(z).sum(0)) - (t * z).sum(0)).sum())
+            return pooled * cross(s.reshape(J, E, P).sum(2), goal) + local * cross(keen * s, aim)
+        n, C, top = get_num_threads(), E * P, c.at[-1]
+        V, S, live = np.zeros((top, C), np.uint8), np.zeros((J, C), np.int16), np.zeros(top, bool)
+        V[:d] = X
+        forward(d, c.at, c.A, c.B, c.T, V, c.votes, S)
+        liveness(d, c.at, c.A, c.B, c.T, live)
+        Z, prob, near, q = np.zeros((J, E), np.int64), np.zeros((J, E), np.float32), np.zeros((J, C), np.float32), np.zeros((c.K, C), np.float32)
+        pool(S, P, Z)
+        assert abs(pooled * soft_loss(Z, goal, scale, prob) + local * soft_loss(S, aim, np.float32(keen * scale), near) - direct()) < 1e-3
+        buffers = np.zeros((n, top, C), np.uint8), np.zeros((n, top), np.uint8), np.zeros((n, top), np.int64), np.zeros((n, J, C), np.int16)
+        args = d, c.at, c.A, c.B, c.T, V, live, live, c.votes, P, prob
+        soft_effects(*args, goal, scale, np.float32(pooled), near, aim, np.float32(local), np.float32(keen), *buffers, q)
+        for g in np.flatnonzero(live[d:]):
+            for i in rng.integers(0, C, 6):
+                assert abs(direct((g, i, 0)) - direct((g, i, 1)) - q[g, i]) < 1e-3, (g, i)
+                tried += 1
+        # shares of 0 and 1 are classes: the same as before
+        classes, q2 = rng.integers(0, J, E), np.zeros_like(q)
+        hard = np.eye(J, dtype=np.float32)[classes].T
+        assert abs(softmax(Z, classes, scale, prob) - soft_loss(Z, hard, scale, prob)) < 1e-3
+        effects(*args, classes, scale, *buffers, q)
+        soft_effects(*args, hard, scale, np.float32(1), near, aim, np.float32(0), np.float32(1), *buffers, q2)
+        assert np.abs(q - q2)[live[d:]].max() < 1e-4
+    print(f'{tried} flips with class shares and a loss per position: the effect on the loss is right')
 
 
 if __name__ == '__main__':
@@ -731,6 +913,16 @@ if __name__ == '__main__':
     p.add_argument('--batch', type=int, default=0, help='learn on so many examples at a time, 0: all')
     p.add_argument('--price', type=float, default=0., help='nats per gate and free unit in use')
     p.add_argument('--votes', default='', help='file for the votes on the measured curves')
+    p.add_argument('--teacher', default='', help='networks saved by window --exact --save, with commas; learn their mean')
+    p.add_argument('--soft', type=float, default=1., help='share of the teacher in the class probabilities, the rest from the labels')
+    p.add_argument('--temper', type=float, default=1., help='divides the votes of the teacher')
+    p.add_argument('--pooled', type=float, default=1., help='weight of the loss of the curves')
+    p.add_argument('--local', type=float, default=0., help='weight of the loss of every single position against the teacher')
+    p.add_argument('--keen', type=float, default=1., help='sharpness of the votes in that loss, compared with the loss of the curves')
+    p.add_argument('--extra', type=int, default=0, help='so many more curves made from the training curves')
+    p.add_argument('--kind', default='small', choices=['small', 'mix'], help='small changes, or mixtures of two curves')
+    p.add_argument('--exact', action='store_true', help='window: read exactly the bits of the window of the circuit')
+    p.add_argument('--save', default='', help='window --exact: file for the weights')
     p.add_argument('--old', action='store_true', help='use shared_scaling.learn itself')
     p.add_argument('--width', type=int, default=64, help='of the networks')
     p.add_argument('--decay', type=float, default=1.)
