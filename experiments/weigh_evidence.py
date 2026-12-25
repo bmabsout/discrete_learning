@@ -24,7 +24,8 @@ separate circuits bring beyond a common one, and if none does, separate circuits
   python weigh_evidence.py check
   python weigh_evidence.py learn --half-mirrored
   python weigh_evidence.py learn --half-mirrored --groups --window 8 --stride 1 --sharp0 1.4 --sharp 1.4 --begin 0.3
-  ... --explain 0.25 --enough 0.75    a decision that does not depend on the size of the circuit
+  ... --explain 0.25 --enough 0.75    a decision meant not to depend on the size of the circuit. It does: it failed at 1408 gates
+  ... --explain 0.25 --enough 0.75 --rival one    the repaired decision
 """
 import argparse
 import os
@@ -164,22 +165,29 @@ def explained(b, same):
     return float(1 - D[within].mean() / max(1e-9, D[off].mean())) if within.any() else 1.
 
 
-def decide_by_groups(worth, part, explain, enough):
+def decide_by_groups(worth, part, explain, enough, rival='best'):
     """
     The same, but separate circuits are compared with nothing: what they are worth depends on the size of the circuit.
     part: what groups explain of the disagreement between positions. Below `explain` there are no groups, so separate
     circuits. If groups are worth more than separate circuits, positions gain from more evidence, not from being
     different: one circuit. Otherwise the fewest groups that bring `enough` of what the best groups bring
+    rival='one': one circuit only if that itself is worth at least as much as separate circuits, as in `decide`. Real
+    groups can also be worth more than separate circuits. If no groups are worth more than one circuit, separate circuits
     """
     one, some, alone = worth[0], worth[1:-1], worth[-1]
     if part < explain:
         return len(worth) - 1
-    if max(one, some.max()) >= alone or one >= some.max():
+    if rival == 'one':
+        if one >= alone:
+            return 0
+        if one >= some.max():
+            return len(worth) - 1
+    elif max(one, some.max()) >= alone or one >= some.max():
         return 0
     return 1 + int((some >= one + enough * (some.max() - one)).argmax())
 
 
-def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.5, held=.1, begin=.7, memory=500, ridge=.1, loyal=.33, own=None, blind=False, groups=False, enough=.6, stay=False, explain=None, watch=None):
+def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.5, held=.1, begin=.7, memory=500, ridge=.1, loyal=.33, own=None, blind=False, groups=False, enough=.6, stay=False, explain=None, rival='best', watch=None):
     """
     begin: before this share of the steps the evidence counts equally, so there is one circuit. Then the decision is
     made, and the examples kept out take part too.
@@ -187,7 +195,7 @@ def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.
     loyal: stay with one circuit if that is worth at least this share of the best way.
     groups: the ways are one circuit, groups of positions, and a circuit for each, see `decide` (which uses `enough`
     in place of `loyal`).
-    explain: with groups, decide by `decide_by_groups` instead.
+    explain: with groups, decide by `decide_by_groups` instead. rival: see there.
     Controls: stay always keeps one circuit, all else as in the rule. own is a fixed weight of a position on itself, with no examples kept out. blind always takes the regression
     """
     c, P, E = m.c, m.P, X.shape[1]
@@ -225,7 +233,7 @@ def learn(m, X, y, rng, steps, pick=8, wires=128, sharp0=.03, sharp=1., inputs=.
             elif groups and explain is not None and not stay:
                 ways = ways[:1] + group(b, counts) + ways[-1:]
                 m.part = explained(b, ways[1 + counts.index(3)])  # three groups; also for the output
-                picked = decide_by_groups(worth[:-1], m.part, explain, enough)
+                picked = decide_by_groups(worth[:-1], m.part, explain, enough, rival)
                 W = ways[picked]
             else:
                 picked = len(ways) if blind else 0 if stay else decide(worth[:-1], enough) if groups else 0 if worth[0] >= loyal * worth.max() else int(worth.argmax())
@@ -345,6 +353,8 @@ def check():
     assert [decide(np.array(w), .6) for w in ([5, 9, 9, 4], [1, 3, 8, 10], [1, 2, 3, 10])] == [0, 2, 3]
     for w, part, way in (([5, 9, 9, 4], .5, 0), ([1, 8, 9, 10], .1, 3), ([1, 3, 8, 10], .5, 2), ([4, 7, 8, 20], .5, 1), ([4, 8, 9, 8], .5, 0)):
         assert decide_by_groups(np.array(w), part, .25, .75) == way
+    for w, part, way in (([5, 9, 9, 4], .5, 0), ([1, 8, 9, 10], .1, 3), ([30, 51, 80, 88, 86], .6, 2), ([4, 4, 4, 9], .5, 3), ([4, 4, 4, 4], .5, 0)):
+        assert decide_by_groups(np.array(w), part, .25, .75, 'one') == way
     b = np.array([1, 1, 0, 0, 1])[:, None] == np.array([1, 1, 0, 0, 1])  # and the groups
     assert ((group(b * 3. + rng.normal(size=(5, 5)) * .3, [2])[0] > 0) == b).all()
     assert explained(b * 1., group(b * 1., [2])[0]) > .99 and explained(np.eye(6) + .5, group(np.eye(6) + .5, [2])[0]) < .01
@@ -372,6 +382,7 @@ if __name__ == '__main__':
     p.add_argument('--groups', action='store_true', help='choose between one circuit, groups of positions and a circuit for each')
     p.add_argument('--enough', type=float, default=.6, help='with --groups: share of the gain of separate circuits that groups must bring')
     p.add_argument('--explain', type=float, help='with --groups: the decision that does not depend on size, with separate circuits if three groups explain less than this share of the disagreement between positions. --enough is then the share of the gain of the best groups')
+    p.add_argument('--rival', choices=['best', 'one'], default='best', help='with --explain: one circuit if the best of one circuit and groups (best) or only if one circuit itself (one) is worth at least as much as separate circuits')
     p.add_argument('--stay', action='store_true', help='control: the same, but always stay with one circuit')
     p.add_argument('--held', type=float, default=.1, help='share of the examples kept out to learn the weights')
     p.add_argument('--begin', type=float, default=.7, help='share of the steps with one circuit, then the decision')
@@ -406,7 +417,7 @@ if __name__ == '__main__':
                     if a.verbose and a.groups and step < a.begin * a.steps:
                         print(step + 1, *(''.join(chr(97 + i) for i in np.unique(w, axis=0, return_inverse=True)[1].ravel()) for w in ways[1:-1]))
             m = Positions(len(X), 10, a.gates // a.depth, a.depth, P, rng)
-            live, W, picked = learn(m, X, y, rng, a.steps, a.pick, sharp0=a.sharp0, sharp=a.sharp, inputs=a.inputs, held=a.held, begin=a.begin, memory=a.memory, ridge=a.ridge, loyal=a.loyal, own=a.own, blind=a.blind, groups=a.groups, enough=a.enough, stay=a.stay, explain=a.explain, watch=watch)
+            live, W, picked = learn(m, X, y, rng, a.steps, a.pick, sharp0=a.sharp0, sharp=a.sharp, inputs=a.inputs, held=a.held, begin=a.begin, memory=a.memory, ridge=a.ridge, loyal=a.loyal, own=a.own, blind=a.blind, groups=a.groups, enough=a.enough, stay=a.stay, explain=a.explain, rival=a.rival, watch=watch)
             chosen = '' if a.own is not None else f', decided {([1, *(k for k in GROUPS if k < P), P, "regression"] if a.groups else [*SELF, "regression"])[picked]}{" circuits" if a.groups else ""}'
             if a.own is None:  # which position belongs where
                 chosen += ' ' + ' '.join(map(str, np.unique(W, axis=0, return_inverse=True)[1].ravel()))
@@ -416,4 +427,4 @@ if __name__ == '__main__':
                 np.savez_compressed(os.path.join(a.save, name), A=m.A, B=m.B, T=m.T, live=live, W=W, worths=worths, memory=a.memory)
             train, test = (100 * float((m.run(x).argmax(0) != z).mean()) for x, z in ((X, y), (Xt, yt)))
             loss = softmax(m.run(X), y, np.float32(1 / (m.c.votes * P) ** .5), np.zeros((10, len(y)), np.float32))
-            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "in order"}{", place as input" if a.place else ""} | {f"own weight {a.own:g}" if a.own is not None else f"held {a.held:g}, memory {a.memory:g}, ridge {a.ridge:g}, {"stay" if a.stay else "blind" if a.blind else f"explain {a.explain:g} (here {m.part:.2f}), enough {a.enough:g}" if a.groups and a.explain is not None else f"enough {a.enough:g}" if a.groups else f"loyal {a.loyal:g}"}"}, begin {a.begin:g}, sharpness {a.sharp0:g} to {a.sharp:g}{chosen} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | loss {loss:.0f} | regression: weight on itself / on the first or last four from there / gates alike [worth of each way, last the regression], over time: {" ".join(track)} | {"at work per position %.0f, different gates %d" % counted(m, live)} | {took:.0f} s', flush=True)
+            print(f'{"half mirrored" if a.half_mirrored else "shuffled" if a.shuffled else "in order"}{", place as input" if a.place else ""} | {f"own weight {a.own:g}" if a.own is not None else f"held {a.held:g}, memory {a.memory:g}, ridge {a.ridge:g}, {"stay" if a.stay else "blind" if a.blind else f"explain {a.explain:g} (here {m.part:.2f}), enough {a.enough:g}{", rival one" if a.rival == "one" else ""}" if a.groups and a.explain is not None else f"enough {a.enough:g}" if a.groups else f"loyal {a.loyal:g}"}"}, begin {a.begin:g}, sharpness {a.sharp0:g} to {a.sharp:g}{chosen} | seed {seed} | wrong: train {train:5.1f}% test {test:5.1f}% | loss {loss:.0f} | regression: weight on itself / on the first or last four from there / gates alike [worth of each way, last the regression], over time: {" ".join(track)} | {"at work per position %.0f, different gates %d" % counted(m, live)} | {took:.0f} s', flush=True)
