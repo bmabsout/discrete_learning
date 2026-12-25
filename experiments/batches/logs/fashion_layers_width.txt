@@ -1,0 +1,59 @@
+# fashion_layers_width, report of the batch session
+
+Neither layers nor width pay on tuning images. Two layers of 512 do as well as three as far as three seeds can tell, and width 1024 only lowers training error, even with twice the time. I recommend two layers of 512 as the new base, since it is smaller and faster per step.
+
+All runs finished: 58000 Fashion images, plain, 50 votes at .8, seeds 1-3, tuning images only. (c) and (b) are the same run, read after 3600 s and 7200 s. The reference is a rerun of 512:8:2 512:1:1 512:1:1 with two runs at a time, like the others.
+
+RESULTS (tuning / training error in %)
+
+| setting | seed 1 | seed 2 | seed 3 | mean | mean steps |
+|---|---|---|---|---|---|
+| reference: three layers of 512, 3600 s | 10.15 / 5.68 | 10.65 / 5.61 | 11.00 / 5.45 | 10.60 / 5.58 | 10550 |
+| (a) two layers of 512, 3600 s | 10.40 / 5.62 | 10.55 / 5.84 | 10.20 / 5.76 | 10.38 / 5.74 | 13469 |
+| (c) three layers of 1024, 3600 s | 10.35 / 5.14 | 10.30 / 5.37 | 10.45 / 5.44 | 10.37 / 5.32 | 6036 |
+| (b) three layers of 1024, 7200 s | 10.30 / 4.50 | 10.55 / 4.79 | 10.55 / 4.68 | 10.47 / 4.66 | 13529 (total) |
+
+| setting | gates at work, seeds 1 / 2 / 3 | steps without a change, last fifth |
+|---|---|---|
+| reference | 3486 / 3504 / 3500 of 3536 | 64-70% |
+| (a) | 3017 / 3020 / 3011 of 3024 | 73-79% |
+| (c) | 4709 / 4638 / 4633 of 5072 | 35-44% |
+| (b) | 4807 / 4759 / 4776 of 5072 | 64-67% |
+
+DIFFERENCES, paired by seed, in points (mean, standard error over 3 seeds in brackets)
+
+| comparison | tuning, seeds 1 / 2 / 3 | tuning mean | training mean |
+|---|---|---|---|
+| layers: (a) - reference | +.25 / -.10 / -.80 | -.22 (.31) | +.16 (.11) |
+| width, equal time: (c) - reference | +.20 / -.35 / -.55 | -.23 (.22) | -.26 (.15) |
+| time at 1024: (b) - (c) | -.05 / +.25 / +.10 | +.10 (.09) | -.66 (.05) |
+| both: (b) - reference | +.15 / -.10 / -.45 | -.13 (.17) | -.92 (.13) |
+| (b) - (a) | -.10 / .00 / +.35 | +.08 (.14) | -1.08 (.02) |
+
+WHAT THIS SHOWS
+- No tuning difference is resolved.
+- (b) against (a) is the clearest case: 1.1 points less training error in every seed, with no gain in tuning error. The gap between tuning and training error grows from 4.6 to 5.8 points. Extra capacity goes into fitting the training images.
+- The negative means against the reference come mostly from its seed 3 (11.00). I would not read them as gains.
+- The noise is large. The same three reference seeds, stopped at different step counts by the load of the machine, have now given means of 10.18, 10.43 and 10.60.
+
+PREDICTIONS (written before the memory test)
+- 33, (a) about 10.5 / 6.2: tuning right (10.38, not resolved), training missed (5.74, and higher in 2 of 3 seeds, not 3). 28% more steps, inside 10-30%.
+- 34, (c) about 10.4 / 5.3 with 60% of the steps: right (10.37 / 5.32, 57%).
+- 35, (b) about 10.2 / 4.6, tuning 0 to .4 below (c): training right (4.66), tuning missed (10.47, .10 above (c)).
+- 36, memory about 7.4 GB: 7.06 at the highest, 11.28 for the pair (limit 13.35).
+
+LIMITS
+- Three seeds, and the standard errors cover seeds only. All runs share the same 2000 tuning images; one result has a standard error of about .7 points from those images alone.
+- "As well as three layers" means no difference seen, not proven equal: .4 points either way would fit these runs.
+- I did not run 512 for 7200 s, so the effect of time is measured only at width 1024.
+- The added layers have window 1. They add logic but no wider view: every gate sees 8x8 of the 14x14 image. Layers that widen the view were not tested here.
+
+RECOMMENDATION
+1. Base from now on: 512:8:2 512:1:1, 50 votes at .8. It has 14% fewer gates, and no width or time beyond it paid.
+2. Before the next comparison, enlarge the tuning set. For example, 10000 tuning and 50000 training images would bring the error of one result from .7 to about .3 points. Effects of .2 to .3 can't be settled with 2000 images. It means new reference runs, because the training set changes.
+3. Then test what the circuit can see, at equal size: a second layer with a window larger than 1. Size is not what limits it.
+I have not started 2 or 3.
+
+CODE: --save and --resume are only in my scratchpad copy, not in yours. The diff goes on top of the version you committed (images_stacked.py 1b4c2350... before, b13c834c... after). /tmp/claude-0/s/552038312204/scratchpad/resume.diff, sha256 32529f67c82211c802a97f9de09394a37514e9bc09eb313087b20b3dec787917. Tell me if you want it as a message.
+
+Rules kept: no commits, pushes or posts, --final never used, branch untouched. Nothing is running now. Raw lines: /tmp/claude-0/s/552038312204/scratchpad/size2.log (in my container).
