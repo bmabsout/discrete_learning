@@ -85,18 +85,27 @@ def differences(small, move):
     return out
 
 
-def compared(train, test, move, n):
-    """Bits (thresholds, 14, 14, examples) for both. The thresholds come from the first"""
+def moved(x, down, right, mirror):
+    """Copies of the images (examples, rows, columns): mirrored left to right, then shifted. What comes in from outside is background, 0"""
+    x, out, (r, c) = x[:, :, ::-1] if mirror else x, np.zeros_like(x), inner((down, right), x.shape[1])
+    out[:, r.start + down:r.stop + down, c.start + right:c.stop + right] = x[:, r, c]
+    return out
+
+
+def compared(train, test, move, n, original=None):
+    """Bits (thresholds, 14, 14, examples) for both. The thresholds come from the first, or from `original`"""
     D = [differences(z, move) for z in (train, test)]
-    seen = D[0][~np.isnan(D[0]) & (D[0] != 0)]
+    seen = D[0] if original is None else differences(original, move)
+    seen = seen[~np.isnan(seen) & (seen != 0)]
     levels = np.quantile(seen, np.arange(1, n + 1) / (n + 1))
     return [np.stack([z >= l for l in levels]).astype(np.uint8).transpose(0, 2, 3, 1) for z in D]
 
 
-def load(folder, name, examples, bits, how, final, compare=(), compare_bits=2):
+def load(folder, name, examples, bits, how, final, compare=(), compare_bits=2, copy=None):
     """
     Bits (thresholds, 14, 14, examples) and labels, for learning and for judging. With `compare` (offsets)
-    also two lists, for learning and for judging, with the bits of every offset
+    also two lists, for learning and for judging, with the bits of every offset. copy (down, right, mirror): instead of the
+    training images copies of them, moved by whole pixels of the original 28x28 images. All thresholds are those without `copy`
     """
     x, y = read(folder, name, 'train')
     order = np.random.default_rng(0).permutation(len(x))
@@ -107,10 +116,13 @@ def load(folder, name, examples, bits, how, final, compare=(), compare_bits=2):
         xt, yt = x[held], y[held]
     x, y = x[use], y[use]
     small = [z.reshape(-1, 14, 2, 14, 2).mean((2, 4)) for z in (x, xt)]
-    levels = np.quantile(small[0][small[0] > 0], np.arange(1, bits + 1) / (bits + 1))
+    original = small[0]
+    if copy:
+        small[0] = moved(x, *copy).reshape(-1, 14, 2, 14, 2).mean((2, 4))
+    levels = np.quantile(original[original > 0], np.arange(1, bits + 1) / (bits + 1))
     X, Xt = (change(np.stack([z > l for l in levels]).astype(np.uint8).transpose(0, 2, 3, 1), how) for z in small)
     if compare:
-        both = [compared(*small, move, compare_bits) for move in compare]
+        both = [compared(*small, move, compare_bits, original) for move in compare]
         return X, y, Xt, yt, [b[0] for b in both], [b[1] for b in both]
     return X, y, Xt, yt
 

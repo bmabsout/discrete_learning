@@ -10,17 +10,24 @@ The last layer votes for the classes at every place of the last grid, with its o
 parts of the image, as in images.py. A 6:2 window and two 1:1 layers are the circuit of `images.py --version fixed --depth 4`.
 Inputs are the bits of images.py: thresholds of a pixel, and comparisons of two pixels that are both in the window.
 
+--copies adds copies of the training images: 'mirror' left to right, 'shift' by one pixel of the 28x28 images in each of
+the four directions, both: every shift also mirrored (2, 5 or 10 times the images). Use it with --batch, or a step takes all of
+them and memory grows alike. Thresholds and the training error are those of the original images.
+
   python images_stacked.py check
   python images_stacked.py learn --folder DIR --images fashion --layers 128:3:1 128:1:1 128:2:2 128:1:1 128:3:1 128:1:1 --seconds 300
 """
 import argparse
+import gzip
+import os
+import tempfile
 import time
 
 import numpy as np
 from numba import get_num_threads, njit
 
 from discover_sharing import TABLES, swap
-from images import WAYS, add_pairs, load, offset, regions, windows
+from images import WAYS, add_pairs, load, moved, offset, regions, windows
 from scaling import forward, gate, liveness, readers
 from shared_scaling import softmax
 from stacked import Stack, changes, effects, joint, options, progress, quadrants, shifted
@@ -112,10 +119,22 @@ class Grid(Stack):
         return np.concatenate(out, 1)
 
 
-def learn(m, X, y, steps, pick=8, wires=128, inputs=.3, sharp0=.4, sharp=.4, tries=10, seconds=0, batch=0, watch=None):
+class Packed:
+    """Bits (channels, examples, places), eight in a byte. [:, some] gives those of some examples"""
+    def __init__(self, parts):
+        parts = [(np.packbits(x, axis=2), x.shape[2]) for x in parts]
+        self.B, self.places = np.concatenate([b for b, _ in parts], 1), parts[0][1]
+        self.shape = (*self.B.shape[:2], self.places)
+
+    def __getitem__(self, some):
+        return np.unpackbits(self.B[some], axis=2, count=self.places)
+
+
+def learn(m, X, y, steps, pick=8, wires=128, inputs=.3, sharp0=.4, sharp=.4, tries=10, seconds=0, batch=0, watch=None, hold=1):
     """
     X (channels, examples, places). As stacked.learn with way='first': one gate after the other gets a fresh exact estimate, and the
-    first of its `tries` best changes that lowers the real loss stays. batch: every step sees that many examples, in turn
+    first of its `tries` best changes that lowers the real loss stays. batch: a step sees that many examples,
+    in turn, and the next ones follow after `hold` steps
     """
     rng, d, at, n = m.rng, m.d, m.at, get_num_threads()
     E = min(batch or X.shape[1], X.shape[1])
@@ -143,7 +162,7 @@ def learn(m, X, y, steps, pick=8, wires=128, inputs=.3, sharp0=.4, sharp=.4, tri
         for g in np.flatnonzero(~used):  # free trial structure
             m.src[g], m.T[g] = m.draw(m.layer[g], 2, inputs), rng.integers(1, 15)
             put(g)
-        if step == 0 or E < len(y):
+        if step == 0 or E < len(y) and step % hold == 0:
             if now + E > len(order):
                 order, now = rng.permutation(len(y)) if E < len(y) else np.arange(len(y)), 0
             some, now = order[now:now + E], now + E
@@ -190,8 +209,55 @@ def bits(X, pairs, moves, compare_bits):
     return np.ascontiguousarray(X.reshape(len(X), -1, X.shape[3]).transpose(0, 2, 1)), [(0, 0)] * (len(X) - compare_bits * len(moves)) + [v for v in moves for _ in range(compare_bits)]
 
 
+def versions(copies):
+    """(down, right, mirror) for the training images and the copies that --copies names, the original first"""
+    shifts = [(0, 0), *([(0, 1), (0, -1), (1, 0), (-1, 0)] if 'shift' in copies else [])]
+    return [(*s, m) for m in ([False, True] if 'mirror' in copies else [False]) for s in shifts]
+
+
+def check_copies(rng):
+    x = rng.integers(0, 256, (70, 28, 28)).astype(np.uint8)
+    x[rng.random(x.shape) < .3] = 0
+    assert (moved(x, 0, 0, False) == x).all() and (moved(moved(x, 0, 0, True), 0, 0, True) == x).all()
+    for down, right, mirror in [*versions(['shift', 'mirror']), (3, -2, True)]:  # pixel by pixel
+        z = moved(x, down, right, mirror)
+        for i in range(28):
+            for j in range(28):
+                a, b = i - down, j - right
+                inside = 0 <= a < 28 and 0 <= b < 28
+                assert (z[:, i, j] == (x[:, a, 27 - b if mirror else b] if inside else 0)).all()
+    assert [len(set(versions(c))) for c in ([], ['mirror'], ['shift'], ['shift', 'mirror'])] == [1, 2, 5, 10] and versions(['shift', 'mirror'])[0] == (0, 0, False)
+
+    # the bits: a copy that is not moved is the original; mirrored, and shifted by a whole pixel of the 14x14 image, they move along
+    pairs = [offset('right1'), offset('down1')]
+    x = rng.integers(0, 256, (2100, 28, 28)).astype(np.uint8)
+    with tempfile.TemporaryDirectory() as folder:
+        os.mkdir(os.path.join(folder, 'fashion'))
+        for kind, head, z in (('images-idx3', 16, x), ('labels-idx1', 8, rng.integers(0, 10, len(x)).astype(np.uint8))):
+            with gzip.open(os.path.join(folder, 'fashion', f'train-{kind}-ubyte.gz'), 'wb') as f:
+                f.write(bytes(head) + z.tobytes())
+        plain, same, mirrored, down = (load(folder, 'fashion', 100, 4, 'none', False, pairs, 2, copy) for copy in (None, (0, 0, False), (0, 0, True), (2, 0, False)))
+    for a in (same, mirrored, down):  # labels and tuning images stay in any case
+        assert (a[1] == plain[1]).all() and (a[2] == plain[2]).all() and (a[3] == plain[3]).all() and all((u == v).all() for u, v in zip(a[5], plain[5]))
+    assert (same[0] == plain[0]).all() and all((u == v).all() for u, v in zip(same[4], plain[4]))
+    assert (mirrored[0] == plain[0][:, :, ::-1]).all() and (mirrored[4][1] == plain[4][1][:, :, ::-1]).all() and (mirrored[4][0] != plain[4][0]).any()
+    assert (down[0][:, 1:] == plain[0][:, :-1]).all() and not down[0][:, 0].any() and all((u[:, 1:-1] == v[:, :-2]).all() for u, v in zip(down[4], plain[4]))
+
+    X, y = rng.integers(0, 2, (3, 50, 81)).astype(np.uint8), rng.integers(0, 3, 50)
+    P, some = Packed([X[:, :20], X[:, 20:]]), rng.permutation(50)[:30]
+    assert P.shape == X.shape and (P[:, some] == X[:, some]).all() and (P[:, 7:33] == X[:, 7:33]).all()
+    code = []
+    for Z in (X, P):
+        m = Grid([(0, 0), (0, 1), (1, -1)], 9, [(6, 3, 1), (4, 2, 2)], 2, 3, np.random.default_rng(1), 2)
+        learn(m, Z, y, 60, 3, 20, batch=30, hold=4)
+        code.append((m.src, m.T, m.run(Z)))
+    assert all((u == v).all() for u, v in zip(*code))
+    print('copies: shifted by 0 equal to the original, images and bits; shifted and mirrored right pixel by pixel; tuning images and thresholds unchanged; the same circuit from packed bits')
+
+
 def check():
     rng = np.random.default_rng(0)
+    check_copies(np.random.default_rng(1))
     # what a gate of the first layer can read is what a window of images.py holds, bit by bit
     pairs = [offset(f'{w}{k}') for w in WAYS for k in (1, 2)]
     X, Z = rng.integers(0, 2, (3, 14, 14, 40)).astype(np.uint8), [rng.integers(0, 2, (2, 14, 14, 40)).astype(np.uint8) for _ in pairs]
@@ -290,8 +356,8 @@ def check():
             forward(m.d, m.at, *code, Z, m.votes, F)
             liveness(m.d, m.at, *code, now)
             assert (Z == V).all() and (F == S).all()
-        for batch in (0, 20):
-            learn(m, X, y, 150, 3, 20, batch=batch, watch=watch)
+        for batch, hold in ((0, 1), (20, 1), (20, 7)):
+            learn(m, X, y, 150, 3, 20, batch=batch, watch=watch, hold=hold)
         learn(m, X, y, 300, 3, 20)
         print(f'  after every step signals and votes equal a fresh evaluation; learning: {100 * (m.run(X).argmax(0) != y).mean():.0f}% wrong on {E} random examples')
 
@@ -311,6 +377,8 @@ if __name__ == '__main__':
     p.add_argument('--steps', type=int, default=3000)
     p.add_argument('--seconds', type=float, default=0, help='run for this much processor time instead of --steps')
     p.add_argument('--batch', type=int, default=0, help='examples per step, 0: all')
+    p.add_argument('--hold', type=int, default=1, help='steps with the same batch')
+    p.add_argument('--copies', nargs='*', default=[], choices=['mirror', 'shift'], help='also learn from copies of the training images; use with --batch')
     p.add_argument('--pick', type=int, default=8)
     p.add_argument('--wires', type=int, default=128)
     p.add_argument('--tries', type=int, default=10)
@@ -325,9 +393,16 @@ if __name__ == '__main__':
     pairs = [offset(name) for name in a.compare]
     X, y, Xt, yt, *both = load(a.folder, a.images, a.examples, a.bits, 'none', False, pairs, a.compare_bits)  # never the official test images
     (X, moves), (Xt, _) = (bits(x, both[i] if both else [], pairs, a.compare_bits) for i, x in enumerate((X, Xt)))
+    Z, z = X, y  # what the circuit learns from
+    if a.copies:
+        def copy(how):
+            W, _, _, _, *more = load(a.folder, a.images, a.examples, a.bits, 'none', False, pairs, a.compare_bits, how)
+            return bits(W, more[0] if more else [], pairs, a.compare_bits)[0]
+        Z = Packed(copy(how) for how in versions(a.copies))  # one after the other, to save memory
+        z = np.tile(y, len(versions(a.copies)))
     start = time.perf_counter()
     m = Grid(moves, 14, [tuple(int(v) for v in l.split(':')) for l in a.layers], a.votes, 10, np.random.default_rng(a.seed), a.regions)
-    used = learn(m, X, y, a.steps, a.pick, a.wires, a.inputs, a.sharp0, a.sharp, a.tries, a.seconds, a.batch)
+    used = learn(m, Z, z, a.steps, a.pick, a.wires, a.inputs, a.sharp0, a.sharp, a.tries, a.seconds, a.batch, hold=a.hold)
     took = time.perf_counter() - start
     train, test = (100 * (m.run(x).argmax(0) != z).mean() for x, z in ((X, y), (Xt, yt)))
     idle = ' '.join(f'{100 * np.mean(np.array(k) == 0):.0f}' for k in np.array_split(m.kept, 5))
