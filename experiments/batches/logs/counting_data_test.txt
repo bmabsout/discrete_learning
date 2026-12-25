@@ -1,0 +1,48 @@
+# counting_data_test, report of the batch session
+
+REPORT, generalisation test (38e5cb2, counting.py unchanged): all 8 runs are done, 4000, 16000 and 64000 examples.
+
+RESULT: my reading was wrong as I stated it. From 16000 to 64000 curves the train-test gap shrinks from 2.00 to 0.70, but held error stays the same (5.10 -&gt; 5.00). Training error rises to meet it (3.10 -&gt; 4.30). So with these stages and this circuit more data no longer helps. At 64000 nearly all of the error is there on the training curves too, so it comes from fitting: search, or what this circuit can express.
+
+Mirrored 20:40, 64 votes, no judge, 15.6M examples per run, same 10000 held curves, train / held in %:
+examples  stages                                    seed 1    seed 2    mean        gap    seconds
+4000      1000:4000 4000:2900                       0.0/5.7   0.1/6.1   0.05/5.90   5.85   5351, 5363
+16000     1000:4000 4000:1500 16000:350             3.2/5.2   3.0/5.0   3.10/5.10   2.00   5693, 5671
+64000 A   1000:4000 4000:1500 16000:350             4.3/5.0   4.3/5.0   4.30/5.00   0.70   5687, 5804
+64000 B   1000:4000 4000:1500 16000:150 64000:50    4.4/5.1   4.6/4.8   4.50/4.95   0.45   6039, 5054
+A has exactly the 16000 schedule, so only the data differ. B has your stage over all 64000 curves: no visible difference from A.
+
+HOW THIS FITS WITH counting_votes_steps: there, 23000 judged steps at 16000 examples lowered training error (3.25 -&gt; 2.45) but not test error. So at 16000, fitting harder alone did not help, and more data alone does not help either. This may mean that both are needed together, but no run has tested that.
+
+PREDICTIONS (written before each start)
+- 4000: 1.5/8.3, got 0.05/5.90. Far off. 16000: 2.8/4.9, got 3.10/5.10.
+- 16000 at least 2 points below 4000 (93 %): NO, 0.80.
+- 64000 A: 4.2/4.8 (gap 0.6), got 4.30/5.00 (0.70). B: 4.4/4.95 (gap 0.55), got 4.50/4.95 (0.45).
+- Gap of A below 1.0 (90 %): yes. Held A below 5.10 (80 %): yes, but only by 0.10, which is nothing. By at least 0.5 (22 %): no. Training error higher than at 16000 in both seeds (95 %): yes. B better than A (35 %): by 0.05, a tie.
+- Held stays at 4.6 or more with a gap below 1.0, so fitting is the limit (80 %): yes.
+
+CIRCUITS      layer 1 at work   of these place   layer 2 place (of 640)   comparators   two-input gates per place
+4000          303 / 295         129 / 130        39 / 47                  317 / 312     4061 / 4001
+16000         271 / 268         126 / 128        101 / 88                 333 / 339     4130 / 4176
+64000 A       247 / 262         125 / 117        106 / 109                324 / 340     4086 / 4195
+64000 B       259 / 255         122 / 125        105 / 85                 341 / 339     4152 / 4200
+Only about half of the 512 gates in layer 1 are at work, so a wider layer 1 is unlikely to be what is missing (1024 did not help earlier either).
+
+SUGGESTION, not started: 64000 examples with more fitting. Either (a) --votes 128 with schedule A, or (b) 64 votes with --judge 64000 --tries 8 --stages 1000:23000. Votes are the only thing that clearly helped so far, so I would begin with (a). If held error then falls clearly below 5.0, both were needed together. Memory must be measured first.
+
+CAVEATS: 2 seeds, one data seed. Standard error of one held number about 0.2, but all runs share the held curves. "Fitting is the limit" holds for this fixed amount of computation; these runs do not separate search from circuit size. About 16 % of the rounded held values differ between data sizes, because the rounding range comes from the training curves. These are held curves, so not exactly comparable with the 4.85 on the test curves.
+
+INTERRUPTIONS: B seed 1 was killed for lack of memory when its 64000 stage began. My mistake: I had judged that three runs side by side would fit. The last save was at most a few minutes old. B seed 2 was stopped by the time limit. Both continued from KEEP_STATE, two at a time.
+
+RESULT LINES (command part: counting.py learn --data 7 --single --wires 4 --layers 512:8:1 --votes 64 --round 6 --encoding none --free 0:7 --beyond --pool 64000 --held 10000 --forms one,pair,place --mirror 20:40, then as shown; thresholds left out here):
+--examples 4000 --stages 1000:4000 4000:2900 --seeds 1 || train 0.0% held 5.7% | 5351 s | 317 comparators on 1704 wires, 4061 two-input gates | layer 1: 129 of 303, 132 wires; layer 2: 39 of 640, 39 wires | place wires over time 0 148 195 189 176 177 165 170 171 148 164 151 173 175 173 167 173 173 175 171
+--examples 4000 --stages 1000:4000 4000:2900 --seeds 2 || train 0.1% held 6.1% | 5363 s | 312 comparators on 1730 wires, 4001 two-input gates | layer 1: 130 of 295, 134 wires; layer 2: 47 of 640, 49 wires | place wires over time 0 156 174 176 185 158 164 152 152 158 157 158 167 184 182 183 183 181 178 182
+--examples 16000 --stages 1000:4000 4000:1500 16000:350 --seeds 1 || train 3.2% held 5.2% | 5693 s | 333 comparators on 2074 wires, 4130 two-input gates | layer 1: 126 of 271, 134 wires; layer 2: 101 of 640, 104 wires | place wires over time 0 135 177 195 203 189 177 178 195 183 167 169 193 178 206 208 213 225 230 228 238
+--examples 16000 --stages 1000:4000 4000:1500 16000:350 --seeds 2 || train 3.0% held 5.0% | 5671 s | 339 comparators on 1993 wires, 4176 two-input gates | layer 1: 128 of 268, 134 wires; layer 2: 88 of 640, 92 wires | place wires over time 1 134 210 203 202 188 188 172 178 177 185 193 178 184 185 194 204 206 209 219 225
+--examples 64000 --stages 1000:4000 4000:1500 16000:350 --seeds 1 || train 4.3% held 5.0% | 5687 s | 324 comparators on 1977 wires, 4086 two-input gates | layer 1: 125 of 247, 135 wires; layer 2: 106 of 640, 107 wires | place wires over time 0 150 198 199 188 183 172 171 157 156 142 147 157 169 172 195 200 203 214 221 242
+--examples 64000 --stages 1000:4000 4000:1500 16000:350 --seeds 2 || train 4.3% held 5.0% | 5804 s | 340 comparators on 2048 wires, 4195 two-input gates | layer 1: 117 of 262, 125 wires; layer 2: 109 of 640, 112 wires | place wires over time 0 135 183 185 195 173 166 182 174 174 167 166 168 189 197 210 218 223 230 240 237
+--examples 64000 --stages 1000:4000 4000:1500 16000:150 64000:50 --seeds 1 || train 4.4% held 5.1% | 6039 s | 341 comparators on 2072 wires, 4152 two-input gates | layer 1: 122 of 259, 128 wires; layer 2: 105 of 640, 110 wires | place wires over time 0 147 195 188 195 187 169 177 166 176 180 179 176 178 202 213 221 235 228 231
+--examples 64000 --stages 1000:4000 4000:1500 16000:150 64000:50 --seeds 2 || train 4.6% held 4.8% | 5054 s | 339 comparators on 2024 wires, 4200 two-input gates | layer 1: 125 of 255, 129 wires; layer 2: 85 of 640, 89 wires | place wires over time 0 122 192 226 211 196 173 193 181 178 180 186 187 204 213 214 207 216 217 217
+Unshortened logs on this machine, in /tmp/claude-0/s/099997212284/scratchpad/: k.log (4000 and 16000) sha256 8b7d24f4f05622c0a11d4ddc54a60ca91b38e6c3794dfdfa54c9d03c9c99bf0b, l.log (64000) sha256 6a619414bf0d935c4cedea701892103d2ee2f75952109c040be0c5dc6a6bfdd1.
+
+Nothing was committed, pushed or posted. The working tree is clean at 38e5cb2 and nothing is running.
