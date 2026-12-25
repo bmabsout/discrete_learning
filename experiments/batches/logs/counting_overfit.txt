@@ -1,0 +1,117 @@
+# counting_overfit, report of the batch session
+
+counting_overfit.txt at c2d8674: all 4 runs finished, none failed. The two plain runs were stopped once at 114 min and continued with KEEP_STATE (from steps 6547 and 6563).
+
+RESULT: no. Held error does NOT rise after train reaches 0; it keeps falling slowly in all 4 runs. My explanation for the worse long judge runs (fitting too tightly after train 0) is not supported. All four end at 3.1, still above the short plain schedule on the same seeds (2.8, 2.5).
+
+After train reaches 0
+run      | total steps | train still above 0 at | first saved state with train 0 | held there | held at the end | change
+judge s1 | 12000 | 7684 (0.15)  | 8220 (69% of the run) | 3.45 | 3.1 | -0.35
+judge s2 | 12000 | 7910 (0.05)  | 8457 (70%)            | 3.65 | 3.1 | -0.55
+plain s1 |  8100 | 5566 (0.075) | 5711 (71%)            | 3.45 | 3.1 | -0.35
+plain s2 |  8100 | 5582 (0.05)  | 5724 (71%)            | 3.20 | 3.1 | -0.10
+Mean change: judge -0.45, plain -0.22. No saved state after that has a train error above 0. End values are printed to 0.1, the others are exact to 0.05.
+
+CURVES SIDE BY SIDE, by tenth of the run (held as printed by --verbose; train interpolated between the saved states around it; "-" = before two saves)
+      | judge s1      | judge s2      | plain s1      | plain s2
+tenth | train   held  | train   held  | train   held  | train   held
+0     |   -     90.2  |   -     89.8  |   -     90.2  |   -     89.8
+1     |   -     22.2  |   -     20.9  |   -     26.7  |   -     25.4
+2     | 12.9    14.6  | 12.7    14.6  | 14.7    18.2  | 15.3    15.8
+3     |  7.7    10.1  |  7.8    10.0  | 11.0    11.8  | 10.9    12.6
+4     |  5.0     7.1  |  4.8     6.8  |  6.9     8.1  |  7.0     8.6
+5     |  2.1     4.8  |  2.1     5.3  |  3.2     5.5  |  3.2     5.4
+6     |  0.5     4.2  |  0.4     3.8  |  0.8     3.9  |  1.0     4.2
+7     |  0.0     3.5  |  0.0     3.7  |  0.0     3.5  |  0.0     3.5
+8     |  0.0     3.6  |  0.0     3.0  |  0.0     3.2  |  0.0     3.4
+9     |  0.0     3.2  |  0.0     3.1  |  0.0     3.1  |  0.0     3.1
+end   |  0.0     3.1  |  0.0     3.1  |  0.0     3.1  |  0.0     3.1
+A tenth is 1200 steps for judge, 810 for plain. Seconds: judge 5015, 4690; plain 9450, 9461. End minus lowest tenth: +0.0 or less in three runs, +0.1 in judge s2.
+
+All schedules on seeds 1, 2 (held %)
+late steps | judge          | plain
+1700       | 2.6 3.0 (2.80) | 2.8 2.5 (2.65)
+2500       | -              | 3.1 3.1 (3.10)
+5100       | 3.4 3.5 (3.45) | 3.1 3.1 (3.10)
+9000       | 3.1 3.1 (3.10) | -
+
+WHAT THIS CHANGES IN MY LAST REPORT
+- "No sign that ~9000 judge steps would help" was too strong: 9000 is better than 5100 on both seeds (3.1 3.1 against 3.4 3.5). So "longer judge is steadily worse" is not a trend.
+- At about equal time the judge is still behind on both seeds: 4000:9000 takes 4853 s and gives 3.10, plain 4000:1700 took 4489 s and gave 2.65. Two seeds only.
+- The loss from longer schedules is not special to the judge: plain is also worse at 2500 and 5100 late steps than at 1700. Plain 1700 was picked on these examples, but it held up on seeds 3-5 (2.73).
+
+READING (a guess, not tested): train reaches 0 at 69 to 71% of the run in all four, whether the run has 8100 or 12000 steps and whether it is judged or not. The sharpness of the votes follows step / total steps and is full at 80%, so the schedule seems to set the pace, not the number of steps. With a longer run, more steps are made while votes count softly, and the 3000 steps on 1000 examples end at 25 to 37% of the schedule instead of 64%. Either could be behind the worse result. A test would be to separate the two: keep the sharpness schedule of the 4700-step run and add steps only after it, or lengthen both stages in proportion.
+
+PREDICTIONS
+1. Final held judge 3.4 (3.0-3.9), plain 2.8 (2.4-3.2): 3.1 and 3.1, inside both ranges but not near the centres. Train 0.0 in all 4: right.
+2. Judge: train 0 before step 4500, then held rises by about 0.5: WRONG on both (8220 and 8457; no rise).
+3. Plain: train 0 in the second half, held flat or falling: right.
+4. Change after train 0, judge +0.3, plain 0.0, judge's larger (65% sure): WRONG, both fall and the judge's falls more.
+5. Time: judge 78 and 84 min against 65-80, one over; plain 2 h 38 min against "about 3 hours", 2 tasks as expected.
+
+LIMITS
+- 2 seeds, one shared set of 2000 held examples; I describe and do not test. No stopping point is chosen from this.
+- 0.1% is 2 examples, and neighbouring saved states differ by up to 0.3, so only the slow fall is meaningful.
+- Train is known only at the saved states (about every 4 minutes; 450-550 steps apart for judge, about 140 for plain), so "first train 0" is late by at most that much. Held measured from the saved states agrees with the printed tenths to about 0.2 from tenth 5 on, where the steps differ.
+
+HOW IT WAS RUN: the four exact lines with run.py's environment, started from a script in my scratch folder, output straight to files; states copied while running and measured afterwards.
+
+FULL CURVES FROM THE SAVED STATES (step:train/held)
+judge s1: 1483:17.175/19.2 3024:9.975/12.45 3468:7.875/10.25 3905:7.125/9.0 4358:5.85/7.8 4808:4.975/7.15 5251:3.825/6.55 5794:2.6/5.45 6231:1.55/4.6 6661:1.025/4.4 7178:0.55/4.1 7684:0.15/3.65 8220:0/3.45 8741:0/3.7 9284:0/3.45 9814:0/3.5 10220:0/3.35 10645:0/3.35 11056:0/3.4 11532:0/3.3
+judge s2: 1897:14.7/16.75 3226:9.3/11.1 3682:7.475/9.65 4125:6.4/7.7 4565:5.325/7.1 5015:4.35/6.5 5458:3.275/5.7 6004:2.05/5.3 6442:1.275/4.6 6873:0.725/4.1 7395:0.2/3.85 7910:0.05/3.65 8457:0/3.65 8985:0/3.45 9537:0/3.15 10078:0/3.1 10612:0/3.1 11170:0/3.2 11712:0/3.05
+plain s1: 1321:16.075/17.9 2656:9.925/11.35 3117:7.125/8.8 3298:6.8/8.05 3474:5.825/7.8 3627:4.7/6.85 3768:4.375/6.15 3910:3.55/5.85 4040:3.2/5.35 4172:2.725/5.35 4296:2.1/5.2 4418:1.85/4.45 4547:1.475/4.4 4676:1.15/4.15 4803:0.875/4.0 4924:0.75/4.05 5061:0.575/3.55 5188:0.375/3.8 5304:0.225/3.65 5423:0.15/3.6 5566:0.075/3.6 5711:0/3.45 5848:0/3.5 5986:0/3.3 6128:0/3.3 6271:0/3.45 6409:0/3.45 6547:0/3.15 6687:0/3.0 6817:0/3.2 6933:0/3.25 7054:0/3.2 7196:0/3.25 7348:0/3.15 7521:0/3.1 7662:0/2.95 7783:0/3.05 7913:0/3.05 8066:0/3.05
+plain s2: 1150:17.85/20.1 2329:11.375/13.1 3044:8.325/9.95 3231:7.075/8.1 3397:6.325/7.5 3557:5.7/6.95 3707:4.7/6.35 3844:4.025/5.55 3979:3.3/5.7 4117:3.0/5.45 4250:2.425/5.05 4366:2.1/5.0 4503:1.65/4.7 4634:1.525/4.65 4765:1.175/4.45 4887:0.925/4.05 5008:0.8/4.05 5156:0.475/3.95 5297:0.225/3.9 5437:0.1/3.75 5582:0.05/3.35 5724:0/3.2 5858:0/3.3 5997:0/3.5 6135:0/3.4 6278:0/3.2 6414:0/3.35 6563:0/3.35 6702:0/3.45 6836:0/3.35 6956:0/3.25 7075:0/3.15 7223:0/3.3 7379:0/3.2 7526:0/3.2 7663:0/3.2 7786:0/3.15 7910:0/3.1 8057:0/3.0
+
+COMPLETE OUTPUT OF THE RUNS
+=== counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --verbose --judge 16000 --tries 8 --stages 1000:3000 4000:9000 --seeds 1
+  step 0: loss 2.313, kept 8.0 per step, none in 0%, test 90.2%, 9 s
+  step 1200: loss 1.662, kept 6.0 per step, none in 0%, test 22.2%, 196 s
+  step 2400: loss 1.274, kept 4.8 per step, none in 0%, test 14.6%, 383 s
+  step 3600: loss 0.846, kept 5.1 per step, none in 0%, test 10.1%, 794 s
+  step 4800: loss 0.471, kept 5.8 per step, none in 0%, test 7.1%, 1438 s
+  step 6000: loss 0.217, kept 5.7 per step, none in 0%, test 4.8%, 2037 s
+  step 7200: loss 0.078, kept 5.6 per step, none in 0%, test 4.2%, 2654 s
+  step 8400: loss 0.019, kept 5.3 per step, none in 0%, test 3.5%, 3208 s
+  step 9600: loss 0.002, kept 5.1 per step, none in 0%, test 3.6%, 3745 s
+  step 10800: loss 0.002, kept 5.0 per step, none in 0%, test 3.2%, 4416 s
+positions [36, 36] | seed 1 | wrong: train   0.0% held   3.1% | 1664 shared gates with 4 wires | 5015 s | 337 comparators on 2766 wires, 4189 two-input gates per place | 0 prepared bits on 0 wires
+=== the same --seeds 2
+  step 0: loss 2.310, kept 7.0 per step, none in 0%, test 89.8%, 12 s
+  step 1200: loss 1.650, kept 6.3 per step, none in 0%, test 20.9%, 155 s
+  step 2400: loss 1.265, kept 5.1 per step, none in 0%, test 14.6%, 302 s
+  step 3600: loss 0.841, kept 5.3 per step, none in 0%, test 10.0%, 674 s
+  step 4800: loss 0.464, kept 5.8 per step, none in 0%, test 6.8%, 1328 s
+  step 6000: loss 0.213, kept 5.7 per step, none in 0%, test 5.3%, 1921 s
+  step 7200: loss 0.075, kept 5.6 per step, none in 0%, test 3.8%, 2554 s
+  step 8400: loss 0.018, kept 5.3 per step, none in 0%, test 3.7%, 3099 s
+  step 9600: loss 0.002, kept 5.2 per step, none in 0%, test 3.0%, 3632 s
+  step 10800: loss 0.002, kept 5.0 per step, none in 0%, test 3.1%, 4165 s
+positions [36, 36] | seed 2 | wrong: train   0.0% held   3.1% | 1664 shared gates with 4 wires | 4690 s | 342 comparators on 2772 wires, 4223 two-input gates per place | 0 prepared bits on 0 wires
+=== counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --verbose --stages 1000:3000 4000:5100 --seeds 1
+  step 0: loss 2.317, kept 8.0 per step, none in 0%, test 90.2%, 12 s
+  step 810: loss 1.770, kept 6.9 per step, none in 0%, test 26.7%, 153 s
+  step 1620: loss 1.446, kept 6.0 per step, none in 0%, test 18.2%, 292 s
+  step 2430: loss 1.115, kept 5.5 per step, none in 0%, test 11.8%, 438 s
+  step 3240: loss 0.678, kept 5.1 per step, none in 0%, test 8.1%, 884 s
+  step 4050: loss 0.296, kept 4.1 per step, none in 0%, test 5.5%, 2187 s
+  step 4860: loss 0.108, kept 3.7 per step, none in 1%, test 3.9%, 3724 s
+  step 5670: loss 0.030, kept 3.2 per step, none in 1%, test 3.5%, 5229 s
+  step 6480: loss 0.005, kept 2.9 per step, none in 2%, test 3.2%, 6624 s
+  (stopped, continues at step 6547)
+  step 7290: loss 0.004, kept 3.4 per step, none in 2%, test 3.1%, 8093 s
+positions [36, 36] | seed 1 | wrong: train   0.0% held   3.1% | 1664 shared gates with 4 wires | 9450 s | 338 comparators on 2559 wires, 4178 two-input gates per place | 0 prepared bits on 0 wires
+=== the same --seeds 2
+  step 0: loss 2.305, kept 7.0 per step, none in 0%, test 89.8%, 9 s
+  step 810: loss 1.767, kept 6.9 per step, none in 0%, test 25.4%, 175 s
+  step 1620: loss 1.428, kept 6.0 per step, none in 0%, test 15.8%, 330 s
+  step 2430: loss 1.118, kept 5.7 per step, none in 0%, test 12.6%, 507 s
+  step 3240: loss 0.681, kept 5.2 per step, none in 0%, test 8.6%, 976 s
+  step 4050: loss 0.292, kept 4.4 per step, none in 0%, test 5.4%, 2288 s
+  step 4860: loss 0.110, kept 3.8 per step, none in 0%, test 4.2%, 3803 s
+  step 5670: loss 0.030, kept 3.4 per step, none in 1%, test 3.5%, 5208 s
+  step 6480: loss 0.005, kept 3.0 per step, none in 4%, test 3.4%, 6617 s
+  (stopped, continues at step 6563)
+  step 7290: loss 0.004, kept 3.2 per step, none in 3%, test 3.1%, 8066 s
+positions [36, 36] | seed 2 | wrong: train   0.0% held   3.1% | 1664 shared gates with 4 wires | 9461 s | 340 comparators on 2618 wires, 4218 two-input gates per place | 0 prepared bits on 0 wires
+
+The repository is unchanged (git status empty, detached at c2d8674). Nothing committed, pushed or posted.
