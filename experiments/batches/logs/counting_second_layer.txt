@@ -1,0 +1,38 @@
+# counting_second_layer, report of the batch session
+
+Second counting layer with window 1: all 4 runs done. RESULT: one more counting layer does not measurably pay on held-out curves. Training error falls a little (2.30 -&gt; 2.00), held error does not (4.20 -&gt; 4.25 and 4.15).
+
+Mirrored 20:40, 16000 examples, 128 votes, stages 1000:4000 4000:1500 16000:350, held 10000, code 9ae0337. Wrong %, train / held:
+layers                    | seed 1    | seed 2    | mean        | gap  | seconds s1 / s2
+(a) 512:8:1 (earlier runs) | 2.2 / 4.0 | 2.4 / 4.4 | 2.30 / 4.20 | 1.90 | 10328 / 7847
+(b) 512:8:1 512:1:1        | 1.9 / 4.2 | 2.1 / 4.3 | 2.00 / 4.25 | 2.25 | 9606 / 9736
+(c) 256:8:1 256:1:1        | 2.0 / 4.1 | 2.0 / 4.2 | 2.00 / 4.15 | 2.15 | 8808 / 7927
+(a) was not rerun; a short run gave identical results on its older code and on 9ae0337.
+
+WHAT THE LAYERS MEAN
+Layer 1: each gate counts 4 wires from one window of 8 positions, the same gates at all 33 places.
+Layer 2 (window 1): each gate counts 4 wires from layer 1's outputs at the same place, or from comparators in that same window of 8; the votes then count over both and are summed over places.
+So it is not a pure "reads only layer 1" layer: the comparator inputs cannot be switched off by an option.
+
+PREDICTIONS (written before the start)
+- (b) 2.1 / 4.1; got 2.00 / 4.25. (c) 2.4 / 4.3; got 2.00 / 4.15. I missed the training error of (c) by 0.4.
+- (b) held below 4.20 (60 %): no. (b) training below 2.30 (68 %): yes. (b) better than (c) held (68 %): no.
+- (c) held below 4.20 (37 %): yes, by only 0.05, which is noise. No gain of 0.3 or more in either, as I thought likelier.
+- Time: (b) 160 and 162 min, (c) 147 and 132 min, all inside the predicted ranges.
+
+CIRCUITS (seed 1 / seed 2)
+- Shared gates available: (a) 1792, (b) 2304, (c) 1792.
+- Gates at work before the votes: (a) 387 / 362. (b) 262 + 356 = 618 / 277 + 373 = 650. (c) 146 + 216 = 362 / 154 + 213 = 367. So (c) matches (a) with about the same number at work; (b) uses about 70 % more for nothing on held-out curves.
+- Of those, reading place: (a) 171 / 155. (b) 94 + 83 / 104 + 90. (c) 52 + 51 / 50 + 47. Votes reading place, of 1280: (a) 148 / 187, (b) 194 / 126, (c) 121 / 134.
+- Place wires at the end: (a) 332 / 354, (b) 394 / 337, (c) 235 / 241.
+- Comparators: (a) 366 / 372, (b) 382 / 392, (c) 388 / 383. "Two-input gates per place" (a) 4369 / 4425, (b) 4451 / 4518, (c) 4505 / 4456: this counts ONLY the comparators, not counting gates or votes.
+
+CAVEATS
+- 2 seeds, one data seed; standard error of one held number about 0.2, so an effect of 0.1-0.3 either way is not excluded. A gain like the real-valued 3.28 -&gt; 1.69 is.
+- Equal steps, not equal time, and 8 gates per step are spread over more gates in (b). Longer training was not tested.
+- (a) already has two layers of gates before the sum, so this tests a third, not the second. A possible reading, not tested: the limit here is generalisation, since training error fell and the gap grew.
+
+MEMORY AND INTERRUPTIONS
+My figure of 4.5 GB for (b) was too low: a run held 4.9 GB, and three side by side passed the container's cap (about 14 GB). (b) seed 2 was killed for memory at 18:17 UTC just after the full-batch stage began. It continued from its saved state, and I went on with 2 at a time. Two further stops were the 2-hour task limit, also continued from saved states.
+
+Raw log: 4 lines, sha256 c4d56aef30810e7594d91a12614e007312ebb7eba17cd8dd1623e76072e425a7. counting.py unchanged (sha256 275df56c...). Working tree clean; nothing committed, pushed or posted. No runs of mine are going.
