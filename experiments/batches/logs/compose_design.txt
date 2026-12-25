@@ -1,0 +1,41 @@
+# compose_design, report of the batch session
+
+compose_design (sha256 of design.txt 52d3984c269584d034fb86fc19e461d41cddad04b1f1e946f747b2e016748999, 25 Dec 23:20 UTC). Setup fingerprints match. I go on with the code without waiting.
+
+COMPOSITION: design (compose.py, new file; written before any code or run)
+
+LANGUAGE. A program is an ordered list of definitions, the last one is "main" (ports = input bits, outputs = answer bits). A body is an ordered list of items; an item is a CALL: of a primitive (one of the 16 gate tables, 2 ports, 1 output) or of an earlier definition. An argument is any earlier signal of the same body (constant 0, port, output of an earlier item); arguments of definitions and output lists may be inverted, for gates the table does that. No loops, regions, shifts in the language.
+Unused things are free and stay as random trial structure: unread items, unread ports (nobody pays the argument), unread outputs. So a block can grow a port or an output when something starts to read it.
+
+CODE LENGTH, nats, price 1. Whole numbers n: ln((n+1)(n+2)).
+- number of definitions; for each but main its number of live ports, live outputs; for every body its number of live items
+- name of an item: uniform over the 16 tables + the earlier definitions, made adaptive: (count + 1/names)/(total + 1)
+- argument: first its class, adaptive (count + 1/2) over six classes for the whole program: NEW signal: ln(signals visible here), + ln 2 for the inversion except in gates | NEXT item (or port) after the argument before it in the same list | next OUTPUT of the same item | relative to the same argument of the previous call of the same name: MOVED along by one (a shift) | same RELATIVE place, e.g. its own output (a loop) | the SAME signal. Items are counted per name, so other items in between don't matter. The last five cost only the class.
+So shifts and loops are calls whose arguments are cheap to say; that is the only place where they appear. A definition costs once, wherever its body sits in the hierarchy.
+- LOSS: for each answer bit with k wrong of E examples ln(E+1) + ln C(E,k), an exact code for the exceptions; no votes, no sharpness, no other constant.
+
+MOVES. All judged by exact loss + exact length of the whole program; at heat 1 this samples programs with probability exp(-nats), heat falls to 0 during a run.
+1. gate: any two wires and table together (all pairs x 16 tables). Used once: four exact counts per pair (the flip signal). In a definition: re-evaluated in all calls, so also right when a call feeds the next one.
+2. argument of a call, or an output of a definition: every signal, both signs
+3. a RUN of arguments at once to a run of signals (a whole number instead of its bits)
+4. a signal replaced by another for all its readers
+5. new call: an earlier definition with all argument choices (up to 3 free runs), its outputs replacing the signals they equal, or the run of a later call or of the answer (a new stage put before or after)
+6. abstract: a connected set of items becomes a definition AND all other places that match (up to order of symmetric arguments) become calls, in one move
+7. inline a call, or all calls; drop an unused definition. 8. reorder a body (neutral except for the code).
+BARRIERS. A definition used once loses its header and arguments, 10 to 25 nats: abstraction pays only from the 2nd or 3rd use, hence 6 replaces everywhere at once. A new stage changes nothing until it is read, hence 5 connects it. What I can't cross in one step: two different circuits for the same function (they must first be made equal; 5 does that only for blocks with exactly equal values), and a stage whose operations are only partly known.
+
+TESTS (minutes per run, fresh data, 8+ seeds)
+a. add 4, sum of three and of four 4-bit numbers, 4 x 4 product, and a synthetic nested function (block of 4-5 gates, three of them in a middle block, that one used several times) of which the shortest description is known to be nested. Arms: definitions of definitions | definitions, but not nested | none. Reference: known solutions written by hand and polished by the same descent. Total, test errors, depth reached.
+b. 6-bit x, 2 + 2 selector bits, g(f(x)), 4 operations, 16 pairs, 4 left out (each operation is still seen in both places); set A without carry (among them the identity), set B without identity, set C with a second operand y and a carry. Arms: definitions | none | started from the known solution | one-hidden and deeper multilayer network, small transformer/recurrent network that gets f and g as tokens, tuned on other seeds; error on the pairs left out against error on unseen x of seen pairs.
+c. first single operations (one stage), then composites with the library kept, n = 25 to 800 composites; against no first stage; also counted with the examples of the parts.
+
+PREDICTIONS
+1. adder: full-adder-like definition found from gates in at least half the runs: 75 %. Its total is lower than without definitions: 80 %.
+2. sum of three: found adder of full adders as a NESTED definition: 25 %. By my estimate a chain already costs only about 20 nats thanks to the cheap arguments, so nesting is hardly shorter below about 3 uses; sum of four: 35 %; nested not shorter than flat definitions by more than 15 nats in both: 70 %.
+3. synthetic: hand-written nested program shorter by over 50 nats (built in). Reached from nothing in at least half of the runs: 25 %. 4 x 4 product solved exactly from nothing in at least half of the runs: 30 %.
+4. b: pairs left out, set A: circuits without definitions already get most right when they find the two stages (error under 5 % of bits in half the runs: 45 %), because the price prefers the factored circuit. With definitions the error is lower: 60 %. The stage found as ONE definition called twice, from nothing: 20 %; from the known solution it is stable and has the lowest total: 90 %.
+5. networks: seen pairs near 0; pairs left out over 15 % of bits wrong for the multilayer network: 80 %, for the token network over 5 %: 65 %. The known two-stage circuit has 0.
+6. c: with the library the composite needs at least 4 times fewer composite examples than from nothing: 85 %; also fewer in all, parts included: 55 %.
+7. In most failures the known solution has the lower total, so the search and not the criterion is at fault: 85 %.
+MAIN RISKS. Getting stuck in gates before any repetition is visible; equal functions built differently each time; the first stage in b is only seen through the second.
+Seeds: tuning 1 to 99, reported numbers from seeds 1000 up.
