@@ -1,0 +1,9 @@
+# The missing cell of place_underfit: zones .1 with 4096 slots, 16 changes, 5000 steps, against place 4096 (5.07 at 2780 different gates). Tuning data 7, seeds 1-2. Zones at 1024 and 2048 slots: 6.10 (938), 5.35 (1516); place 9.65 (657), 5.90 (1361). Means of three, aba, border, pick 8 at 1024 slots
+# Predictions, written before any run: test 4.85, training error 0, about 2900 different gates, fewer extra versions than at 2048 slots on every task. Place minus zones: .2 at equal slots, .15 at equal different gates (straight lines over the logarithm of the number of different gates between the measured sizes)
+# Reading fixed beforehand, for both gaps: "caught up" = .2 or less, "lead stays" = .4 or more, between = undecided. Two seeds, so a direction and no more
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 4096 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 4096 --pick 16 --seed 1
+known_structure.py learn --steps 5000 --task three --method zones --price .1 --gates 4096 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task aba --method zones --price .1 --gates 4096 --pick 16 --seed 2
+known_structure.py learn --steps 5000 --task border --method zones --price .1 --gates 4096 --pick 16 --seed 2
