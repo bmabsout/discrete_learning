@@ -1,0 +1,54 @@
+# fast_place_depth, report of the batch session
+
+The depth runs are complete at 404dcf6: 8 of 8 finished, none FAILED. No large gain from depth: test error does not halve anywhere from depth 2 to 8. ONE seed, tuning data (50).
+
+RESULT at 6000 s: test (train), 8192 gates in total
+depth | votes per class | ordinary    | half mirrored | tries, thousands
+2     | 409             | 1.40 (0.00) | 2.70 (0.11)   | 852 / 854
+4     | 205             | 1.20 (0.00) | 2.90 (0.01)   | 815 / 833
+6     | 137             | 1.20 (0.00) | 2.45 (0.01)   | 773 / 785
+8     | 103             | 1.30 (0.00) | 2.45 (0.04)   | 761 / 771
+- Ordinary: all within .2.
+- Half mirrored: 6 and 8 are .45 below depth 4 and .25 below depth 2. I would not call that a gain yet. Depth 4 seed 1 has now given 2.65, 2.75 and 2.90 in three runs of the same setting (they stop by time, so are not identical), and its seeds 2 and 3 gave 2.30 each, below all of these. More seeds would be needed.
+
+GATES IN USE PER LAYER at the end (last layer = votes, always all in use)
+depth 2 ordinary: 3051, 4090 (total 7141)
+depth 2 mirrored: 3016, 4090 (7106)
+depth 4 ordinary: 1519, 1200, 934, 2050 (5703)
+depth 4 mirrored: 1552, 1228, 925, 2050 (5755)
+depth 6 ordinary: 1092, 849, 665, 522, 443, 1370 (4941)
+depth 6 mirrored: 1087, 858, 677, 532, 453, 1370 (4977)
+depth 8 ordinary: 833, 683, 508, 431, 348, 286, 269, 1030 (4388)
+depth 8 mirrored: 839, 670, 546, 440, 372, 296, 233, 1030 (4426)
+
+Longest path to a vote, mean over votes, random start -&gt; ordinary / mirrored at the end:
+depth 2: 1.95 -&gt; 1.97 / 1.98
+depth 4: 2.97 -&gt; 3.48 / 3.51
+depth 6: 3.55 -&gt; 4.57 / 4.64
+depth 8: 3.96 -&gt; 5.46 / 5.38
+So learning does make the paths longer when it is allowed to, without a clear effect on test error. These are paths in the wiring (inputs a table ignores are left out).
+
+WHAT THIS DOES NOT SETTLE
+- --gates is the total, so depth also changes the votes (409 to 103) and the gates in use (7100 to 4400). The runs do not isolate depth: deeper circuits did about as well with fewer votes and fewer gates in use, so a gain from depth could be hidden by the loss of votes.
+- Depth 2 already has one layer of gates between inputs and votes, and the inputs are themselves computed features (levels, slopes, comparisons). So depth 2 is not the same as "one hidden layer" in the real-valued net. I ran no depth 1.
+
+PREDICTIONS (sent before the runs). Test, predicted -&gt; found: depth 2 1.6/3.4 -&gt; 1.40/2.70; 4 1.25/2.7 -&gt; 1.20/2.90; 6 1.3/2.5 -&gt; 1.20/2.45; 8 1.4/2.6 -&gt; 1.30/2.45.
+1. Depth 2 worse than 4 in both kinds, mirrored by at least .4: MISSED. .2 worse on ordinary, .2 better on mirrored.
+2. Depths 4, 6, 8 within .4 on mirrored and .3 on ordinary: MISSED on mirrored (.45, one test curve too many), met on ordinary (.1). No halving: met.
+3. Fewer gates in use at depth 8 than at 4: MET.
+4. Mean longest path grows by less than 2 from depth 4 to 8: MET, barely on ordinary (1.98; mirrored 1.87).
+5. Depth 8 at least 10% fewer tries than depth 2: MISSED on mirrored (9.7%), met on ordinary (10.7%).
+
+HOW IT WAS RUN
+- Batch 4096, 6000 s of learning, one thread each, four at a time: depths 2 and 4 together, then 6 and 8. No stops or restarts. Memory peak 2.2 GB in each of the eight runs. 4 CPUs.
+- The run lists and the script that counts gates per layer are in my scratchpad, not in the repository; the learned circuits are kept there too. The working tree is clean; no commits, pushes or posts; nothing is running.
+
+LOG (verbatim)
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 8192 --depth 2 --seeds 1 || in order, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.00% test  1.40% | loss 117 at sharpness 1.4 | 7141 gates at work | 852362 tries, 796585 tested, 31588 accepted | after seconds: train/test (accepted): 30: 8.9/10.0 (1807), 60: 4.1/4.5 (3152), 120: 2.3/2.9 (4813), 240: 1.2/2.5 (7185), 480: 0.6/1.9 (10237), 900: 0.2/1.7 (13509), 1800: 0.0/1.5 (18089), 3600: 0.0/1.8 (24590), 5400: 0.0/1.3 (29804) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 8192 --depth 2 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.11% test  2.70% | loss 691 at sharpness 1.4 | 7106 gates at work | 854057 tries, 774265 tested, 25920 accepted | after seconds: train/test (accepted): 30: 30.8/31.2 (1623), 60: 16.3/17.3 (2845), 120: 8.4/9.7 (4665), 240: 4.6/6.7 (7144), 480: 2.6/4.7 (10130), 900: 1.6/3.9 (13244), 1800: 0.8/3.1 (17078), 3600: 0.3/2.8 (21816), 5400: 0.2/2.5 (24919) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 8192 --depth 4 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.01% test  2.90% | loss 465 at sharpness 1.4 | 5755 gates at work | 833151 tries, 687538 tested, 24661 accepted | after seconds: train/test (accepted): 30: 28.4/30.6 (1477), 60: 14.2/14.8 (2734), 120: 7.5/9.0 (4406), 240: 3.8/5.8 (6806), 480: 2.2/4.7 (9464), 900: 1.1/4.0 (12158), 1800: 0.5/3.0 (15766), 3600: 0.2/2.7 (20437), 5400: 0.0/2.9 (23619) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 8192 --depth 4 --seeds 1 || in order, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.00% test  1.20% | loss 81 at sharpness 1.4 | 5703 gates at work | 814906 tries, 710986 tested, 29433 accepted | after seconds: train/test (accepted): 30: 8.4/9.6 (1576), 60: 3.8/4.4 (2837), 120: 2.1/3.1 (4338), 240: 1.1/2.4 (6491), 480: 0.5/1.7 (9041), 900: 0.1/1.5 (11855), 1800: 0.0/1.4 (15861), 3600: 0.0/1.2 (22215), 5400: 0.0/1.3 (27404) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 8192 --depth 6 --seeds 1 || in order, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.00% test  1.20% | loss 72 at sharpness 1.4 | 4941 gates at work | 772700 tries, 629745 tested, 26018 accepted | after seconds: train/test (accepted): 30: 6.4/7.1 (1774), 60: 3.3/3.9 (2939), 120: 2.0/2.8 (4436), 240: 1.0/1.8 (6258), 480: 0.5/1.8 (8383), 900: 0.2/1.6 (10590), 1800: 0.0/1.6 (13879), 3600: 0.0/1.2 (19784), 5400: 0.0/1.3 (24444) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 8192 --depth 6 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.01% test  2.45% | loss 428 at sharpness 1.4 | 4977 gates at work | 784998 tries, 598349 tested, 23203 accepted | after seconds: train/test (accepted): 30: 22.1/21.6 (1696), 60: 11.6/12.2 (2966), 120: 6.4/8.0 (4637), 240: 3.6/5.0 (6716), 480: 2.0/4.0 (9180), 900: 1.1/3.2 (11615), 1800: 0.5/3.2 (14561), 3600: 0.1/2.8 (19079), 5400: 0.0/2.5 (22285) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 8192 --depth 8 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.04% test  2.45% | loss 540 at sharpness 1.4 | 4426 gates at work | 770997 tries, 558703 tested, 21151 accepted | after seconds: train/test (accepted): 30: 21.9/22.5 (1664), 60: 11.7/12.3 (2798), 120: 6.8/7.4 (4356), 240: 3.8/4.8 (6363), 480: 2.3/4.3 (8502), 900: 1.4/3.4 (10686), 1800: 0.8/2.8 (13152), 3600: 0.2/2.6 (17107), 5400: 0.1/2.2 (20215) | 6000 s
+fast_place.py learn --data 50 --examples 16000 --batch 4096 --seconds 6000 --gates 8192 --depth 8 --seeds 1 || in order, 16000 examples, 8192 gates, batch 4096 | seed 1 | wrong: train  0.00% test  1.30% | loss 83 at sharpness 1.4 | 4388 gates at work | 761197 tries, 591775 tested, 24217 accepted | after seconds: train/test (accepted): 30: 6.8/7.7 (1728), 60: 3.2/4.4 (2905), 120: 1.9/3.0 (4374), 240: 1.1/2.2 (6084), 480: 0.4/1.6 (8168), 900: 0.2/1.7 (10448), 1800: 0.0/1.3 (13184), 3600: 0.0/1.1 (18192), 5400: 0.0/1.5 (22652) | 6000 s
