@@ -1,0 +1,5 @@
+# Does held error rise after training error reaches 0? Held error every tenth of a long run: judge with 9000 late steps, plain with 5100 late steps. Seeds 1-2, data 7. Needs KEEP_STATE (877b3aa)
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --verbose --judge 16000 --tries 8 --stages 1000:3000 4000:9000 --seeds 1
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --verbose --stages 1000:3000 4000:5100 --seeds 1
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --verbose --judge 16000 --tries 8 --stages 1000:3000 4000:9000 --seeds 2
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --verbose --stages 1000:3000 4000:5100 --seeds 2

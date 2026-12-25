@@ -1,0 +1,48 @@
+# counting_judge_equal, report of the batch session
+
+counting_judge_equal.txt at 60d0eae: all 5 runs finished, none failed, "left: 0". counting.py check passed before the start.
+
+RESULT: three times the late steps did not help the judge. Held error is 3.28, against 2.70 for plain: +0.58, 95% interval +0.16 to +1.00, p = 0.018, plain better in all 5 seeds. BUT the time was not equal: 2572 s against 4055 s, a ratio of 0.63.
+
+Held % wrong by seed (train 0.0 in all 15 runs)
+seed                    |   1  |   2  |   3  |   4  |   5
+plain 4000:1700         |  2.8 |  2.5 |  2.7 |  2.6 |  2.9
+short judge 4000:1700   |  2.6 |  3.0 |  2.9 |  3.0 |  3.1
+long judge 4000:5100    |  3.4 |  3.5 |  3.5 |  2.8 |  3.2
+long judge - plain      | +0.6 | +1.0 | +0.8 | +0.2 | +0.3
+long judge - short      | +0.8 | +0.5 | +0.6 | -0.2 | +0.1
+
+Means over 5 seeds
+rule        | held % | SD   | train % | seconds | comparators | wires | two-input gates per place
+plain       | 2.70   | 0.16 | 0.0     | 4055    | 349.8       | 3014  | 4281
+short judge | 2.92   | 0.19 | 0.0     | 1333    | 348.4       | 3210  | 4260
+long judge  | 3.28   | 0.29 | 0.0     | 2572    | 345.2       | 2848  | 4240
+
+Paired comparisons (fixed before the start, t with 4 df)
+MAIN, long judge minus plain: +0.58, 95% interval +0.16 to +1.00, t = 3.88, p = 0.018; plain better 5 of 5
+SECOND, long minus short judge: +0.36, 95% interval -0.14 to +0.86, t = 1.99, p = 0.12; short better 4 of 5
+
+Limits
+- Not equal time: the late judge steps cost less than I estimated. To reach 4055 s the judge would need roughly 9000 to 9500 late steps, extrapolating from the short and long runs. The trend gives no sign that this would help, but it was not run.
+- "Longer judge is worse than short judge" is a tendency, not established. "Longer judge is not clearly better" is safe: the interval allows at most 0.14 improvement.
+- p = 0.018 is for the one main comparison. All runs share the same 2000 held examples, on which the plain schedule was also picked (with seeds 1-2), so the interval covers seeds, not other examples. On seeds 3-5 alone plain is still better in 3 of 3 (+0.8, +0.2, +0.3).
+
+Predictions
+1. Train 0.0 in all 5: right.
+2. Held mean 2.95 (2.7-3.2): WRONG, 3.28 is worse than my range.
+3. Long judge minus plain +0.25 (0.0 to +0.5): direction right, size WRONG (+0.58). p came out below 0.05, which I had at 45%.
+4. Long minus short +0.03 (-0.2 to +0.25): WRONG, +0.36. I expected no effect and it leaned to harm.
+5. Time about 50 min (40-65): 42 to 43 min, inside the range.
+
+My reading: with train error at 0.0, further judged steps seem to fit the 4000 training examples more tightly at the expense of new ones. The long runs also use fewer wires (2848 against 3210), which could mean that they keep trimming what the training examples do not need, including some redundancy that helps on held examples. That is a guess: these runs do not test it. The same pattern showed at 1000 examples (1000:4000 gave 3.25, 1000:8000 gave 3.45, 2 seeds each).
+A cheap test would be the held error along one long judge run (for example at 1700, 3400 and 5100 late steps), to see whether it rises after train reaches 0.0. A stopping point chosen from that should then be scored on examples other than these 2000.
+Practical conclusion for now: plain 4000:1700 for accuracy, short judge 4000:1700 for speed, and no reason to run the judge longer.
+
+COMPLETE LOG (5 lines, in order of finishing)
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --judge 16000 --tries 8 --stages 1000:3000 4000:5100 --seeds 4 || positions [36, 36] | seed 4 | wrong: train   0.0% held   2.8% | 1664 shared gates with 4 wires | 2542 s | 353 comparators on 2893 wires, 4315 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --judge 16000 --tries 8 --stages 1000:3000 4000:5100 --seeds 2 || positions [36, 36] | seed 2 | wrong: train   0.0% held   3.5% | 1664 shared gates with 4 wires | 2548 s | 341 comparators on 2799 wires, 4211 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --judge 16000 --tries 8 --stages 1000:3000 4000:5100 --seeds 3 || positions [36, 36] | seed 3 | wrong: train   0.0% held   3.5% | 1664 shared gates with 4 wires | 2601 s | 345 comparators on 2795 wires, 4211 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --judge 16000 --tries 8 --stages 1000:3000 4000:5100 --seeds 1 || positions [36, 36] | seed 1 | wrong: train   0.0% held   3.4% | 1664 shared gates with 4 wires | 2602 s | 348 comparators on 2843 wires, 4269 two-input gates per place | 0 prepared bits on 0 wires
+counting.py learn --data 7 --held 2000 --pool 16000 --single --wires 4 --round 6 --encoding none --free 0:7 --beyond --layers 1024:5:1 --votes 64 --judge 16000 --tries 8 --stages 1000:3000 4000:5100 --seeds 5 || positions [36, 36] | seed 5 | wrong: train   0.0% held   3.2% | 1664 shared gates with 4 wires | 2567 s | 339 comparators on 2911 wires, 4192 two-input gates per place | 0 prepared bits on 0 wires
+
+The repository is unchanged (git status empty, detached at 60d0eae). Nothing committed, pushed or posted.
