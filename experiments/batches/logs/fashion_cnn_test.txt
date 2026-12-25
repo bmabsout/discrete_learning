@@ -1,0 +1,42 @@
+# fashion_cnn_test, report of the batch session
+
+fashion_cnn_test: HELD. On the official test images the CNN gets 9.21% and the registered circuits 9.64%, a difference of +0.43 points, limit +1.0. The CNN is nevertheless better: the paired interval excludes 0. Separately, the comparison bits are worth about 2 to 2.4 points to our circuits.
+
+1. REGISTERED TEST (10000 official test images, all bits, 58000 training images)
+CNN, seeds 3 / 4 / 5 / 6:              9.05 / 9.08 / 9.23 / 9.47   mean 9.21, sd 0.19
+circuits, registered seeds 7-10:       9.69 / 9.69 / 9.49 / 9.68   mean 9.64, sd 0.10
+Paired bootstrap output, verbatim (10000 redraws of the test images, seed 0):
+circuits 9.69 9.69 9.49 9.68 mean 9.638
+cnn 9.05 9.08 9.23 9.47 mean 9.207
+circuits minus cnn +0.430 (95% +0.12 to +0.74)
+added votes minus cnn +0.022 (95% -0.34 to +0.39)
+The whole interval is below +1.0, so the "within 1 point" statement is firm for these runs. "Level with the CNN" would be wrong for single circuits. The last line was not registered, and compares four circuits together with single CNNs; four CNNs added up would probably improve too, so please do not present it as a tie.
+
+2. CIRCUITS ON THRESHOLDS ONLY (tuning images, same setting without --compare)
+                      seed 7   seed 8   mean
+thresholds only       11.25    11.15    11.20
+with comparison bits   8.75     8.90     8.83
+difference            +2.50    +2.25    +2.38 (95% over the tuning images +1.40 to +3.35)
+The second row is the saved registered circuits of the same seeds, judged on the tuning images (the learning is the same; only the judging images differ). Seeds 7 and 8 happen to be good ones: over all eight seeds with comparison bits (3-10) the tuning mean is 9.16, which makes the bits worth 2.0. So: about 2 to 2.4 points, from two seeds.
+For the ordinary models it was CNN 3.0, MLP 3.2, logistic regression 4.1. On thresholds only the circuits' 11.20 (2 seeds) stands next to the CNN's 11.58 (4 seeds): no sign that the CNN is ahead there, but this is too few seeds and 2000 images to claim that the circuits are.
+
+PREDICTIONS (written before any run; all in range)
+- CNN mean 8.95 (8.5-9.4): 9.21. Seed sd 0.2 (0.05-0.4): 0.19.
+- Circuits minus CNN +0.7 (+0.25 to +1.15): +0.43. Limit holds, 90%: yes.
+- Interval excludes 0 with the CNN better, 90%: yes.
+- Thresholds only 11.8 (11.0-12.7): 11.20. Training error 3.5 (2.5-5): 3.47.
+- Bits worth 2.6 to the circuits (1.7-3.5), less than to the ordinary models: 2.38, yes.
+
+LIMITS
+- The intervals cover the choice of images, not of seeds.
+- One light CNN search: 64 was the widest tried, so this is one small CNN, not the best CNN on these bits. A stronger one could be more than 1 point ahead.
+- The CNN's tuning error was 8.60, its test error 9.21 (ratio 1.07); for the circuits 1.04. The setting was chosen on seed 1, so part may be selection and part chance.
+- The test images have now been used for both; no further choices for either should lean on these numbers.
+
+CONDUCT. The CNN was trained again, because its weights had not been saved. As a check, each retrained CNN also answered the tuning images: 0 of 2000 answers differ from the earlier run, for all four seeds. No circuit was trained or chosen anew on the test images; for the pairing I recomputed the answers of the four saved circuits, and their errors match the registered lines. I read the registration at 697b711 before starting. Code 284f8f9. No interruptions, failures or replaced seeds. Nothing committed, pushed or posted.
+
+LINES
+CNN: baseline() of images.py, cnn, width 64, weight decay .01, 20 epochs; 400, 417, 452, 485 s (another run beside it).
+images.py learn --folder ../../images_data --bits 4 --single --regions 2 --depth 4 --version free --images fashion --sharp0 .4 --sharp .4 --examples 58000 --steps 3000 --gates 2048 --pick 8 --seed N --save /tmp/claude-0/s/666896155426/scratchpad/seeds_plain
+--seed 7 || tuning 11.25% train 3.50% | split off 98.56% | at work per position 1429, different gates 35719 | split per position 98 99 98 99 99 , 99 99 98 98 99 , 99 99 98 98 98 , 99 99 98 98 99 , 99 99 99 99 99 | per layer 98.5 98.8 98.6 98.4 | 25 positions | steps without a change 0 0 0 0 0% | 1059 s
+--seed 8 || tuning 11.15% train 3.44% | split off 98.53% | at work per position 1416, different gates 35381 | split per position 98 99 98 99 98 , 99 99 99 99 99 , 99 98 99 99 98 , 98 99 98 98 99 , 98 99 98 99 98 | per layer 98.7 98.7 98.5 98.3 | 25 positions | steps without a change 0 0 0 0 0% | 1110 s
