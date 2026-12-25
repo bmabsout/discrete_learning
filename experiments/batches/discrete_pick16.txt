@@ -1,0 +1,4 @@
+# Separate pick from size in the discrete circuit: 4096 gates with --pick 16 (two at a time), then 8192 gates seed 2 alone (9 GB). KEEP_STATE
+input_bits.py circuit --data 50 --pick 8 --inputs .5 --window 8 --stride 1 --single --encoding none --change .5 --round 6 --free 32:7:2 --grid 1 --slots 2048 --sharp0 1.4 --sharp 1.4 --examples 16000 --batch 4000 --gates 4096 --pick 16 --steps 5000 --seeds 1
+input_bits.py circuit --data 50 --pick 8 --inputs .5 --window 8 --stride 1 --single --encoding none --change .5 --round 6 --free 32:7:2 --grid 1 --slots 2048 --sharp0 1.4 --sharp 1.4 --examples 16000 --batch 4000 --gates 4096 --pick 16 --steps 5000 --seeds 2
+input_bits.py circuit --data 50 --pick 8 --inputs .5 --window 8 --stride 1 --single --encoding none --change .5 --round 6 --free 32:7:2 --grid 1 --slots 2048 --sharp0 1.4 --sharp 1.4 --examples 16000 --batch 4000 --gates 8192 --pick 16 --steps 5000 --seeds 2
