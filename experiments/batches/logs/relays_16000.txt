@@ -1,0 +1,56 @@
+# relays_16000, report of the batch session
+
+RESULT: at 16000 examples the gain in test error from relays is almost gone: mirrored 2.15 -&gt; 0.05 points, aba 2.25 -&gt; 0.30. On test error, translation mostly substitutes for data here. The relays are still found, and the circuits with them are still smaller. All 10 runs have a result.
+
+PAIRED GAINS (test error %, no relays -&gt; generic --carry 3)
+ | 4000 | 16000
+mirrored s1 | 7.5 -&gt; 5.5 = 2.0 | 3.6 -&gt; 3.4 = 0.2
+mirrored s2 | 7.3 -&gt; 5.0 = 2.3 | 3.2 -&gt; 3.3 = -0.1
+aba s1 | 10.4 -&gt; 9.3 = 1.1 | 4.8 -&gt; 4.5 = 0.3
+aba s2 | 11.7 -&gt; 8.3 = 3.4 | 5.3 -&gt; 5.0 = 0.3
+mean mirrored | 7.40 -&gt; 5.25 = 2.15 (29% of the error) | 3.40 -&gt; 3.35 = 0.05 (1%)
+mean aba | 11.05 -&gt; 8.80 = 2.25 (20%) | 5.05 -&gt; 4.75 = 0.30 (6%)
+
+THE FOUR GENERIC RUNS AT 16000
+run | exactly upside down % | one place left/right % | test | end kept | seconds | settings evaluated
+mirrored s1 | 97 | 0/3 | 3.4 | 1 | 6046 | 35882
+mirrored s2 | 98 | 0/2 | 3.3 | 2 | 6808 | 87123
+aba s1 | 71 | 4/12 | 4.5 | 1 | 6977 | 91098
+aba s2 | 91 | 0/9 | 5.0 | 3 | 7023 | 91086
+Seconds without relays at 16000: mirrored 3622, 3276; aba 3224, 3095. So relays take about twice the time.
+New aba runs without relays at 4000: s1 953 s, s2 944 s.
+
+SIZE AND TRAINING LOSS (means of two seeds, no relays -&gt; generic)
+ | description, nats | different gates | training loss
+mirrored 4000 | 3761 -&gt; 613 | 1571 -&gt; 1333 | 830 -&gt; 627
+mirrored 16000 | 13226 -&gt; 5224 | 2290 -&gt; 1698 | 2759 -&gt; 2459
+aba 4000 | 3923 -&gt; 1231 | 1605 -&gt; 1408 | 1133 -&gt; 891
+aba 16000 | 18177 -&gt; 10864 | 2634 -&gt; 2103 | 3391 -&gt; 3195
+At 16000 all runs, with and without relays, make more zones (4-5; 2-3 at 4000) and split more gates. "Largest zone first" won the trial in all 4 generic runs and lost in all 4 without relays at 16000, and lost in both new runs at 4000.
+
+A carried end that was not the lowest was kept in 2 of 4 generic runs at 16000: mirrored s2 (end 2, 82% exactly after the trial, against 11% for the lowest end) and aba s2 (end 3; 10% exactly after the trial, 91% only at the end of the run). In mirrored s2 --carry thus chose the right end. Whether later training would have repaired the lowest end was not tested. In aba s1 too the upside-down match came after the trial (4% then, 71% at the end).
+
+PREDICTIONS (written before any run at 16000; 7 was added before the two aba runs at 4000)
+1. No relays: mirrored 4.9 +- 0.7: FAILED (3.40). aba 7.2 +- 0.9: FAILED (5.05). Four times the data helped the plain learner much more than I expected.
+2. Generic: mirrored 3.9 +- 0.6: held (3.35, near the edge). aba 6.0 +- 0.8: FAILED (4.75, better).
+3. Gain: mirrored 1.0 +- 0.6: FAILED (0.05). aba 1.2 +- 0.8: FAILED (0.30). Positive in at least 3 of 4 pairs: held (3 of 4, all small). Mirrored gain under 1.5 (75% sure): held.
+4. At least 3 of 4 generic runs &gt;= 80% exactly: held (97, 98, 91, 71).
+5. Trial won by all generic runs, lost by all without relays: held.
+6. Time 3-4.5 times that at 4000: held with relays (3.7-4.4) and for aba without (3.3-3.4); mirrored without was a little faster (2.8-2.9).
+7. aba without relays at 4000, 11.0 +- 0.9, gain 2.2 +- 0.9, trial lost in both: held (11.05, 2.25, lost).
+
+LIMITS
+- Two seeds, one data set per size. Data 7 at 16000 is another draw than at 4000, with other test curves; pairs within a size share their data. With 2000 test curves, one error rate of 3-5% has a sampling error of about 0.4-0.5 points, so 0.05 and 0.30 are not distinguishable from zero; nor do they exclude a small real gain.
+- Data 7 is the tuning data for the relays (at 4000).
+- Steps, gates and price per nat are the same at both sizes. The loss is summed over the examples, so the price weighs about 4 times less against it at 16000. I did not separate that from the effect of the data itself.
+- I did not run ordinary (not mirrored) curves at 16000, so I cannot say whether 3.3-3.4 is simply the floor of this learner, where nothing could gain.
+
+PROCEDURE: mirrored s2 generic was first stopped by the 2 h task limit, without a result, and then run again alone with the same command. At most 3 runs at a time because of memory (5.5 GB with relays, 4.2 GB without). 1 thread per run; seconds depend on what ran beside them. Files: relays_together.py 2640cfb3, relays.py e58bd76c.
+
+HASHES (sha256)
+predictions cb31f55ebbf978475699c1dc44862d04e4d3778c8d27781012e045ea6a08a269 (the first part alone, before the addition: 097c92f5ccc7bea1a6b69717b10de91f26570bc84abe53fea43a8902d3ed6436)
+log 16000 cd9e2c134c94b4622c7f2376360f83e0f1d20516c124d7e5eacbf25740ebf107
+log aba 4000 e6ea02c2b0ad6766b6b9ab1f4bfb9bf2c2a17a2f55c6e4c2912bedc81835aa13
+The full raw lines are not in this message; ask if you want them for the saved log.
+
+Nothing committed, pushed or posted; the repository is clean and nothing is running.
