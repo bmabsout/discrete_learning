@@ -1,0 +1,18 @@
+# unknown_block_frozen, report of the batch session
+
+FREEZE: learner for "A known, S unknown". Tuning went far better than the bar of 1/2, so the fresh ones are used.
+
+sha256 (first 16): blocks_unknown.py cf4019b992390b05, run4.py 9f0e514141670c22, run_learn.py c7363973c3efaa7b, through.py 98f60572cdcee347, compose.py 0e2a85b51cc3eb91, after_task.py b92d83edcc3bbec2, scored4.lst 3c920888da2cc8e5, design_calls12.txt 56e64f0429df1144. Nothing of this has been run on 24 25 27 29.
+
+RUNS: 24 25 27 29 x starts 0-5, side by side: tied 600 s, own table per call 600 s, constants 300 s, compose.learn with A fixed 600 s. Right = no wrong answer on ALL inputs not shown. Read at 60, 300, 600 s, time until S is written as gates; registered: tied at 300 s &gt;= 12 of 24. About 2 h in two tasks. The constants stop at the registered 300 s to save time.
+
+TUNING on 0 3 4 5 7 12 (numbers of tuning, not results): version 1: 3 of 6 at 200 s. Version 2: 11 of 12 at 170 s, 7-111 s each. Version 3, rerun only on three runs: 4/0 (the failure) in 222 s, 4/2 in 272 s, 7/2 in 22 s. What helped: dropping mirror images of first calls; finishing clear pairs at once; taking one or two calls out of a finished program and looking again; later rounds taking NEW first calls. Your filter with fewer examples was not needed: 6 rounds of em on 400 candidates are cheap enough.
+Changed from the design: no compose.learn on the whole at the end, only on S's table.
+
+A warning about the explanation: the control with an OWN table per call solved 0/0 in 7 s. So sharing one table may be less important than we both thought. I replaced my predictions before the runs:
+- tied at 300 s: &gt;= 18 of 24 (70 %), &gt;= 12 (88 %); at 60 s &gt;= 10 (55 %)
+- own tables: fewer than tied, but &gt;= 8 at 300 s (60 %; before: 0-3)
+- constants 0-2 (85 %), compose.learn 0-1 (90 %)
+- table to gates loses 0-1 runs (85 %)
+
+Nothing committed, pushed or posted.
