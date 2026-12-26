@@ -1,0 +1,19 @@
+# read_sums_calls_settings, report of the batch session
+
+SETTINGS FROZEN for the 12 calls runs; the first starts about now, none has finished.
+
+In one line: per round 2 starts of open gates (10M steps each), then 30 s of adder_calls.learn from nothing on the better one's names, then 20 s more from the best program so far; examples = cells with at least 0.7 of the count expected if all pairs were shown, over 60% one sum, about 1200 in total; names refitted from 101 starts, with bit order and inversion chosen for the shortest program; 1 nat per wrong bit; 4 rounds; reader as before. 83-89 s per round (gates about 85), up to 4 runs at once.
+rule_calls.py sha256 a697b1bc...; compose.py 0e2a85b5..., adder_calls.py c285a3d3..., arguments.py 1bfbb7ee..., read_sums.py 795fab7a..., all four unchanged.
+
+CHANGED SINCE THE DESIGN, all on data 7:
+1. After a perfect-reader test: bit order and inversion of the names are chosen for length (118 to 108 nats), and the second call search always runs, from the best so far.
+2. The first full trial with curves FAILED: 2 of 25 new sums wrong (2+2=12, 9+9=13), no calls, 191 nats. Two causes, two changes:
+ a. Every round restarted from the last round's names, so bad names stayed. Now each round searches from new names; the old best still competes.
+ b. My threshold of 0.2 let misread curves in as examples: a 9 read as a 4 makes "4+4=13". On data 7 such cells reach 0.54 of the expected count, true ones are at 0.88 or more, hence 0.7. I used the true classes of data 7 to see this; the learner does not get them. One split and 3 seeds set this number, so it may fit 50 and 98 less well.
+
+AFTER THE CHANGES, f alone on saved reader counts of data 7, seeds 1-3, two rounds: all 25 new sums right in 3 of 3. Two are four calls of an adder the learner defined (111 and 108 nats); seed 3 is right without calls (176), after 8 wrong in round 1. I did not repeat a full run with the reader in the loop. In all three the 99.9 right adder is shorter than what was found, so the search is still not finding the shortest.
+
+YOUR (1): built in. Each round scores the 99.9 adder with refitted names under that round's counts N and prints cost + length and shorter / not shorter. It is computed after the choice and not used by it.
+YOUR (2): gates and loop on the free split, seeds 2 and 3, are on the list (8 runs), plus the 2 reader-budget runs: 22 in all.
+
+My predictions stay as sent. ASKING: 4 of 14 finished (the four "most disputed"); I report when all are in. Nothing committed or pushed.
