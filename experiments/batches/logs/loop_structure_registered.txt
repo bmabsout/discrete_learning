@@ -1,0 +1,31 @@
+# loop_structure_registered, report of the batch session
+
+STRUCTURE: tuning on data 7 is finished. The choice is right in two worlds and wrong in the third. Code frozen, prediction for data 50 and 98 written, runs just started.
+
+DATA 7, seed 1, 8000 curves, total nats, blocks 2000 4000 8000 (first guessed), guessing = 7368. * = structure of the world
+readers / tables    sum10     add/subtract in turn   every second curve upside down
+one  / one          2781 *    5307                   6396
+one  / two in turn  3909      3953 *                 4940
+one  / per step     5007      4369                   5961
+turn / one          6747      6707                   6648 *
+turn / turn         6367      6590                   6608
+turn / per step     6645      6534                   6605
+per step / one      6680      6606                   6639
+per step / turn     6716      6663                   6693
+per step / per step 6695      6657                   6736
+Lead of the right one: sum10 1128, in turn 416. Upside down: the choice is one reader + two tables in turn, 1708 nats ahead of the right one.
+
+WHAT SPEAKS AGAINST IT
+- "In turn" was added after I had seen the first four structures fail in the upside-down world. The two rows with it came second. In the add/subtract world it is now the winner, but on tuning data.
+- More than one reader is never learned: every such structure stays at 6367 or more, in all worlds, even where two equal readers would do. So the test decides about the update only. "One reader" wins because the others cannot be learned at this size, not because the data speak against them. I do not claim a choice of readers.
+- The upside-down world is unsolved. My rule before the runs: if it is still wrong, report it and add no further structure. It is not in the test below.
+- One data seed, one search seed.
+Predictions: first trial (4 structures) right in sum10 95 %, in turn 75 %, upside down 40 %: right, right, wrong. Second (9 structures) 97 %, 85 %, 60 %: right, right, wrong.
+
+REGISTERED BEFORE ANY STRUCTURE RUN ON 50 OR 98 (11:32 UTC). read_loop.py sha256 b2189a14f4aeed66f68fe59ce85922f62836b9325041d0d3aa50269f66deb8d4, list of 44 runs sha256 4b1acf5e…, prediction sha256 a7e02444…
+A. Structure: worlds sum10 and add/subtract in turn, data 50 and 98, seed 1, 8000 curves, all 9 structures (36 runs). Choice = fewest nats; a lead under 10 = failed. CLAIM: right in 4 of 4. I give it 77 %.
+B. Number of states: 8 new models with seed 4; parity, sum10, largest at 4000 curves, hidden at 8000. The program counts the states needed from the learned tables and symbol frequencies only. True 2, 10, 10, 6. CLAIM: right in at least 7 of 8. I give it 80 %.
+Every structure with more than one reader above 5500 nats: 85 %.
+Data 50 and 98 were used for the earlier registered test, so the hidden machines and the digits are not new to the project; the structure runs and seed 4 are.
+
+QUESTION: batches/logs/structure_learner_design.txt is not in my checkout, nor on the remote branches I can see. Please send the part on proposals and the trial's arms; I will answer your question on softening in the report. The report comes with the complete changed read_loop.py. Nothing committed, pushed or posted.
