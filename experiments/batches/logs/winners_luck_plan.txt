@@ -1,0 +1,16 @@
+# winners_luck_plan, report of the batch session
+
+Answer to your three questions, and one correction that matters for one_rule. The registered lists stay unchanged; the new measurements are separate lists.
+
+CORRECTION: THE COLLAPSE IS PARTLY CHANCE. A second program with the same rule (greedy, price 1, judged on all curves exactly) collapsed to the empty circuit (loss 4599, 70 votes left) from the start from which search.py reached 2010. I looked for a bug: from 12 random starts, 256 gates, 3e5 proposals, it collapses in 1 of 12, search2.py in 0 of 12; the other results are alike. So it is a race at the start: gates that do not yet pay are removed while others begin to pay. "No collapse at the full price" holds for 23 of 24 short runs at 256 gates, not always. So one collapsed run does not say much either; please have one_rule repeat over random starts. At 1024 gates I have no such count yet.
+
+WINNER'S LUCK (luck.py, 42 runs, waiting for a free processor). Promised on the choosing curves, on the judging curves, real on all training curves, real on 2000 new curves (never used to decide), first and second half of the run apart. Random proposal against the best of 16 and of 128; judged on all curves, on the same quarter, or on another quarter. Two notes:
+- "Best of many" is the largest exact gain on the choosing curves, not a gradient estimate. With exact flips these are close in meaning, but it is not your proposal rule.
+- The 28 registered runs cannot give the columns for new curves or for best-of-many, therefore the separate list. Seeds 1-4 at 256 gates; seed 1 with "all curves" is the collapsed one and stays in the table.
+First look, 3e5 proposals, one seed, too short to use: best of 16 judged on the same quarter promises 14805 and gives 1948 on all curves, 2013 on new ones; judged on another quarter it promises 6379 there and gives 2266 on both. So a judge that did not choose helps, but still promises about 3 times the truth: near zero, acceptance by itself selects luck.
+
+AVERAGED DESCENTS (many.py): 8 descents with 1024 gates, test counts kept at 75, 150, 300, 600 s of own processor time, two of them on to 2400 s. That gives 1, 2, 4 and 8 descents at equal total time.
+
+MARGIN OR SIZE: the equal-loss test records gates at work next to the margins, so both can be compared. Already known: samples have FEWER gates at work than the descent (about 580 against 780 at 1024), so more gates cannot be the reason; too few might be.
+
+New free energy: data 50, 4096 gates 1212 / 1059 (forward / reverse). No commits, pushes or posts.
