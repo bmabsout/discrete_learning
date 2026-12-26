@@ -1,0 +1,58 @@
+# any_length_nets_gru, report of the batch session
+
+INTERIM: ordinary networks on any-length tasks. Finished: our circuits, 3 state-machine learners, and the GRU, all 14 tasks, clean. Still running: rounded GRU, then ALiBi, rotary, wrong outputs for the networks, 2000 examples.
+
+SHORT ANSWER SO FAR (GRU only). Your claim holds on some tasks and fails on others.
+- Fails: a + b, adders 1 and delays 4, 6, 8, 10. With 500 examples the tuned GRU has no error on random sequences at 100x the length in 6-8 of 8 seeds.
+- Holds: adders 2-3 and parities 2-6. But for adders 2-3 and parities 3-6 this is mostly NOT about length: no GRU seed is even right at the TRAINING length. Only parities 2 is a clear case of "right at training length (8/8), wrong beyond (2/8)".
+
+Seeds of 8 with no error at 1x / 10x / 100x training length, random sequences. In brackets: middle % wrong outputs for the GRU at 1x -&gt; 100x.
+task       | ours 500 | GRU 500              | ours 100 | GRU 100
+a + b      | 8 8 8 | 8 8 8                   | 8 8 8 | 8 6 6
+adders 1   | 8 8 8 | 8 8 8                   | 8 8 8 | 7 7 7
+adders 2   | 8 8 8 | 0 0 0 (36 -&gt; 43)        | 8 8 8 | 0 0 0 (44 -&gt; 49)
+adders 3   | 8 8 8 | 0 0 0 (46 -&gt; 50)        | 8 8 8 | 0 0 0 (47 -&gt; 50)
+parities 2 | 8 8 8 | 8 3 2 (0 -&gt; 0.07)       | 8 8 8 | 1 0 0 (0.04 -&gt; 19)
+parities 3 | 8 8 8 | 0 0 0 (0.07 -&gt; 27)      | 8 8 8 | 0 0 0 (30 -&gt; 38)
+parities 4 | 8 8 8 | 0 0 0 (4.5 -&gt; 46)       | 8 8 8 | 0 0 0 (40 -&gt; 50)
+parities 5 | 8 8 8 | 0 0 0 (16 -&gt; 31)        | 0 0 0 | 0 0 0 (23 -&gt; 32)
+parities 6 | 1 1 1 | 0 0 0 (21 -&gt; 37)        | 0 0 0 | 0 0 0 (26 -&gt; 38)
+delay 4    | 8 8 8 | 8 8 7                   | 8 8 8 | 8 8 8
+delay 6    | 8 8 8 | 8 6 6                   | 8 8 8 | 7 3 0 (0 -&gt; 0.002)
+delay 8    | 8 8 8 | 8 8 8                   | 8 8 8 | 8 8 8
+delay 10   | 8 8 8 | 8 8 8                   | 8 8 8 | 7 7 6
+delay 12   | 8 8 8 | 4 4 4 (0.0008 -&gt; 0.05)  | 8 8 8 | 0 0 0 (15 -&gt; 32)
+
+RANDOM SEQUENCES FLATTER THE GRU ON ADDITION. I also judged the adders on 500 pairs with long carries at each length. Seeds with no error on random AND long-carry sequences:
+a + b    500: GRU 8 4 3, ours 8 8 8 | 100: GRU 7 3 3, ours 8 8 8
+adders 1 500: GRU 8 6 5, ours 8 8 8 | 100: GRU 7 7 5, ours 8 8 8
+At 100x some GRU seeds get every long-carry pair wrong while making no error on random ones. So for addition, "right at any length" is true of 3-5 of 8 GRU seeds, not 8. (Adders 1 and a + b are the same rule, with other training sets and lengths.)
+
+STATE MACHINES, 500 clean examples: none of the three solves adders 3, parities 5-6 or delays 8-12. At least one solves every other task 8/8.
+
+WRONG OUTPUTS IN TRAINING (networks not run yet), seeds right at training length, 100 / 500 examples:
+             | ours  | table-mdl | merge-mdl | merge
+a + b 1%     | 8 / 8 | 8 / 8 | 8 / 8 | 0 / 0
+a + b 3%     | 7 / 8 | 8 / 8 | 8 / 8 | 0 / 0
+adders 2 1%  | 6 / 8 | 8 / 8 | 0 / 6 | 0 / 0
+adders 2 3%  | 0 / 4 | 8 / 8 | 0 / 2 | 0 / 0
+Here ours is NOT best: the table learner is right in every cell. On clean data it is the other way round for the harder tasks.
+
+TIME, one core, middle, 500 examples: ours 5-120 s (120 s is the limit), GRU 33-210 s for one training, plus 15-46 min of tuning per task. State machines 0.002-90 s.
+
+PREDICTIONS SO FAR
+1 (claim FALSE for GRU on at least half of the 13 tasks ours solves, 55%): wrong, narrowly: 6 of 13 at &gt;=5/8 on random sequences.
+5 (most GRU failures at 100x already visible at training length, 60%): right, 52 of 61.
+3 (at 100 examples ours ahead by &gt;=3 seeds on most tasks): for the GRU exactly half, 7 of 14, so not met.
+I was far off on adders 2 (predicted 7 6 5, got 0 0 0) and parities 3-5 (much too good), and too low on the long delays.
+
+CAVEATS
+- GRU tuning: 16 settings, best 4 on 3 data seeds, held-out examples of training length only. The choice is nearly always the largest number of updates (8000) and often width 128 or the highest rate, .01. So it sits at the EDGE of my grid. On adders 2 it fits the training set perfectly and is 36% wrong at training length, i.e. overfits; on parities 5-6 it does not even fit the training set. Longer training or a larger grid might help, so I would not call these "impossible for a GRU" yet. The 2000-example cells will tell part of it.
+- Ours was rerun on all cells: saved results had no training-length or per-step numbers. One core and 120 s instead of 4 threads and 30 s. Counts agree with the saved ones except adders 3 at 100 (8, was 7) and parities 5 at 500 (8, was 7).
+- 100x is judged on 2000 sequences, but on only 200 when there were errors at 10x. Tested, not proven.
+- Ours is capped at 512 examples by an assertion in its code, so there will be no 2000 column for it.
+- Rounded, ALiBi and rotary run on 8 of the 14 tasks (time).
+
+NEXT, about 12-15 h: rounded, ALiBi, rotary, wrong outputs, 2000 examples. My suggestion after that: one longer-training check of the GRU on adders 2 and parities 3-5 (e.g. 4x the updates), labelled as added after seeing these results. Tell me if you want it, or a different order.
+
+Nothing changed in the repository; no commits. any_length.py sha256 9fe2def77ca3a93e076bfb728e1cf2ec1b880fbc7e4788ef3ccf1d245eb82b84; the file comes with the full report.
