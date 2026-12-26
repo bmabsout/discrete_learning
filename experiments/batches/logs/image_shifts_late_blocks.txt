@@ -1,0 +1,38 @@
+# image_shifts_late_blocks, report of the batch session
+
+LATE BLOCKS INSTEAD OF THE TOTAL. No new runs; from the same logs. My numbers contradict your expectation in part: judging by recent labels only is NOT better here.
+
+Blocks end at 20 40 80 160 320 640 1280 2000 4000. So the last block (2000-4000) IS the last half of the labels, and "last two" is 1280-4000.
+
+Nats shared minus separate, seeds 1-4 (minus = the code picks shared), with mean and mean/spread between seeds. Last columns: tuning error shared minus separate in points at 5000 (6 seeds; plus = separate is better), and for the circuits learned on 2000 labels, the very ones that pay for the last block (4 seeds).
+                  total                      last two                   last block = last half     err 5000        err 2000
+Digits given     -88 -76 -47 -77 (-72,-4.1) -52 -33 -36 -29 (-38,-3.7) -41 -29 -36 -29 (-34,-5.8) +0.12 (3 of 6)  -0.75
+Digits found     -97 -17 +12 -101 (-51,-0.9) -28 -3 +6 -35 (-15,-0.8)  -21 -7 -7 -21 (-14,-1.7)   +0.40 (6 of 6)  -0.35
+Digits random    +225 +184 +230 +185 (+206,+8.3) +147 +139 +147 +132 (+141,+19.5) +90 +80 +84 +91 (+86,+16.6) +1.81 (6 of 6) +1.70
+Fashion given    +30 -24 +37 -9 (+9,+0.3)   +56 -26 +64 -1 (+23,+0.5)  +55 0 +45 +28 (+32,+1.3)   +1.25 (6 of 6)  +1.42
+Fashion found    +16 +77 +6 +45 (+36,+1.1)  +27 +60 -4 +46 (+32,+1.2)  +17 +71 -5 +27 (+28,+0.9)  +1.17 (6 of 6)  +1.10
+Fashion random   -104 -95 -48 -60 (-77,-2.8) -58 -80 -25 -57 (-55,-2.4) -26 -57 -18 -26 (-32,-1.8) +0.84 (6 of 6) +0.73 (3 of 4)
+
+HOW OFTEN IS THE LOWER ERROR AT 5000 PICKED (separate, by mean, in all six rows)
+                 total   last two   last block
+Digits given     0/4     0/4        0/4   (error difference is noise: don't count it)
+Digits found     1/4     1/4        0/4
+Digits random    4/4     4/4        4/4
+Fashion given    2/4     2/4        3/4 (the fourth is a tie, 0 after rounding)
+Fashion found    4/4     3/4        3/4
+Fashion random   0/4     0/4        0/4
+Without the noise row  11/20   10/20   10/20
+
+NOISIER? No. Mean/spread of the last block is higher than the total's in 4 of 6 rows (both digits rows with a true layout, digits random, Fashion given) and lower in 2 (Fashion found and random). With 4 seeds these ratios are rough.
+
+WHERE THE LATE BLOCK IS WRONG, two different reasons
+1. Digits (found): it lags. The last block is paid by circuits learned on 2000 labels, and at 2000 shared really does have the lower error (-0.35; given -0.75). Separate only wins at 5000. So "recent" isn't "from now on" when the block is as long as everything before it: it judges a learner with half the labels. And the early-labels explanation I gave you is not enough: shared still leads in the last block. The lead does not shrink steadily either (given, nats per 1000 labels: -55 up to 640, +2, -5, then -17 in the last block).
+2. Fashion, random places: nats and errors disagree for the SAME circuits. The last block prefers shared by 32 nats in 4/4, while separate has the lower error at 2000 (3 of 4), at 5000 (6 of 6) and at 10000 (3 of 3). No choice of recent labels repairs that. A likely reason is confidence: separate circuits may be right more often but pay more when wrong, and one scale for all examples can't correct that. NOT tested; the logs hold only sums. It also means the code isn't "wrong" there: it answers a question about probabilities, not about errors.
+
+Where late helps: Fashion given, where the total is undecided (+9, 2/4) and the last block leans the right way (+32, 3/4 and a tie).
+
+FOR zones_online.py AND judge_rule.py: I don't have these files, so this is only about what you describe. Point 1 suggests judging by blocks that are short compared with the labels already learned, so that the judged learner is close to the present one. My blocks can't show whether that works, as they double. Point 2 suggests logging both nats and errors on the recent labels: if they disagree, no window of labels settles it, and you have to say which of the two you want.
+
+LIMITS: 4 seeds, all on the same images in the same order, so they agree more than fresh data would. Values come from rounded totals (+-1 nat). Shared and separate also differ in gates, --pick and steps. The errors at 5000 come from separate runs, not from the block runs.
+
+Nothing is running. No commits, pushes or posts.
