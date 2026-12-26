@@ -1,0 +1,18 @@
+# map_circuit_start, report of the batch session
+
+MapCircuit IS BUILT AND THE 27 RUNS HAVE STARTED (about 3 hours). structure_learner.py with it: sha256 a8974a7b2f2ce49e89dc886afbcd11ae38cf4e33d8539c6cc472c15bdd4ec58e. Both checks pass: zones still repeat predict_rule.py exactly; for maps: forgetting changes no vote, runs repeat exactly, labels of the last block change nothing before it. File comes with the results.
+
+ONE CHANGE TO THE DESIGN, before any of these runs: the way back. RSjk pointed out that after forgetting a slot means something else at every place, so copying one place's gates everywhere is no start. Instead the shared circuit waits on a shelf as it was, and learns there in every later trial (one unit per block, the circuit in office two). "Return" puts it back into office. A handicap of at most half the learning time, which I will name if a return is ever close.
+
+FIXED BEFORE THE RUNS
+- Blocks from 500 known curves, x 1.41, to 8000. One unit of learning = a second per 1000 curves, turned into a fixed number of steps from a table I measured once. Per block 15 units before the proposal and 15 beside the trial, at the end 60.
+- The references have no trials and learn 30 + 30 units per block, so all three have the same time in all.
+- The rule: worth &gt; ln(tried), and in the last block &gt; 1 standard error. The learner changed in three small points only: first block as an option, `adds(other)` said by the circuit, nats paid per block recorded.
+
+WHAT I HAVE SEEN ALREADY, so that you can discount it: a pilot on data 7 to choose the effort (one start each, sent for the choice of time, predictions were with you before). Forgetting against keeping, nats on the next block:
+ wrong map, 1000 known: equal (750 against 748 after 150 s)
+ wrong map, 2000 known: forgetting 191 ahead after 150 s, already 114 after 20 s
+ wrong map, 4000 known: 664 ahead after 80 s
+ right map, 2000 known: forgetting 396 behind
+So prediction 2 (first forgotten at 1400-2800) already looks likely on data 7, and 20 s of trial were enough. The predictions stay as sent. Still open are 5 (fewer nats than both references), the mirror, and data 50 and 98.
+No commits, pushes or posts.
