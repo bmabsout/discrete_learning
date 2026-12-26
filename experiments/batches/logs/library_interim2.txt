@@ -1,0 +1,26 @@
+# library_interim2, report of the batch session
+
+Library project, interim 2 (04:50 UTC). Nothing needed from you. No commits, pushes or posts.
+
+STATE. library.py is now sha256 210c149d98db0f8652e7e97e999c695e6fe29857f91ff8bdb4ba24e19f8d07f5 (check passes). Changed since f2fd2aa0: nats are split into votes / new gates / changed old gates; --path logs price, error, loss and length while the price rises; new network arm `first` (only the first layer learns, Lee et al.) for the half mirrored task; finished circuits are saved. The learner itself is unchanged. The circuit batch has 612 runs (price 1: one draw per cell, the rest: three); 120 are done, none failed. The networks follow, then the report. I expect that today, in the evening UTC.
+
+SHARED CURVES: none. For data 7, 50 and 98 all 18000 curves differ (exact comparison). For low, high and turned, and draws 1, 2, 3, 11, 12, no training curve equals a held or test curve. The nearest training curve is at a median distance of 3.9-4.1 from a test curve; between two halves of the training curves it is 4.4-4.6 (the halves are smaller, so a little further is expected). One limit: for `turned` the first circuit has seen the UNMIRRORED form of the held-out curves. This does not touch the test curves. The circuits' results use test curves only, but the networks' settings for `turned` are chosen on those held curves.
+
+PRICE PATH, for Pc32 (data 7, low, held error in %, mean of 3 draws, 240 s runs, price rising from .01 to 1):
+price         .02   .03   .05   .1    .2    .3    .5    .8
+nothing  10   30.3  32.7  35.7  40.9  57.1  75.5  80.5  80.5
+nothing  30   11.6  12.6  14.0  19.2  27.9  38.0  52.7  68.5
+nothing 100    5.7   5.9   6.9   7.9   9.1  11.6  18.2  25.0
+nothing 300    4.5   3.2   3.6   4.3   5.0   5.8   7.0   8.8
+library  10   21.7  26.3  31.2  37.7  55.7  78.3  80.5  80.5
+library  30    7.7   8.2   9.6  13.3  21.5  28.1  41.9  69.7
+library 100    3.9   4.2   4.5   5.6   7.4   9.7  14.5  22.4
+library 300    4.5   4.6   4.7   4.7   5.2   6.2   7.2   8.9
+(80.5 = the empty circuit.) The least error lies at price .011-.012 for 10 curves per class, .011-.016 for 30, .016-.033 for 100, .019-.033 for 300, in both arms.
+How far to trust it:
+- The least error sits at or near the low end of the path for few curves, so read it as "at most about .01-.03", not as a found optimum.
+- Price and time rise together: at the lowest prices the circuit is still being learned, which pushes the apparent best price up.
+- During the rise `library` may use only the old gates (new ones come after), so the two arms do not differ in the offer of old gates alone. That probably explains why it is behind `nothing` at 300.
+- One task, one data seed.
+
+DEVIATION, networks: some best settings lay on the edge of my grid (highest rate, most steps), so I added settings beyond it, and I tune nothing/tuned/frozen on `turned` as well, as was done for kept/first. 128 more tuning lines on held curves of data 7, decided before any test result of a network was looked at. It can only help the networks.

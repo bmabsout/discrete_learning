@@ -1,0 +1,55 @@
+# convolution_second, report of the batch session
+
+CONVOLUTION FROM SCRATCH, interim report 2 (26 Dec, 05:0x UTC)
+
+**Result: predicting the next labels ranks the structures the same way on all three data sets, and sharing is worth much more than locality.** Given sharing with a window is clearly first. The learner that begins with one gate at all places predicts well when the order of the places is right. When the order is wrong it does NOT give the sharing up, so your control fails.
+
+The 21 prediction runs are complete. The proposed maps are complete on data 7 and 50; data 98 and the circuits with freed places are running. The container restarted at about 03:09 UTC; no finished run was lost, and the ones in progress were repeated.
+
+**1. Seven structures**
+Nats to predict the labels of 4000 curves, lower is better, guessing costs 9210. "Last" is curves 2001-4000. "Error" is test error after learning on 2000 curves.
+
+| structure | data 7 | 50 | 98 | mean | last | error % |
+|---|---|---|---|---|---|---|
+| given: shared + window | 3687 | 3701 | 3621 | 3670 | 1452 | 23.8 |
+| shared, any distance | 4418 | 4475 | 4325 | 4406 | 1792 | 29.2 |
+| window only | 6870 | 6870 | 6930 | 6890 | 2977 | 52.9 |
+| free, no price | 7082 | 7018 | 7063 | 7055 | 3098 | 55.4 |
+| copies priced, no cheap short wires | 7831 | 8076 | 7879 | 7929 | 3341 | 58.4 |
+| copies priced, cheap short wires | 7932 | 7978 | 8101 | 8004 | 3425 | 59.9 |
+| price, no copies | 8965 | 8921 | 9047 | 8977 | 4372 | 80.6 |
+
+- Sharing alone gains 2649 nats over free; locality alone gains 165. Locality on top of sharing gains 736.
+- From how many curves on: given leads "shared, any distance" by about 100 nats in total after 500 curves and 270 after 1000. Both lead free by more than 100 after 500.
+- The learners with a price predict WORSE than free without a price, on 3 of 3. Up to 1000 curves the two with copies do no better than guessing. So their lower loss + length in report 1 does not mean better prediction.
+- "Window only" against free is 133-212 nats. That passes your 100-nat rule, but there is one order and one seed per data set, so I would not lean on it.
+
+**2. Sharing along proposed maps** (data 7 / data 50)
+
+| learner | total | last | error % |
+|---|---|---|---|
+| begins at all places, right order | 4656 / 4741 | 1926 / 2017 | 32.9 / 32.4 |
+| begins at all places, wrong order | 7379 / 7390 | 3511 / 3558 | 66.8 / 67.2 |
+| given + window, wrong order | 7506 / 7479 | 3588 / 3640 | 70.9 / 68.8 |
+| shared along the mirror | 6666 / 6656 | 2892 / 2961 | 53.5 / 53.9 |
+
+- **The labels choose the right order over a wrong one by about 2700 nats.** This is the fair comparison: same learner, same time, same amount of sharing.
+- Shift against mirror is NOT a fair comparison of the maps. The mirror ties only 2 places together, the shift 40, so part of that gap is the amount of sharing. The mirror still beats free by 416 and 362 nats, so it is a useful symmetry as well.
+- **Wrong order:** at the last block only 61 of about 8900 working gates had departed on data 50, and it predicts 297 and 372 nats worse than free. I have not separated the two possible causes, the price of departing and the search.
+- With the right order, 58 and 143 gates depart. It ends 238 and 266 nats behind plain "shared, any distance", so being allowed to depart has not helped prediction so far.
+
+**What is given away:** the shift is handed to this learner as a proposal. It only decides where the shift holds.
+
+**3. The map found from bits alone**
+- With the bits of 4000 curves, places shuffled, the search finds the full shift (all 39 neighbouring pairs) on 3 of 3. Following it gives back the exact order, up to direction. So "shuffled + found" is the same as "ordered" and I do not run it separately.
+- This needs many unlabeled curves. With 250, 500 and 1000 (data 7 and 50) the full shift was among the two best proposals in only 1 of 6 cases. The table above therefore assumes the bits of all 4000 curves are available before the first label.
+- The bits alone do not settle it: on data 50 the mirror is proposed first, and the strict symmetry test refuses the shift on all three. The true mirror passes that test on all three, but on data 98 this search did not propose it.
+
+**4. My predictions, written before the runs** (Q1, Q3 and Q4 after a one-minute trial)
+- Right: Q1 given first by more than 1000; Q2 "shared, any distance" second, 300-1000 behind; Q3 priced copies lose to free; Q4 this measure reverses the ranking by loss + length; M2 wrong order worse than free; B1 the all-places learner within 300 of "shared, any distance" (2 of 2 so far).
+- Wrong: Q5, cheap short wires do not help priced copies (75 nats worse on average, signs differ). M1, I expected the mirror within 300 of free, it is better by more. B2, I expected wrong order to make the learner give sharing up and beat given on the wrong order by more than 300; it gains only 127 and 89.
+
+**5. For labels_choose_the_shift**
+Supported so far on 2 data sets: the labels choose the right order over a wrong one. Open: the "within 2 points of ordered places" part. It holds trivially if the found order is the true order, so I suggest the harder form: within 2 points of given sharing. That fails at present: 32.9 / 32.4 % against 24.4 / 24.2 %, mostly because this learner has no window.
+
+**Next:** data 98 for the maps; then 900-second circuits on 4000 curves in right and shuffled order, with the places where gates depart (the padded ends). Then the remaining whole-gate, split and heat runs. Files with sha256 come with the final report. Nothing committed, pushed or posted.

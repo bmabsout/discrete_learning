@@ -1,0 +1,37 @@
+# hidden_looks_fails, report of the batch session
+
+LOOKS FAILS AS A BENCHMARK, so far: knowing the structure helps hardly at all, because even `told` cannot learn the task. The old runs are finished; the curves-needed table is below.
+
+1. LOOKS, K=16, 4000 curves, teacher 1, one setting each, test error % (without ties in brackets; ties are 6.9 %)
+- circuits: told 39.8 (38.2), separate 48.4 (47.1); told still has 20 % training error after 240 s
+- networks: told 42.0 (40.4), own first layer 43.3 (41.8), routed 43.8 (42.2, borders Rand 0.15), separate 45.1 (43.5), place 52.1 (50.8)
+I predicted 12 for told and 32 for own first layer; both wrong. Ties are not the reason.
+Simpler teachers do not help either (32 to 128 gates, 4 or 10 classes, K=4, 4000 curves, 2000 steps): told 15 to 25, own first layer within 1 point of it in all four. I stopped that trial before its K=16 half.
+
+My explanation, not yet tested: in the old worlds undoing the rules gives every region the SAME inputs, so one circuit learns from all of them. In looks the inputs are already the same, and undoing the rules makes them DIFFERENT: the teacher answers on K kinds of windows, and told must learn all K. So little is shared. If that is right, no other teacher repairs looks: a gap needs the sharing in what is seen and the difference in what is done with it. That is `says`.
+Test, running now: K=1 with told in looks and in says; looks at 1000 and 15000 curves (your registered line), at K=4, and with teacher 2.
+
+2. SAYS starts in the same batch, before a full looks report; tell me if you would rather have me wait. Told undoes the renamed classes; opponents: own last layer, place, separate; K=4 and 16, 1000 and 4000 curves, then 15000 and teacher 2.
+Predictions, networks, K=16, told against best opponent: 1000 curves 20 / 45, 4000 curves 10 / 20, 15000 curves 6 / 9. Gap above 5 points at 15000: 25 %. The renaming is only 160 cells (region times class), so I expect data to close it by 15000 and the benchmark, if there is one, to lie at 1000 to 4000 curves.
+
+3. OLD WORLD, random rules, CURVES NEEDED FOR 5 % ERROR (interpolated between sizes, best setting on held)
+K:                          1 / 2 / 4 / 8 / 16
+networks, own first layer:  620 / 950 / 1260 / 2110 / 3300
+circuits, separate:         1320 / 2980 / 4650 / 12400 / more than 16000
+K=1 is told. For networks K=16 needs 5 times as many curves as told, growing about like K^0.6, well under a factor K. For circuits it is at least 12 times.
+Test error % behind it, at 250 / 500 / 1000 / 2000 / 4000 / 16000 curves:
+networks K=1: 8.4 / 6.0 / 3.4 / 2.5 / 1.9 / 1.5
+K=2: 15.5 / 7.6 / 4.8 / 3.0 / 2.1 / -
+K=4: 26.9 / 10.6 / 6.0 / 3.5 / 2.3 / 1.4
+K=8: 41.7 / 21.7 / 9.0 / 5.2 / 2.9 / -
+K=16: 59.9 / 38.5 / 18.8 / 8.6 / 4.1 / 2.0
+circuits K=1: 12.8 / 7.9 / 5.6 / 4.3 / 3.6 / 2.8
+K=2: 21.5 / 14.1 / 9.8 / 5.9 / 4.4 / 3.1
+K=4: 37.7 / 23.1 / 13.5 / 7.8 / 5.2 / 3.4
+K=8: 54.1 / 42.8 / 25.9 / 13.5 / 7.6 / 4.5
+K=16: 67.6 / 55.6 / 39.3 / 23.1 / 13.4 / 6.4
+Tuning is uneven: networks have 2 settings at 250 to 2000 curves, except K=1 and 16 at 1000 (8) and K=4 at 1000 (5); at 4000 it is 1 for K=2 and 8, 4 for K=4, 8 for K=1 and 16; at 16000 1. Circuits have one setting everywhere. One seed and world.
+
+4. TURNS, the four runs kept: A, K=16, 1000 curves: place 13.4, own first layer 24.2. B, K=2, after 50 / 200 / 1000 curves: own first layer 20.4 / 6.9 / 2.9, place 26.0 / 12.3 / 3.8 (before the change 1.3 and 1.5). So with turns, place is the stronger opponent in A, not in B.
+
+FILE: I hold back many_regions.py and the teachers (now a 7 KB text file with sha256 per teacher, loud warning when relearned) until a world works, so that you do not get a version that changes at once. Say so if you want it now. Uneven regions and the extra routing signals in the old world are not started; I would leave them, since frames.py solves that world without labels. Nothing committed, pushed or posted.
