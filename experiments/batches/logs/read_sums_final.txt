@@ -79,3 +79,5 @@ LIMITS
 - Table T and loop L are known from the literature you named.
 
 read_sums.py: check passed today with 795fab7a33b89fe4b05dc766f38f8cffa8987ff479aeecaafb9f75320630a697 (490 flips right). The file follows. The asking runs have started. Nothing committed or pushed.
+
+# CORRECTION by the author (26 Dec), prediction 3: gates were exact in 1 of 14 one-reader runs (not 1 of 16), the loop in 13 of 14 (not 12 of 13).
