@@ -8,4 +8,4 @@ Condition (4) in the list contradicted itself; the session that runs the test no
 - If no race is won, (4) is not met.
 - (3) is the plain mean over the 12 seeds for each task, at most +10.0 nats.
 
-The verdict is computed by raced_verdict.py, sha256 de800cf39254037c2570b486d65e64f4cc8e7562d8ffb163cedd62bdf35be141, which needs all 120 runs.
+The verdict is computed by raced_verdict.py (now beside this file), sha256 de800cf39254037c2570b486d65e64f4cc8e7562d8ffb163cedd62bdf35be141, which needs all 120 runs.

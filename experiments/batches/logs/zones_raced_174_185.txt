@@ -1,0 +1,102 @@
+# zones_raced_174_185, report of the batch session
+
+VERDICT zones_raced_174_185: THE CLAIM undecided_cuts_need_a_trial DOES NOT HOLD. Three conditions held, (4) failed: 6 of 9 races won were sound (67%, limit 80%). 120 of 120 runs, none failed, looked at once. raced_test.log sha256 57c1d658d876ce6697ae2aac4d0735bd97e9ba1b87bce25f065c45185eccd88d; raced_verdict.py de800cf3... unchanged.
+
+(1) one divided in 0 of 12. HELD
+(2) three with three zones in 7 of 12 (at least 5); test error -1.32 points, sd 1.69, bound -0.45. HELD
+(3) largest mean extra cost of a task +0.0 nats. HELD
+(4) 9 races won, 6 sound. FAILED
+
+It does not hang on the reading we settled. The original first sentence also gives 6 of 9. Judging only the new cut instead of the whole division (which I had fixed as the stricter way) gives 7 of 9 = 78%, still below 80%.
+
+THE THREE UNSOUND WINS
+border 178: A2B23A8, made at 500 curves, saved 22.8 +- 5.5. True A25B8. Two positions in the wrong zone. The run ended exact after repair, but paid 92 nats more and errs 1.0 point more.
+border 184: A9B20C4, made at 600, saved 22.4 +- 6.8. True A9B24: a false third zone at the end. zones_online made the same false zone by itself in this seed, and ended the same.
+three 180: A12B8C10B3, made at 700, saved 39.4 +- 3.5. The new cut is right; the last 3 positions were already wrong before. It still helped: -83 nats, -4.4 points.
+So: on border the race let in two wrong divisions of three it won. On the tuning data all 7 wins were exact; that was flattering, as I had warned for the entrance but NOT for this number.
+
+MEAN OF 12       zones_online         zones_raced          difference: nats (sd), error (sd)   exact   started won lost left
+one              1208 / 7.52          1208 / 7.52          0, 0                                12, 12    1  0  1  0
+border           1573 / 9.86          1572 / 9.94          -1.4 (36.2), +0.08 (0.30)           10, 10    8  3  2  3
+aba              1639 / 9.89          1639 / 9.89          0, 0                                 8,  8    9  0  4  5
+three            1810 / 13.35         1783 / 12.02         -26.7 (37.3), -1.32 (1.69)           2,  6   12  6  5  1
+detail           1378 / 10.32         1378 / 10.32         0, 0                                 0,  0    1  0  1  0
+31 races: 9 won, 13 lost, 9 left because test A decided; 22 changed nothing. Time x 1.31.
+Of the 13 lost, 3 were the exactly true cut on three (saved 11.5 +- 7.9, 12.8 +- 6.3, -1.1 +- 10.6). So the race errs both ways: 3 unsound of 9 accepted, 3 true cuts among 13 refused.
+Nats against error: twice on border a win moved them apart. Data 182: -60 nats, +0.2 point, too small to mean anything. Data 178: both worse.
+
+WHAT I THINK STANDS. The gain on three is real on fresh data (exact regions 2 -&gt; 6 of 12, error bound below 0), and `one` is safe. What does NOT stand is "a won race gives a true division". A race shows that a division helps more than none, not that its borders are right: A2B23A8 truly is far better than no cut. What a race would have to compare is the proposal against its neighbours, not only against nothing. That is an explanation after the fact, not tested. By your rule this was the last test on these tasks; I change nothing.
+
+THE 120 RESULTS. data seed task TRUE | zones_online: paid test END divided | zones_raced: same, "=" if paid, test, END and divided are equal | races started, W won / L lost with the division raced, left. A10B3 = 10 x A, 3 x B.
+174 4 one A33 | 1292 7.0 A33 - | = | 0
+174 4 border A9B24 | 1725 9.9 A9B20A2B1A1 * | = | 0
+174 4 aba A8B15A10 | 1827 10.6 A8B15A10 * | = | 0
+174 4 three A8B15C10 | 1921 11.9 A8B15A10 * | = | 1 LA8B15C10
+174 4 detail A9B24 | 1511 10.7 A33 - | = | 0
+175 5 one A33 | 1164 8.5 A33 - | = | 0
+175 5 border A9B24 | 1582 9.3 A9B24 * | = | 0
+175 5 aba A8B12A13 | 1581 10.3 A8B12A13 * | = | 0
+175 5 three A8B12C13 | 1789 14.5 A8B12A13 * | = | 0
+175 5 detail A9B24 | 1325 10.3 A33 - | = | 0
+176 6 one A33 | 1147 6.8 A33 - | = | 0
+176 6 border A13B20 | 1550 8.9 A13B20 * | = | 0
+176 6 aba A10B11A12 | 1616 8.4 A10B11A7C1A1C3 * | = | 2 left left
+176 6 three A10B11C12 | 1902 13.4 A10B11A12 * | 1802 10.3 A10B11C12 * | 2 WA10B11C12 LA10B11C6D6
+176 6 detail A13B20 | 1373 10.4 A33 - | = | 0
+177 7 one A33 | 1177 8.0 A33 - | = | 0
+177 7 border A20B13 | 1656 11.8 A20B13 * | = | 1 LA20B7C6
+177 7 aba A10B10A13 | 1707 11.7 A10B10A8B3A1B1 * | = | 1 left
+177 7 three A10B10C13 | 1892 12.6 A10B10C13 * | 1840 12.4 A10B10C13 * | 1 WA10B10C13
+177 7 detail A20B13 | 1404 11.4 A33 - | = | 0
+178 8 one A33 | 1186 7.1 A33 - | = | 0
+178 8 border A25B8 | 1440 9.8 A25B8 * | 1532 10.8 A25B8 * | 2 WA2B23A8 left
+178 8 aba A12B12A9 | 1714 10.4 A12B12A6B1A1B1 * | = | 3 LA12B12C6B3 LA12B12A6C3 left
+178 8 three A12B12C9 | 1791 12.2 A12B12A9 * | = | 1 LA12B12C9
+178 8 detail A25B8 | 1275 8.5 A33 - | = | 0
+179 9 one A33 | 1246 8.6 A33 - | = | 0
+179 9 border A10B23 | 1603 8.9 A10B23 * | = | 0
+179 9 aba A9B13A11 | 1548 9.5 A9B13A11 * | = | 0
+179 9 three A9B13C11 | 1790 12.9 A9B13A11 * | 1727 10.2 A9B13C11 * | 1 WA9B13C11
+179 9 detail A10B23 | 1492 10.7 A33 - | = | 0
+180 10 one A33 | 1300 8.2 A33 - | = | 0
+180 10 border A24B9 | 1380 10.1 A24B9 * | = | 1 left
+180 10 aba A12B8A13 | 1547 9.2 A12B8A13 * | = | 0
+180 10 three A12B8C13 | 1856 16.2 A12B8A10B3 * | 1773 11.8 A12B8C10B3 * | 1 WA12B8C10B3
+180 10 detail A24B9 | 1274 9.2 A33 - | = | 0
+181 11 one A33 | 1183 7.6 A33 - | = | 0
+181 11 border A22B11 | 1654 10.9 A22B11 * | = | 1 left
+181 11 aba A11B13A9 | 1710 10.7 A11B13A7B2 * | = | 2 LA11B13C7B2 left
+181 11 three A11B13C9 | 1667 11.2 A11B13A9 * | = | 1 LA11B13C9
+181 11 detail A22B11 | 1399 10.3 A33 - | = | 1 LA2B8A2B5A16
+182 12 one A33 | 1188 7.3 A33 - | = | 1 LA25B8
+182 12 border A25B8 | 1439 9.8 A25B8 * | 1379 10.0 A25B8 * | 1 WA25B8
+182 12 aba A12B10A11 | 1541 10.0 A12B10A11 * | = | 0
+182 12 three A12B10C11 | 1722 15.2 A12B10A11 * | 1715 11.7 A12B10C11 * | 1 WA12B10C11
+182 12 detail A25B8 | 1339 10.5 A33 - | = | 0
+183 13 one A33 | 1185 7.3 A33 - | = | 0
+183 13 border A9B24 | 1638 8.3 A9B24 * | = | 1 LA9B18C6
+183 13 aba A8B14A11 | 1603 9.0 A8B14A11 * | = | 0
+183 13 three A8B14C11 | 1703 11.8 A8B14C11 * | = | 2 LA3B5C14D11 left
+183 13 detail A9B24 | 1347 11.1 A33 - | = | 0
+184 14 one A33 | 1172 7.3 A33 - | = | 0
+184 14 border A9B24 | 1634 10.5 A9B20C4 * | 1585 10.3 A9B20C4 * | 1 WA9B20C4
+184 14 aba A8B14A11 | 1635 10.1 A8B14A11 * | = | 0
+184 14 three A8B14C11 | 1770 12.7 A8B14A11 * | 1755 10.7 A8B14C11 * | 1 WA8B14C11
+184 14 detail A9B24 | 1409 10.9 A33 - | = | 0
+185 15 one A33 | 1253 6.6 A33 - | = | 0
+185 15 border A22B11 | 1575 10.1 A22B11 * | = | 0
+185 15 aba A11B10A12 | 1644 8.8 A11B10A12 * | = | 1 LA11B10A1C11
+185 15 three A11B10C12 | 1915 15.6 A11B10A12 * | = | 0
+185 15 detail A22B11 | 1387 9.8 A33 - | = | 0
+
+INTERFACE FOR ONE LEARNER WITH RSjk (thoughts, no code; I don't know RSjk's code)
+The learner should not know what a zone or a map is. It owns the stream (pay first, then learn), the evidence, the races and the random draws. A circuit offers:
+ run(X), learn(X, y, steps, rng), copy()
+ changes(known): the structure changes possible now. Each has a KEY that stays the same from block to block, because evidence is added up under it; the content behind it may still move
+ judge(change, known, new): one number per new curve, saved nats against staying as it is
+ apply(change): a copy with the change, computing the same as before until it learns
+ code(change): nats for writing it down
+Cut, join, border move = zones; depart from the map, return to it = RSjk. The learner has one table key -&gt; (sum, variance, blocks) and three outcomes: z &gt; 3 take, z &lt; -3 drop or undo, between for some blocks: race.
+Points to settle first: (a) after a change, which evidence stays valid: each kind must say which keys it spoils; (b) one race at a time or several, and who goes first (now: highest z); (c) more kinds of change mean more tries, so more false ones; the margin or the code must grow with the number of keys, and RSjk may have many more than my 1 to 5; (d) code: mine is a flat 10.5 nats per zone, a departure of one position should pay for naming the position; (e) after today: a race of rivals (change, neighbouring change, none) instead of change against none.
+
+raced_verdict.py follows. Part 1 and the part 2 checks are running again. No commits, pushes or posts.
