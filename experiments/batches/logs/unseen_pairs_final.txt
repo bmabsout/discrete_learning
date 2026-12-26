@@ -81,3 +81,5 @@ FILE: the final script is unseen_pairs.py, 768 lines, 41995 bytes, sha256 c9a760
 # In the coordinating session
 unseen_pairs.py (c9a760eb) passes its check. Two discrete runs repeated so far: data 7 world 2 seed 2 gives 52.91/17.41/5.75/1.87/1.87,
 data 50 world 2 seed 8 gives 53.56/18.97/4.39/2.09/2.09, as reported. The networks were not repeated here.
+Two more: data 7 world 1 seed 1 gives 51.99/22.52/5.89/1.79/1.79, data 50 world 1 seed 5 gives 50.90/20.37/9.02/2.08/2.08; the report has the
+means of 8 starts, 52.1/22.5/5.9/1.8/1.8 and 50.8/20.3/8.4/2.0/2.0. Rows, columns and all 6 turns right in all four. About 10 minutes each.
