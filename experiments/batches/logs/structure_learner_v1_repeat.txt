@@ -1,0 +1,53 @@
+# structure_learner.py c63a87cd, four of the 42 runs repeated in the coordinating session: border 7, strange 7, random 98 (version 1), aba 50 (--plain). Test errors as reported.
+aba structure_learner plain data 50 seed 2 | wrong: train 0.0% test 6.80% | paid 1316 | agree 1.00 zones 2 | accepted 1 whole 1 better 1 | trials 54 s processor 286 s | 287 s
+true  AAAAAAAABBBBBBBBBBBBBBAAAAAAAAAAA same upside
+zones AAAAAAAABBBBBBBBBBBBBBAAAAAAAAAAA
+accepted trial at 125: 8-21 copy, AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA to AAAAAAAABBBBBBBBBBBBBBAAAAAAAAAAA whole 1 better 1
+block 125 known, 52 new: 8-21 copy saves 21+-6 code +12; 8-21 setting 7 saves 15+-5 code +12; 0-7 copy saves 8+-5 code +15; 0-7 setting 7 saves 1+-5 code +9; unchanged saves -1+-3 code +0 | need 0.0 -> 8-21 copy | AAAAAAAABBBBBBBBBBBBBBAAAAAAAAAAA
+block 177 known, 73 new: zone 1 into 0 saves -61+-7 code -12; zone 1 setting 5 saves -29+-7 code +6; zone 0 setting 5 saves -36+-7 code +6; zone 1 setting 6 saves -32+-7 code +0; unchanged saves 10+-5 code +0 | need 0.0 -> unchanged | AAAAAAAABBBBBBBBBBBBBBAAAAAAAAAAA
+block 250 known, 104 new: zone 0 into 1 saves -74+-13 code -12; zone 0 setting 5 saves -26+-12 code +6; zone 1 setting 3 saves -16+-8 code +0; zone 0 setting 3 saves 2+-10 code +0; unchanged saves 12+-7 code +0 | need 0.0 -> unchanged | AAAAAAAABBBBBBBBBBBBBBAAAAAAAAAAA
+block 354 known, 146 new: zone 0 into 1 saves -163+-10 code -12; zone 1 setting 3 saves -17+-10 code +0; zone 0 setting 3 saves -38+-9 code +0; zone 1 setting 5 saves -48+-10 code +23; unchanged saves -14+-8 code +0 | need 0.0 -> none | AAAAAAAABBBBBBBBBBBBBBAAAAAAAAAAA
+block 500 known, 207 new: zone 0 into 1 saves -199+-16 code -12; zone 0 setting 3 saves -35+-15 code +0; zone 1 setting 3 saves -25+-16 code +0; zone 1 setting 5 saves -110+-17 code +23; unchanged saves 8+-7 code +0 | need 0.0 -> unchanged | AAAAAAAABBBBBBBBBBBBBBAAAAAAAAAAA
+block 707 known, 293 new: zone 1 into 0 saves -331+-19 code -12; zone 1 setting 5 saves -116+-18 code +27; zone 0 setting 3 saves -71+-18 code +10; zone 1 setting 3 saves -62+-16 code +10; unchanged saves -2+-7 code +0 | need 0.0 -> none | AAAAAAAABBBBBBBBBBBBBBAAAAAAAAAAA
+block 1000 known, 414 new: zone 1 into 0 saves -569+-18 code -12; zone 1 setting 5 saves -275+-21 code +25; zone 0 setting 6 saves -236+-22 code +15; zone 0 setting 3 saves -90+-17 code +6; unchanged saves -8+-8 code +0 | need 0.0 -> none | AAAAAAAABBBBBBBBBBBBBBAAAAAAAAAAA
+block 1414 known, 586 new: zone 0 into 1 saves -681+-26 code -12; zone 0 setting 3 saves -125+-19 code +6; zone 1 setting 3 saves -143+-19 code +6; zone 0 setting 5 saves -250+-23 code +33; unchanged saves 4+-10 code +0 | need 0.0 -> unchanged | AAAAAAAABBBBBBBBBBBBBBAAAAAAAAAAA
+border structure_learner data 7 seed 1 | wrong: train 0.0% test 6.55% | paid 1138 | agree 1.00 zones 2 | accepted 4 whole 2 better 4 | trials 52 s processor 302 s | 303 s
+true  AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBB same upside
+zones AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBB
+accepted trial at 250: 25-32 setting 5, AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA to AAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBB whole 0 better 1
+accepted neighbour at 1000: 25-25 over the border to zone 1, AAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBB to AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBB whole 1 better 1
+accepted trial at 1414: 25-25 setting 5, AAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBB to AAAAAAAAAAAAAAAAAAAAAAAAABCCCCCCC whole 0 better 1
+accepted neighbour at 1414: 25-25 over the border to zone 1, AAAAAAAAAAAAAAAAAAAAAAAAABCCCCCCC to AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBB whole 1 better 1
+block 125 known, 52 new: 25-28 copy saves -5+-4 code +12; 25-28 setting 7 saves 1+-5 code +12; 25-25 copy (gone) saves -7+-4 code +0; 25-25 setting 5 (gone) saves 0+-4 code +0; unchanged saves 0+-6 code +0 | need 1.4 -> unchanged | AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+block 177 known, 73 new: 25-32 copy saves 6+-6 code +9; 25-32 setting 5 saves -1+-4 code +9; 25-28 copy saves 1+-6 code +12; 25-28 setting 5 saves 13+-7 code +12; unchanged saves -0+-4 code +0 | need 1.9 -> none | AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+block 250 known, 104 new: 25-32 copy saves 7+-7 code +9; 25-32 setting 5 saves 25+-6 code +9; 0-24 copy saves -0+-5 code +9; 0-24 setting 6 saves -38+-8 code +24; unchanged saves 2+-4 code +0 | need 2.2 -> 25-32 setting 5 | AAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBB
+block 354 known, 146 new: zone 1 into 0 saves -14+-9 code -9; 28-30 copy saves -3+-8 code +12; 28-30 setting 6 (gone) saves -5+-8 code +0; 27-29 copy saves -11+-8 code +9; unchanged saves -6+-8 code +0 | need 2.6 -> none | AAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBB
+block 500 known, 207 new: zone 1 into 0 saves -6+-10 code -9; 27-29 copy saves 3+-6 code +9; 27-29 setting 6 saves -2+-8 code +9; 29-30 copy saves -11+-8 code +12; unchanged saves 6+-7 code +0 | need 2.7 -> unchanged | AAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBB
+block 707 known, 293 new: zone 1 into 0 saves -42+-13 code -9; 0-24 copy saves -10+-9 code +9; 0-24 setting 6 saves -280+-19 code +39; 27-29 copy saves -10+-9 code +9; unchanged saves -13+-9 code +0 | need 2.7 -> none | AAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBB
+block 1000 known, 414 new: zone 1 into 0 saves -67+-15 code -9; 29-30 copy saves -22+-9 code +12; 29-30 setting 6 (gone) saves 3+-8 code +0; 28-29 copy saves -13+-8 code +12; unchanged saves -7+-8 code +0 | need 2.8 -> none and 25-25 over the border to zone 1 (1.9 of 4) | AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBB
+block 1414 known, 586 new: zone 1 into 0 saves -119+-21 code -9; 25-25 copy (gone) saves 11+-9 code +0; 25-25 setting 5 saves 14+-10 code +9; 26-29 copy saves -2+-10 code +9; unchanged saves -2+-9 code +0 | need 2.9 -> 25-25 setting 5 and 25-25 over the border to zone 1 (9.3 of 6) | AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBB
+random structure_learner data 98 seed 3 | wrong: train 0.0% test 7.60% | paid 1624 | agree 0.92 zones 3 | accepted 2 whole 1 better 1 | trials 52 s processor 266 s | 267 s
+true  AAAAAAAAAABBBBBBBBBBBBBBBBBBBBBBB same random3
+zones AAABBBBBBBCCCCCCCCCCCCCCCCCCCCCCC
+accepted trial at 707: 10-32 copy, AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA to AAAAAAAAAABBBBBBBBBBBBBBBBBBBBBBB whole 1 better 1
+accepted trial at 1414: 0-2 copy, AAAAAAAAAABBBBBBBBBBBBBBBBBBBBBBB to AAABBBBBBBCCCCCCCCCCCCCCCCCCCCCCC whole 0 better 0
+block 125 known, 52 new: 9-32 copy saves -1+-4 code +9; 9-32 setting 1 saves 6+-6 code +24; 0-3 copy saves -2+-5 code +9; 0-3 setting 2 saves 5+-5 code +9; unchanged saves -1+-4 code +0 | need 1.4 -> none | AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+block 177 known, 73 new: 2-3 copy saves -8+-7 code +12; 2-3 setting 2 saves -8+-8 code +12; 3-7 copy saves -2+-7 code +12; 3-7 setting 1 saves -4+-7 code +12; unchanged saves 1+-9 code +0 | need 2.1 -> unchanged | AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+block 250 known, 104 new: 3-9 copy saves 11+-6 code +9; 3-9 setting 1 saves 2+-6 code +12; 5-6 copy saves 4+-6 code +12; 5-6 setting 1 saves 2+-5 code +12; unchanged saves -4+-5 code +0 | need 2.5 -> none | AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+block 354 known, 146 new: 0-3 copy saves 3+-8 code +9; 0-3 setting 2 saves 2+-8 code +9; 0-1 copy saves 8+-7 code +9; 0-1 setting 2 (gone) saves 1+-7 code +0; unchanged saves 3+-7 code +0 | need 2.6 -> unchanged | AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+block 500 known, 207 new: 0-3 copy saves 1+-8 code +9; 0-3 setting 2 saves -3+-8 code +9; 5-6 copy saves 0+-8 code +12; 5-6 setting 1 saves -0+-9 code +12; unchanged saves -6+-6 code +0 | need 2.6 -> none | AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+block 707 known, 293 new: 10-32 copy saves 34+-11 code +9; 10-32 setting 6 saves -77+-18 code +35; 0-3 copy saves -9+-8 code +9; 0-3 setting 2 saves -21+-9 code +9; unchanged saves -6+-9 code +0 | need 2.8 -> 10-32 copy | AAAAAAAAAABBBBBBBBBBBBBBBBBBBBBBB
+block 1000 known, 414 new: zone 0 into 1 saves -125+-17 code -9; zone 1 setting 6 saves -307+-24 code +16; 5-7 copy saves -1+-13 code +12; 5-7 setting 1 (gone) saves 14+-11 code +0; unchanged saves 3+-13 code +0 | need 3.0 -> unchanged | AAAAAAAAAABBBBBBBBBBBBBBBBBBBBBBB
+block 1414 known, 586 new: zone 0 into 1 saves -238+-23 code -9; 0-2 copy saves 12+-13 code +9; 0-2 setting 2 (gone) saves 9+-12 code +0; 4-7 copy saves -12+-12 code +12; unchanged saves -5+-11 code +0 | need 3.1 -> 0-2 copy | AAABBBBBBBCCCCCCCCCCCCCCCCCCCCCCC
+strange structure_learner data 7 seed 1 | wrong: train 0.0% test 5.95% | paid 1405 | agree 1.00 zones 2 | accepted 1 whole 1 better 1 | trials 52 s processor 290 s | 291 s
+true  AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBB same strange
+zones AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBB
+accepted trial at 500: 0-24 copy, AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA to AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBB whole 1 better 1
+block 125 known, 52 new: 24-32 copy saves 2+-4 code +9; 24-32 setting 1 saves -4+-5 code +9; 15-32 copy saves -5+-5 code +9; 15-32 setting 1 saves -0+-4 code +9; unchanged saves 2+-3 code +0 | need 1.4 -> unchanged | AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+block 177 known, 73 new: 13-17 copy saves -10+-8 code +12; 13-17 setting 7 saves -11+-6 code +12; 12-15 copy saves -8+-6 code +12; 12-15 setting 7 (gone) saves -1+-7 code +0; unchanged saves -0+-8 code +0 | need 2.1 -> none | AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+block 250 known, 104 new: 25-29 copy saves -3+-7 code +12; 25-29 setting 6 (gone) saves -1+-5 code +0; 22-28 copy saves -4+-6 code +12; 22-28 setting 1 saves 5+-8 code +12; unchanged saves -0+-6 code +0 | need 2.5 -> none | AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+block 354 known, 146 new: 27-30 copy saves -5+-8 code +12; 27-30 setting 5 (gone) saves 4+-6 code +0; 25-29 copy saves -19+-7 code +12; 25-29 setting 6 (gone) saves -1+-6 code +0; unchanged saves 1+-8 code +0 | need 2.6 -> unchanged | AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+block 500 known, 207 new: 25-32 copy saves 16+-8 code +9; 25-32 setting 3 saves 8+-9 code +9; 0-24 copy saves 21+-9 code +9; 0-24 setting 5 saves -112+-16 code +36; unchanged saves 8+-8 code +0 | need 2.9 -> 0-24 copy | AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBB
+block 707 known, 293 new: zone 0 into 1 saves -39+-12 code -9; zone 0 setting 3 saves -17+-10 code +0; zone 1 setting 5 saves -271+-17 code +19; zone 0 setting 4 saves -15+-12 code +6; unchanged saves -20+-8 code +0 | need 3.1 -> none | AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBB
+block 1000 known, 414 new: zone 0 into 1 saves -56+-14 code -9; zone 0 setting 6 saves -27+-14 code +19; zone 1 setting 5 saves -467+-23 code +37; zone 1 setting 4 saves -371+-20 code +36; unchanged saves -9+-9 code +0 | need 3.2 -> none | AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBB
+block 1414 known, 586 new: zone 0 into 1 saves -163+-18 code -9; zone 0 setting 3 saves -50+-14 code +0; 16-16 copy (gone) saves -7+-11 code +0; 16-16 setting 2 (gone) saves -24+-10 code +0; unchanged saves -8+-10 code +0 | need 3.3 -> none | AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBB

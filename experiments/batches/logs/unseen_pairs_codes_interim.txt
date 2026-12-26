@@ -1,0 +1,15 @@
+# unseen_pairs_codes_interim, report of the batch session
+
+Unseen combinations, 09:55 UTC: how the codes are trained decides the result. All data 7, world 1, test error % on the 6 unseen regions, n = 0/1/2/5/10 labelled curves per region. Each line is the "labels" way (both codes from the n labels):
+- discrete: 52 / 23 / 6 / 1.8 / 1.8
+- codes as first written (free mixture), 4 layers: 78 / 64 / 62 / 55 / 51
+- same with 8 layers: 69 / 53 / 38 / 27 / 23
+- c3 setting A: 73 / 61 / 39 / 23 / 13
+- c3 setting B: 85 / 66 / 44 / 22 / 14
+- codes whose weights go through a softmax, 4 layers (tuning run, 3 draws, one seed): 65 / 27 / 12 / 4.0 / 3.9
+
+All of these codes networks reach 3.5-6.8 % on the shown regions, so that number did not show whether they recombine.
+
+With softmax codes, 0 steps (pure choice from the known codes) gives 65 / 27 / 16 / 4.0 / 3.9. So the best opponent so far does nearly as well by only choosing; steps help at n = 2.
+
+My untuned opponent would have given a false win of about 50 points at n = 10. I am now tuning the softmax codes: starts, speeds, 6 and 8 layers, noise, 12000 steps, two more seeds, and c3 with softmax on the output side. Four layers happens to equal the true number of rows and columns, so 6 and 8 matter for fairness to the discrete way. After that the best setting goes to the other three cases with 10 draws. No verdict yet. Nothing committed, pushed or posted.
