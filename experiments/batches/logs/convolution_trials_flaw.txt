@@ -1,0 +1,6 @@
+# 26 Dec, 09:11 UTC, reported by the author of judge_sharing.py on rereading it
+The judge's sharpness (`fitted`, one number out of 31) is chosen on the TEST curves. It enters only z, i.e. whether a trial opens;
+the arms and the nats that decide a trial never see test curves. It holds for every z reported as "refitted", also those in
+convolution_judge*.txt and convolution_trials_interim.txt. Before the registered test it will be fitted on the judge's new curves
+and z measured again on data 7, 50, 98.
+free_by_trial.py cannot run here yet: from_scratch.py and judge_sharing.py are still to come. trial.py runs alone, its check passes.

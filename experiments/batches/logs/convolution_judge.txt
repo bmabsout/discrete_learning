@@ -49,3 +49,5 @@ Right: 40 changes together do not tell the orders apart; halves with the right o
 
 # CORRECTION (26 Dec, 07:23 UTC): point 4 does not hold at 4000 curves. There the mirror is no better than nothing shared (43-45 % error both, 61-70 nats worse).
 # There is no example left of a wrong rejection by the judge. See convolution_judge_correction.txt.
+
+# NOTE (26 Dec): the sharpness behind the refitted z was chosen on test curves, see convolution_trials_flaw.txt.

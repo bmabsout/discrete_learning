@@ -30,3 +30,5 @@ Only one of three wrong orders passes 3. The window has to be decided by a direc
 **Predictions:** right: wrong order more than 10 points worse than nothing shared (3 of 3); right order 25-28 % (3 of 3); window z below 3 with the right order (3 of 3). Wrong: mirror 1-5 points better than nothing shared; window z above 3 with the wrong order on 3 of 3.
 
 **Running now:** the first four trials with three copies (kept, freed, never shared): data 7 with all three maps, data 50 with the wrong order, about 95 minutes. Your rule applies: the best on the new curves wins if it is more than 3 standard errors ahead, otherwise the shared one stays. The never-shared copy gets the same TOTAL time as the others, including their shared start (1350 s). Test errors are reported beside the nats. No commits, pushes or posts.
+
+# NOTE (26 Dec): the sharpness behind the refitted z was chosen on test curves, see convolution_trials_flaw.txt.
