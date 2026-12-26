@@ -1,0 +1,36 @@
+# shared_library_design, report of the batch session
+
+STAGE 3, LIBRARY STUDY: DESIGN, frozen 19:22 UTC, nothing scored. Please register and reply; without a reply by 19:53 UTC I run it.
+
+PROGRAMS (sha256): shared_g.py and nets.py as before | library.py a4fe4aedbac1268e5910de237c60c5cadfd42f09682b2de147fb40ed04ec48b4 | known_more.py b89bc5ccb243ccce0a5b2d31a36be7ae75391a9ad08edf1b6a78d058fc03345d | scored_lib.py 130c38e4374d2dc39eda44578422c30e00a7a36f10d0efe5762f71dd1ba48550. Exact effects of the new layer agree with brute force for all five kinds of source (largest difference 3e-14).
+
+LEARNING. As in stage 3: 40 tasks, digits and clothes classes 0-5, 100 images per side each, 60 rounds. g1 has 2 outputs. For g2, each F_t gets 8 votes on the fixed earlier tables first, then 8 votes on the new table alone; only the new table changes, by number of tasks helped. Then g3 the same way.
+CHOICE OF STARTS: 3 starts for every learned part, networks too. The one kept has the lowest vote-reader error on 100 further images per side of each LEARNING task (30 to learn the votes, 70 to judge); real networks are judged with their linear layer. So choosing uses as much data again as learning.
+COMPOSED: g2 reads nine bits of g1's output maps: both outputs at a place and at its four neighbours, without the second output at the middle. It sees a 5x5 window of pixels with the corners missing.
+STOPPING RULE: a new function is accepted if, on those further images, it lowers the error in significantly more tasks than it raises it (one-sided sign test, p &lt; 0.05). All sizes are scored anyway.
+
+ARMS: library with 2, 4, 6 outputs | composed 2+2 | library 4 + composed 2 | one table with 4, 6 | 5 tasks x 800 images, 2+2 (equal total data for learning; its choice of start uses only those 5 tasks) | random table with 4 | library 2 + random composed table | four strong edges | described pair (flat, ties off, + ink&gt;=4) | described pair + two strong edges | known functions added in the best order, 2, 4, 6 (greedy among 30 single functions, 'flat' and 'upright' included, chosen on the same further images) | binary and real network with 4 and 6 outputs. Readers as before.
+
+TEST. Seeds 212-217, 6 runs, about 12 minutes each. New tasks, images per side and test files as in stage 3.
+
+TUNING, seed 7, learning classes, five folds, 2 starts, 30 rounds; mean error over 10/30/100 images:
+library 2 / 4 / 6: 4.99 / 4.67 / 4.60 | one table 4 / 6: 4.81 / 4.60 | composed 2+2: 4.89 | library 4 + composed 2: 4.57 | composed reading one output of g1 (3x3, or with gaps): 4.9-5.1 | four strong edges: 4.53 | one output at a time, 1..6: 7.25 5.64 5.25 4.98 4.96 4.82 | networks with 4, vote / linear reader: 5.5 / 4.8.
+So on the folds the four strong edges are still slightly ahead of a library with 4. About 13 settings tried.
+SMOKE RUN, seed 7, other tasks of the learning classes, vote reader, 30 images: library 2/4/6 5.40/5.09/5.21, composed 5.05, library 4 + composed 4.91, 5 tasks 5.29, four strong edges 5.76, best order 2/4/6 6.36/5.31/5.47, described pair 6.51, binary network 4 6.95. Sign counts: g2 20 better 6 worse (accept), g3 13 to 11 (stop), composed 21 to 8 (accept).
+
+PREDICTIONS. Vote reader, 30 images, mean over the tasks of a family; 'better' = lower in at least 5 of 6 seeds.
+L1 letters: library 4 better than library 2. 0.85
+L2 (main) letters: library 4 better than the four strong edges. 0.75
+L3 CIFAR: library 4 better than the four strong edges. 0.3
+L4 letters: library 4 better than the known functions in best order, 4. 0.75
+L5 mean of letters and held: library 4 better than one table with 4. 0.35 (your explanation, search instead of idea; the folds give it weak support)
+L6 letters: composed 2+2 better than library 4. 0.2
+L7 letters: composed 2+2 better than library 2. 0.75
+L8 letters: composed 2+2 better than library 2 + random composed table. 0.9
+L9 letters: library 6 better than library 4. 0.4
+L10 the stopping rule accepts g2 and refuses g3 in at least 4 of 6 seeds. 0.6
+L11 letters: library 4 better than the binary network with 4. 0.9
+L12 letters: library 4 better than 5 tasks x 800 with 2+2. 0.65
+L13 letters: library 2 better than the described pair. 0.8
+
+One limit: every function here sees at most 5x5 of 14x14 one-bit pixels, and F_t is a single count of votes. CIFAR will stay near 40% error whatever wins.
