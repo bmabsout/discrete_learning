@@ -1,0 +1,31 @@
+# read_sums_calls_design, report of the batch session
+
+DESIGN: f in the language of calls, blocks found and not told ("calls"). Before any run of it. (read_sums.py went out in 3 parts; I compared what I sent with the file, byte for byte: identical.)
+
+THE DIFFERENCE FROM RcRQ's TASK. There the digits come in ordinary binary. Here the reader says one of 16 nameless symbols, and f must also find a 4-bit name for each. I looked at the names open gates find (perfect reader, tuning data 7 only, 16 starts): 7 fit every shown pair. The shortest of them (146 nats, no new sum wrong) has ordinary binary names, up to order and inversion of the bits. The other 6 have 156; only one of these is binary. My reading, not proved: four calls of a one-bit adder need binary names. So names and calls must be searched in turns.
+
+ONE ROUND (4 rounds, as gates; reader, table stage and number of reader changes unchanged)
+1. Counts N[sum, u, v] as before. Cells that came at least 20% as often as they would if all pairs were shown, with one clear sum, become the examples (about 1200, in proportion to the counts). The rest is left open, else misread curves block a proposal, which must give all answers.
+2. Names: 2 starts of open gates, as before; also the names of the last round.
+3. Names fixed: adder_calls.learn with proposals, 30 s, from nothing, on the best names. The open-gate program, rewritten in compose's form, competes too, so a short wrong program without calls is not kept out.
+4. Program fixed: every symbol takes the name that fits best, in turn, until nothing changes, from several random starts. This is cheap and can turn a right adder with half-wrong names into a right f.
+5. If names changed: calls once more, 20 s.
+6. Chosen by one number for all: cost of wrong bits exactly as for gates (1 nat each at 4000 pairs) + compose's length. Names cost the same in all languages and are left out.
+Time: gates used about 85 s a round (5 annealings of 17 s); this gets the same, everything included. I report the measured time.
+compose.py (the corrected one, 0e2a85b5...), adder_calls.py and arguments.py unchanged, wrapped in a new file.
+
+RUNS: 4000 pairs, data 50 and 98, both orders out and free, seeds 1 to 3 = 12. Success of a run = all 25 new sums right. Tuning on data 7 only, before them. The gates/loop rows on the free split have seed 1 only; I add seeds 2 and 3 for gates there (4 runs), else there is nothing to compare with.
+Reported per run: new sums wrong, number of calls in main, whether a one-bit adder is a definition, length, error new/shown, time.
+
+A CAVEAT ON THE THEORY. "Right adder 99.9 is shortest on 5 of 6 splits" was found with names GIVEN. Free names give wrong programs more room, so that ranking may not hold here. If a wrong f with new names is shorter than 99.9, that is a result and I report it.
+
+PREDICTIONS (all 25 right, in at least 2 of 3 seeds)
+50 both: 50%. 98 both: 20%. 50 free: 60%. 98 free: 70%.
+q. More runs right than gates on the same 12: 80%.
+r. On 98 both, at least one run ends on a wrong f shorter than 100 nats: 45%.
+s. The main cause where it fails with a right answer available is names, not calls: 60%.
+t. Where all sums are right, new pairs are not worse than the loop by more than 2 points on average: 75%.
+
+READER BUDGET, 2 runs: given adder, 16000 pairs, both orders out, data 50 and 98, seed 1, 160000 changes instead of 80000. Prediction u: shown error falls by at least 1 point in both: 60%.
+
+ORDER: asking runs (going on), these in free slots after a trial on data 7. RUNNING NOW: 3 asking runs, none finished yet. Nothing committed or pushed.
