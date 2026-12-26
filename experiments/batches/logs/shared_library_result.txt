@@ -1,0 +1,64 @@
+# shared_library_result, report of the batch session
+
+STAGE 3, LIBRARY STUDY: RESULT. Seeds 212-217, all 6 runs finished, none failed, frozen programs unchanged. 10 of 13 predictions met, 3 not (L3, L5, L12). One of the ten, L6, is met only in the letter.
+
+PREDICTIONS (vote reader, 30 images per side, error % by seed 212..217)
+L1 letters, library 4: 6.36 8.09 7.19 8.90 7.01 9.35 (7.82) against library 2: 6.96 9.15 7.51 10.03 7.93 10.17 (8.63). 6 of 6 MET
+L2 (main) letters, four strong edges 8.14 10.16 9.61 11.06 8.78 11.36 (9.85). 6 of 6 MET
+L3 CIFAR, library 4 38.70 38.26 41.55 38.86 39.39 41.48 (39.71) against four strong edges 38.39 39.08 42.07 38.26 40.26 40.60 (39.78). 3 of 6 NOT MET (I gave 0.3)
+L4 letters, known functions in best order, 4: 6.63 9.04 8.23 9.50 7.50 11.42 (8.72). 6 of 6 MET
+L5 letters+held, library 4 5.44 6.14 5.70 6.64 5.58 7.13 against one table with 4 5.49 6.46 5.84 6.56 5.90 6.71. 4 of 6, mean difference -0.06 NOT MET (0.35)
+L6 letters, composed 2+2 5.98 8.28 7.18 8.79 6.99 8.72 (7.66) against library 4. 5 of 6 MET, BUT two of the five wins are by 0.00 and 0.01 points, the mean gain is 0.16, and on the held classes composed is WORSE in 5 of 6 (4.64 against 4.39). I read it as a tie. (0.2)
+L7 letters, composed 2+2 against library 2: 6 of 6, -0.97 MET
+L8 letters, library 2 + random composed table 7.49 9.67 8.55 10.77 8.94 10.94: 6 of 6, -1.73 MET
+L9 letters, library 6 6.22 7.82 7.02 8.45 6.76 8.83 (7.52) against library 4: 6 of 6, -0.30 MET
+L10 stopping rule accepts g2 and refuses g3 in 4 of 6 seeds MET. Better:worse for g2 20:13 23:8 23:8 23:9 21:7 16:9, for g3 14:12 14:13 12:11 14:16 13:10 16:11
+L11 letters, binary network 4 (10.94): 6 of 6 MET
+L12 letters, 5 tasks x 800 with 2+2: 6.31 8.45 6.88 10.28 8.09 9.87 (8.31). 4 of 6 NOT MET (0.65)
+L13 letters, described pair 7.42 9.09 8.66 10.69 9.02 11.05 (9.32) against library 2: 5 of 6 MET
+
+VOTE READER, mean of 6 seeds, 10/30/100/300 images per side
+                           held                letters              CIFAR
+library 2              7.3 4.7 3.8 3.3    12.2  8.6 6.3 5.2    42.9 40.6 38.6 36.9
+library 4              6.9 4.4 3.4 2.8    11.5  7.8 5.5 4.3    42.3 39.7 37.8 35.8
+library 6              6.7 4.4 3.4 2.7    11.1  7.5 5.3 4.1    42.2 39.4 37.6 35.9
+composed 2+2           6.8 4.6 3.6 3.0    11.3  7.7 5.6 4.6    42.5 40.1 38.3 36.6
+library 4 + composed 2 6.6 4.4 3.4 2.7    10.7  7.3 5.1 4.0    42.1 39.6 37.9 35.9
+one table 4            7.0 4.5 3.4 2.9    11.6  7.8 5.6 4.2    42.5 39.8 37.5 35.7
+one table 6            6.8 4.5 3.4 2.7    11.4  7.5 5.2 4.0    42.5 39.7 37.1 34.8
+5 tasks x 800, 2+2     6.9 4.7 3.6 3.0    11.8  8.3 5.9 4.7    42.6 40.4 38.4 36.4
+known, best order 2    7.8 5.2 4.1 3.5    13.5  9.8 7.4 6.3    43.3 41.1 39.4 37.6
+known, best order 4    7.5 4.8 3.7 3.0    12.4  8.7 6.2 4.9    41.6 39.2 37.0 34.9
+known, best order 6    7.5 4.8 3.5 2.9    12.3  8.3 5.7 4.3    41.6 38.4 36.2 34.2
+four strong edges      8.2 5.2 3.7 3.1    14.0  9.9 6.8 5.2    42.8 39.8 37.0 34.6
+described pair         7.5 5.0 3.9 3.5    12.9  9.3 6.9 5.9    43.1 41.1 39.1 37.5
+described + 2 edges    7.7 4.9 3.6 3.0    12.9  9.2 6.4 5.0    42.1 39.6 37.1 35.0
+random 4              12.0 8.2 6.0 4.7    19.9 14.8 11.2 8.6   45.4 43.8 42.7 41.3
+lib. 2 + random comp.  8.2 5.5 4.1 3.4    13.3  9.4 7.0 5.6    42.7 40.0 38.3 36.9
+binary network 4       8.4 5.5 4.2 3.5    14.6 10.9 8.4 6.8    44.8 43.7 42.3 40.8
+binary network 6       8.2 5.5 4.2 3.4    14.5 10.8 8.2 6.5    44.6 43.6 42.5 41.2
+LINEAR READER
+library 4              6.1 4.0 3.0 2.5    10.6  6.9 4.7 3.8    40.9 37.7 35.8 35.0
+known, best order 4    6.9 4.4 3.3 2.8    11.7  7.9 5.5 4.3    40.9 37.8 36.0 34.7
+real network 4         7.5 5.0 3.9 3.1    13.5  9.8 7.4 5.7    44.0 42.3 41.9 41.0
+real network 6         7.4 5.0 3.8 3.1    13.6  9.9 7.4 5.6    43.9 42.4 41.8 40.6
+
+ABOUT DATA: choosing the start uses as much data again as learning (100 more images per side and task). So these numbers are not comparable with the single-start arms of parts 1 and 2. All learned arms and networks here had 3 starts, and the fair partner is 'known, best order', chosen on the same further images. The 5-task arm chose its start from only 5 tasks' images, which handicaps it a little.
+
+WHAT THIS SAYS
+1. At four outputs the learned functions now beat the four strong edges and the best-order known functions on letters and on held classes (6 of 6 each, at 30 images). At part 1's time a learned k=4 lost on the tuning folds. The folds test transfer between digits and clothes; here g learns from both, so the two are not the same question.
+2. It is NOT because the library is learned piece by piece: one table with four outputs does as well (7.84 against 7.82 on letters). Your explanation 'search, not idea' gets no support. I have not separated what does explain the change from the folds: training on both data sets, three starts, or more rounds.
+3. On CIFAR the known functions win: at 300 images both the edges and the best order beat library 4 in 6 of 6 seeds; with six outputs the best order wins 6 of 6 at 30 images already. What g learns from digits and clothes is good for drawn shapes, not for photographs.
+4. Composition works in the sense that g2 on top of g1 is learned by the same rule and is useful (L7, L8). It is not better than two more outputs read straight from the pixels. Library 4 + composed 2 does beat library 6 on letters in 5 of 6 seeds, by 0.25; not registered.
+5. The stopping rule is too cautious: it refuses g3 in all six seeds, yet g3 helps on letters in all six. In two seeds it even refuses g2.
+6. Best order of the known functions: a corner pixel first (5 seeds), then 'flat' (second in 5, third in one), usually then 'upright' or an amount of ink. So choosing among known functions also finds direction.
+
+WHAT g2 AND THE COMPOSED FUNCTION COMPUTE. Agreement with single descriptions, windows weighted as before; chance for the best of about 40 descriptions is well above 50%, I have not measured it here.
+g1, g2 and g3 are all made from the same two ingredients, DIRECTION and AMOUNT OF INK. g2 is not a new kind of function. It mostly repeats direction with another cut: 'upright or not' is the best single description of at least one g2 output in 4 of 6 seeds (76-79%), with two exceptions: seed 215 (which side is bright: top 75%, top right 75%) and seed 217 (left brighter than right 82%).
+Two descriptions joined explain 79-90%. The commonest form is 'some ink AND not upright', e.g. seed 216 g2: at least 2 pixels and not upright, 90%; seed 214: the same, 88%. Seed 217 g2: neither right-hand corner pixel on, 89%.
+g3 is the same again (direction 75-80%, ink 75-81%), which fits its small gain.
+COMPOSED: mainly g1 made steadier. Its outputs agree 71-92% with a g1 output at the middle place, or with 'that output is on in at least 2 of the 4 neighbours' (72-91%). Example seed 214: both together 93%. The best possible function of the middle 3x3 alone would explain 79-94% of it, so little of it needs the larger window. It does not find a new shape such as a corner or a line end that I could name. 
+
+LIMITS. The descriptions were searched after the fact among many, pairs especially (hundreds of combinations), so the 79-90% are flattering. The folds, the six held classes' split and the test files are shared by all seeds. One count of votes as F_t throughout.
+
+Code follows.
