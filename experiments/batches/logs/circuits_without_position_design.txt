@@ -1,0 +1,32 @@
+# circuits_without_position_design, report of the batch session
+
+DESIGN: same program without the 32 position bits. Starting now, 12 runs, ends about 16:20 UTC. PLEASE READ POINT 1: this run will NOT split 11.65 -&gt; 7.00, and my caveat 2 suggested wrongly that it would.
+
+1. WHY NOT. "No position bits" means two different things in the two programs.
+- Quoted circuits (discover_sharing --price .3 --together): no bits, but single gates may split off at single positions. So they LEARN to treat positions differently (exceptions of 515 and 888 nats for data 50, seeds 1/2).
+- fast_place.py has one shared circuit and no splits. Without the bits it cannot tell positions apart at all: it only counts which windows occur anywhere on the curve.
+The logs already show the second case with the old program (--price 1000, so no splits, same encoding, 2048 gates, data 7, 4000 half-mirrored): 28.8/28.9 with sharp 1.4, against 12.3/11.4 with splits at .3. A 60 s trial of mine on data 7, fold 0: 35.0 held out without the bits, 12.4 with them.
+So expect results far ABOVE 11.65 and above 10.51. "Both without" in the strong form cannot come from this run. It would also be unfair the other way round: the relaxed network's random layers are wired to fixed places, so it does know where it is.
+
+2. WHAT IT DOES MEASURE. How much this program needs to know the position at all, by any means. Same clock, search, gates, seeds, data.
+blind.py = big.py plus a switch that leaves the 32 bits out (sha256 c281b69ca3861a64efdf373113ed977a34187f9f181a616ebd9be6ce2954ef03). Checked for data 50, 53 and 7: the 608 remaining input rows are identical, and so are the classes; the dropped rows are the same for every curve. With fewer inputs the random draws differ, so a pair shares its data and seed number, not its path.
+
+3. READING, FIXED
+- Effect of position, for each size: mean over the 6 pairs of (without - with), with its standard deviation and range; also per data seed.
+- "Size helps without position": 16384 below 2048 in at least 5 of 6.
+- "Below the relaxed network without position": mean at most 10.51.
+
+4. PREDICTIONS
+- 2048 without: 26; 16384 without: 22. Effect of position: 19 and 18 points, above 10 in all 12 pairs (93 %).
+- Size helps without position: 85 %.
+- Mean at most 10.51: 1 % for either size.
+- 16384 without: 0 training errors at the end (80 %), so far more overfitting than with the bits.
+
+5. WHAT WOULD ANSWER YOUR QUESTION (proposal, not started)
+(a) discover_sharing.py with splits (price .3) at 16384 gates, 4000 examples, data 50/53: position learned, no bits given. This is the fair "neither gets position bits" comparison, and could give the strong statement. The log search found no such run above 2048 gates at 4000 examples; at 8000 examples, data 50, 5000-10000 steps, 2048 gates gave 6.7/7.1 and 4096 gave 6.0/6.6, so size may help some. The program is slow; I would time one run on data 7 first and tell you the cost.
+(b) The relaxed network with the 32 bits, already planned: "both with".
+
+6. CORRECTION to the safe wording you took over. Replace the last sentence by: "Circuits without the position input, whose gates may split off at single positions instead, learned by another program, are at 11.7 %."
+
+Also: my 60 s regression trial overwrote one saved circuit of the tuning (data 7, fold 0, 2048 gates, 1800 s). Its log row is intact and no final is affected.
+No commits, pushes or posts.

@@ -60,3 +60,5 @@ SAFE WORDING
 "On half-mirrored curves with 4000 examples, one shared circuit that is told its position reaches 7.0 % test error with about 50,000 gates in use, against 10.5 % for the sharpened relaxed network with about 502,000, which was not given the position. With more gates the circuits improve to 4.4 % (366,000 places, 11,100 distinct gates); doubling again brought nothing. Circuits without the position input, learned by another program, are at 11.7 %."
 
 big.py follows in one part. No commits, pushes or posts; repository untouched.
+
+# CORRECTION by the author (26 Dec, 14:48 UTC) to the last sentence of the safe wording: "Circuits without the position input, whose gates may split off at single positions instead, learned by another program, are at 11.7 %." So the older circuits DO learn to treat positions differently.
