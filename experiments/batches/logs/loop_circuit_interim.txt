@@ -1,0 +1,26 @@
+# loop_circuit_interim, report of the batch session
+
+LOOPCIRCUIT, INTERIM (tuning, data 7, seed 1; two settings, 8 runs): THREE OF FOUR WORLDS RIGHT with the second setting, the period 3 world included. UPSIDE DOWN FAILS: the shared start does not break the deadlock.
+
+                    first setting                                    second setting
+sum10               none split, direct test 0 errors                 none split, nothing ever accepted, 0 errors
+add/subtract        table period 2 (wrong .9 ... 50.8 %)             table period 2, 0 errors at 4..256
+three rules         table period 2, WRONG                            table period 3, right (wrong 2.9 5.8 14.0 23.6 50.0 %)
+upside down         table period 2, WRONG                            table {0,1,3},{2}, WRONG, two classes share a symbol
+nats paid           different blocks, not comparable                 609 | 1664 | 2383 | 2578, guessing 3069
+time                57 - 61 min (over your 50)                       47 - 52 min
+
+WHAT I CHANGED BETWEEN THEM, after seeing the first
+1. First decision at 4000 curves instead of 2000, then blocks x 1.19: 4 decisions. At 2000 nothing had been learned and changes were accepted on 10 +- 6 nats; sum10 had its reader split three times over before it went back.
+2. A change that lengthens the code must also save 2 standard errors, in every block. This is your --last S for all blocks. It needs one switch in structure_learner.py (off by default; its check against predict_rule.py still passes).
+3. When two tables are joined and had readers of their own, the symbols of one reader are renamed to fit the other table. Names of symbols mean nothing, so a join has to line them up.
+
+YOUR QUESTION, upside down: do separated copies stay equal? No, they move apart: about 40 % of the gates at work and 14 - 25 % of the symbols differ after a trial. But it saves nothing: -1+-3, -3+-4, 7+-4, -1+-5, 6+-5, -8+-6 nats. So not "copies stay equal"; they drift without learning. In sum10 separated readers drift by similar amounts (12 - 22 % of the symbols), so the drift says nothing about the world.
+
+AGAINST IT
+- Three rules came out right by a detour: period 3, then {0,2},{1} accepted at 3+-9 nats, then back to period 3 at 162+-17. The middle step was noise that my margin did not cover, since the code was equally long. "Changes go and come back" was one of my refutations; it happened here once, and all over the first setting.
+- The final tables of three rules are not exact.
+- All of this is tuning on one data seed, and the settings were chosen on it.
+
+RUNNING NOW, third setting: the one further change you allowed. Every reader split is also offered with the input bits of the separated reader inverted (the bits that say the place are left alone). Margin of 2 standard errors now also for changes of equal length. 9 changes a block, each trial shorter to stay near 50 min. Expected, written before: sum10 92 %, in turn 80 %, three rules 50 %, upside down 40 %.
+If upside down fails again I report it as not solved, freeze the setting and propose the test without a claim for it. Data 50, 98, 162, 163 have not been touched with this program. Nothing committed, pushed or posted.
