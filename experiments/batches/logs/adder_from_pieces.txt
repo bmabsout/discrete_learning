@@ -1,0 +1,34 @@
+# adder_from_pieces, report of the batch session
+
+Adder task of RdsT: proposing whole programs from pieces finds the 100-nat adder in 31 of 144 starts, against 4 of 144 for plain compose.learn, in the same 40 s.
+
+SETUP: RdsT's data, settings and seeds (24 starts from nothing per split, 40 s including all proposal time, 1 thread). My check gives the same left-out pairs, 107 nats for the adder as written and 99.9 after shortening. "Plain" was rerun here. All ways use the OLD compose.py (6c953644…), as RdsT did.
+
+Six splits with 25 pairs left out, 144 starts each | plain | with proposals | one-bit adder given (upper limit)
+right on all 100 pairs and under 100.5 nats | 4 | 31 | 114
+right, main = 4 calls of a one-bit adder, any length | 18 | 125 | 144
+right on all 100 pairs | 81 | 136 | 144
+median nats | 131 | 103 | 100
+All 504 runs, all-shown split included, were right on all shown pairs.
+Under 100.5 per split (7b 50b 98b 7f 50f 98f, then all shown): plain 0 0 2 1 0 1, 1; proposals 6 5 5 4 7 4, 5; given 17 17 21 17 23 19, 18.
+I tuned in five rounds of 12 starts on 7b, with other seeds. Without 7b: 25 of 120 against 4 of 120.
+
+WHAT IT DOES: it takes definitions and also connected, unnamed pieces of the present program (compose.abstract), with at most 3 free ports, others held at 0 or 1. For each new block it looks for a main made only of its calls that gives all answers. If there is one, it is shortened for 3 s and kept BESIDE the walk; the second half then starts from it at heat 1.
+
+WHERE THE DIFFICULTY WAS: in making a definition out of the piece. A one-bit adder was among the pieces asked in 133 of the 144 starts. In plain runs it appeared as a definition in 43.
+
+LIMITS
+- This is not my search for the arguments of a call. With 8 inputs and 3 ports all calls can be tried (0.01 s against 0.24 s), so I replaced the search by enumeration. The gain comes from asking pieces and proposing whole mains.
+- My first form, proposals as ordinary moves in the walk, looked harmful in tuning (4 starts: none better than 135 nats).
+- It suits this task: one small block, called repeatedly, gives every answer in turn. I have not tried it where main needs several different blocks.
+- What is left is shortening: 94 of the 125 four-call adders stop above 100.5.
+- It does not settle the rule. On 98 both, a plain start found the wrong program of 97.1 nats, shorter than the right 99.8. The proposal runs never found one that short, but it exists, so "shortest" still picks wrongly there.
+
+PREDICTIONS: 22 wrong (plain has the block as a definition in &lt;25 % of starts: 30 %). 23 right, also the bolder half (at least 3 times as many). 24 wrong (&gt;=50 % of starts that had the block reach 100: 23 %). 25 wrong, just (given &gt;=80 %: 79 %). 26 right for plain only.
+
+THE 1500-EXAMPLE CHECK (1000 useless inputs, same seeds 7-9 as before, so a diagnosis): the fall was mostly lack of examples. Proposals 15 of 18 instead of 6; compose.learn 3 instead of 1. Both 3 of 3 on add4 and 0 of 3 on mul4; sum3, sum4, nested, pairs_B are 12 of 12 against 0 of 12. At 200 inputs add4 is 3 of 3 again.
+A fault of mine on the way: with 1500 examples add4 and mul4 (256 possible inputs) had 0-2 test cases left. I voided those 18 runs and repeated them with 4000 cases of any real input and fresh useless bits. The 300-example table had 76-79 unseen inputs there and stands.
+Predictions 19 right, 20 wrong (&lt;=2: 3), 21 right.
+
+RUNNING: your 18 runs with the new compose.py, then the old tables with the repaired search. The interface proposal goes to Rhv4 now.
+Files in scratchpad/calls: adder_run/ (adder_calls.py c285a3d3…), design_calls5-6.txt, addsum.py, scale_run/outE, outE_void. No commits, pushes or posts.
