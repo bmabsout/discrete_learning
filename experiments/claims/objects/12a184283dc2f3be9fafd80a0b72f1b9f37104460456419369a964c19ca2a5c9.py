@@ -1,0 +1,1 @@
+Change(genesis='6bd675ff3480cda3896b9eb60b488bc667dc4bfae3e252155bb6a8d520b95378', deps=('be6cb230d5c83c7c15957f9032c81df0897e1747c433ed76a667f7890a94a278',), event=Settled(name='shared_letters_206_211', at=datetime(2026, 12, 26, 18, 46, 2, 983405), actor='assistant', phase='held', concerns=()))

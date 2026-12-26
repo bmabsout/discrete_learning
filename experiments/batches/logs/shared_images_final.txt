@@ -1,0 +1,56 @@
+# shared_images_final, report of the batch session
+
+STAGE 3, SCORED RESULT (part 1). Seeds 206-211, all 6 runs finished, none failed, frozen programs unchanged. All ten predictions came true (I gave three of them only 0.5-0.6).
+
+Error in %, vote reader, 30 images per side, by seed 206..211. Letters / held classes / CIFAR means over the seeds.
+P1 letters, shared40: 9.71 7.22 9.43 7.30 7.80 10.49 (mean 8.66)
+  random g 19.74 15.98 19.42 16.42 17.17 18.64 | one task, 100 per side 16.34 10.97 13.78 12.69 12.33 14.73 | one task, 4000 per side 13.79 13.83 12.34 11.62 10.96 11.90 | shuffled labels 19.73 15.30 19.12 16.68 17.36 22.54 | own g 14.45 9.79 13.43 10.13 11.66 13.31. shared40 better in 6 of 6 against each. MET
+P2 letters, mixed 13.25 8.96 12.58 10.15 10.30 11.75: 6 of 6. MET
+P3 held classes, shared40 4.64 5.37 4.35 4.25 4.76 5.42: 6 of 6 against random (9.40), one task (7.27), shuffled (9.50), own (6.71), and one task with 4000 (6.34). MET
+P4 CIFAR: 40.86 against random 43.97, 6 of 6. MET, but at 41% error these tasks are hardly solved by anyone here.
+P5 letters: 40 tasks 8.66 &lt; 5 tasks 10.50 &lt; one task 13.47. MET
+P6 'number of tasks helped' against 'sum', mean of letters and held: 6.73 against 7.49, 6 of 6. MET
+P7 binary network's first part, letters 11.45: 6 of 6. MET
+P8 linear reader, letters: 7.56 against 10.76 for the bare pixels, 6 of 6. MET
+P9 agreement between seeds: shared40 0.805, shuffled 0.595, random 0.592; difference 0.21. MET
+P10 lead over own g on letters: 8.0 points at 10 images, 0.5 at 300. MET
+
+VOTE READER, mean of 6 seeds, 10/30/100/300 images per side:
+                    held                 letters                CIFAR
+shared40        6.9 4.8 3.8 3.2     12.2  8.7  6.2  5.2     43.3 40.9 39.0 37.0
+ second start   7.5 5.0 3.9 3.3     13.4  9.6  6.8  5.7     43.1 41.0 39.0 37.3
+sum40           7.5 5.1 3.9 3.4     13.7  9.9  7.3  6.0     43.8 42.0 40.4 38.7
+half40          7.2 5.1 3.9 3.3     13.8  9.9  7.3  6.1     43.8 42.2 40.6 38.7
+shared20        7.0 5.0 3.8 3.3     12.7  9.0  6.6  5.6     43.0 41.1 38.9 37.5
+shared10        7.4 5.1 4.0 3.4     13.1  9.4  6.8  5.8     43.5 41.2 39.4 37.8
+shared5         7.6 5.5 4.3 3.6     14.8 10.5  7.8  6.5     44.0 41.8 40.3 38.6
+shared2         9.5 6.6 5.0 4.3     16.4 12.4  9.4  7.9     43.7 42.0 40.9 39.4
+one task, 100  10.1 7.3 5.4 4.7     17.7 13.5 10.2  8.5     44.7 42.9 41.8 40.3
+one task, 4000  9.0 6.3 4.8 4.2     16.7 12.4  9.6  8.0     44.2 42.5 41.0 39.2
+shuffled40     12.9 9.5 7.4 6.1     23.9 18.5 14.4 12.1     46.6 45.2 43.7 42.4
+random         12.8 9.4 7.0 5.8     23.0 17.9 13.9 11.5     45.2 44.0 42.6 41.5
+own g          11.5 6.7 4.4 3.4     20.3 12.1  7.4  5.6     45.3 42.7 39.7 35.8
+edges          12.1 8.6 6.4 5.6     16.9 12.3  9.2  7.7     45.1 42.9 40.3 37.8
+strong edges   12.8 9.3 7.6 7.0     17.7 12.8  9.5  8.2     43.7 41.0 38.4 36.3
+lines          13.3 9.0 6.5 5.6     21.0 15.4 11.6  9.5     46.6 44.5 42.4 40.2
+average         8.2 5.7 4.4 3.9     14.4 10.5  8.0  6.7     44.0 42.0 39.9 38.2
+middle+corner   7.9 5.9 4.4 3.9     16.0 12.1  9.4  8.0     44.9 43.5 42.2 40.9
+mixed           7.8 5.4 4.1 3.6     15.3 11.2  8.4  7.1     44.4 42.4 40.1 38.2
+middle pixel    8.1 5.9 4.7 4.4     16.0 11.9  9.6  8.7     44.7 42.7 41.2 39.6
+binary network  8.1 5.7 4.4 3.8     15.8 11.5  8.7  7.4     44.8 43.2 41.9 40.3
+
+LINEAR READER (real numbers):
+shared40        6.4 4.3 3.3 2.7     10.9  7.6  5.3  4.3     42.5 39.3 38.2 36.6
+real network    7.3 5.1 3.9 3.3     14.2 10.1  7.6  6.1     44.1 42.4 42.3 40.7
+bare pixels     7.5 5.2 4.0 3.5     14.6 10.8  8.7  7.2     44.2 42.4 42.9 40.6
+own g          10.3 5.7 3.8 3.0     17.8 10.6  6.4  4.7     44.2 41.3 39.6 37.0
+
+WHAT COUNTS AGAINST IT
+- On CIFAR the known strong edges are as good at 30 images (better in 3 of 6 seeds) and better at 300 (4 of 6); own g is better than the shared one at 300 (5 of 6).
+- At k=4 the four strong edges beat a learned g on the tuning folds (4.6 against 5.1). The claim holds for two outputs.
+- Six pairs of known functions were compared; the four classical edge directions at k=2 are only two of them, so they are handicapped there.
+- The second start is worse on letters in all 6 seeds (9.60 against 8.66 on average; the scored arm was fixed beforehand). Its mean is still below every control's, but the start matters by about one point.
+- The networks are small (3x3 window, two outputs) by design. A larger network would do much better.
+- Seeds share the fixed split of classes and the test files; they are not fully independent.
+
+Coming in part 2: g and F_t on the same images, equal total images for 5 and 20 tasks, digits only against clothes only against both, what g computes, and the code.
