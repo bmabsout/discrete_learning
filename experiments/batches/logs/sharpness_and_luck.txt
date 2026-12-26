@@ -1,0 +1,51 @@
+# sharpness_and_luck, report of the batch session
+
+INTERIM: two answers, and one correction to what I told you about margins. Data 7, 2000 curves. The full report follows when the last list is done (data 50, a third of the usual sharpness, 1024 gates, averaged descents, the one-gate rule).
+
+1) DO THE MIXTURE'S NATS ON NEW CURVES RANK CIRCUITS OF EQUAL TRAINING LOSS BY TEST ERROR? Yes, so far. Mixture = uniform over guessing + 23 sharpnesses.
+4096 gates, descent, two seeds each (margin = 1% / 10% / median, in votes):
+ training loss | driven at      | margins           | test %        | mixture nats, new
+ ~100          | usual          | -12..-6/52-54/138 | 6.35, 6.4     | 375, 411
+ ~100          | .5 (seed 2)    | 0/6/38            | 20.5          | 1122
+ ~100          | .7             | 0/6/36            | 19.3, 19.65   | 1109, 1147
+ ~5            | usual          | 32-46/92-100/182-190 | 4.8, 5.3   | 281, 287
+ ~5            | .5 (seed 2)    | 6/12/42           | 18.4          | 1025
+ ~5            | .7             | 6/10/38-40        | 18.35, 17.5   | 1028, 1025
+ 0 (end)       | usual          | 258/296/400       | 3.75, 3.55    | 227, 238
+ 0 (end)       | .5 (seed 2)    | 18/26/56          | 13.35         | 769
+ 0 (end)       | .7             | 14-16/22/54-56    | 14.1, 13.45   | 819, 801
+Gates at work are about equal at equal loss above 0 (2550-2650), so size does not explain it. (.5 seed 1 ran before the mixture was recorded: 20.4 / 18.4 / 12.95%.)
+Pairs with training loss within 15%, different sharpness: where test error differs by 1 point or more, the mixture orders 101 of 101 pairs rightly for losses of .5 to 600 nats, and 95% of 41 pairs above 600. With smaller differences included: 83-97%.
+Limits: (a) those pairs come from only 5 descents, so they are not independent, and most are "usual against sharp", a large gap; (b) nats and test error are taken on the SAME 2000 new curves, so shared chance helps; (c) one data set so far. It says little about differences under 1 point. (d) Nats at the single sharpness learned on the training curves rank nearly as well (83-94% of all pairs) but are 3-5 times larger for sharp circuits: the mixture protects the level more than the order.
+
+2) SAMPLING AT A FIXED SMALL SHARPNESS: does it come down to the descent? Much of the way, not fully. Single states, by inverse temperature:
+ 4096 gates, .07 per vote (descent's own is .024), test %, seeds 1/2: b1 17.0/18.0, b2 11.35/11.95, b8 8.9/8.9, b32 8.25/7.3, b128 6.65/6.9 (margins 58/74/116). Usual descent ends at 3.75/3.55 (margins 258/296/400).
+ 1024 gates, .14 (own .049), seed 1: b1 14.9, b8 8.3, b64 6.2, b128 6.3.
+Error falls as margins grow, also after training loss has reached 0. The .07 is still 3 times the descent's sharpness, so this does not show that sampling AT the descent's sharpness would stay behind.
+
+3) CORRECTION ON LUCK. My first look said a margin of 10 nats makes promise and truth agree. Please do not use that: it held only because the search never started (loss still about 4600, about 80 acceptances). Where the search does get going, NO fixed margin I tried makes them agree.
+Nats gained in loss over a run, 256 gates, 4 seeds; promised = on the judging curves, scaled to all:
+ proposal, judge             | promised       | real, all curves | real, NEW curves
+ random, all curves          | 3034-3329 (*)  | same by definition | 3083-3416
+ random, one quarter         | 99938-127186   | 2209-2674 | 2318-2934
+ best of 16, all             | 2958-3324 (*)  | same      | 2811-3389
+ best of 16, same quarter    | 100776-118861  | 2219-2701 | 2350-2571
+ best of 16, other quarter   | 27819-39877    | 2705-3053 | 2983-3115
+ best of 128, same quarter   | 84988-104625   | -3552, 889, 1401, 2649 | -3046, 1137, 1652, 2886
+ best of 128, other quarter  | 8974-10165 (*) | 3037-3247 | 3116-3336
+ (*) three seeds; the fourth never left the start (61, 76, 62 real).
+The candidates here are RANDOM changes and the best of many random ones. I have no proposals chosen by gradient, so that column of your table is missing.
+The surprise: a random proposal, with nothing chosen among candidates, is as inflated as the best of 16. Most of the inflation comes from accepting whatever looks positive on a noisy quarter, 150000-340000 times, not from picking the best of k. So a margin that grows only with k misses most of it here.
+Per accepted change, net of code, promised -&gt; real on NEW curves:
+ promise | random, quarter | best 16, same | best 16, other | best 128, other
+ 1-2     | 1.5 -&gt; -2.6     | -&gt; -3.1       | -&gt; -1.2        | -&gt; -0.3
+ 4-8     | 5.8 -&gt; -1.2     | -&gt; -2.2       | -&gt; 0.0         | -&gt; 1.2
+ 8-16    | 11.3 -&gt; 0.8     | -&gt; -0.2       | -&gt; 1.8         | -&gt; 4.9
+ 16-32   | 22 -&gt; 5.8       | -&gt; 5.0        | -&gt; 7.2         | -&gt; 9.6
+ 32-64   | 42 -&gt; 16.5      | -&gt; 15.6       | -&gt; 18.6        | -&gt; 22.1
+So, judged on 500 curves: break-even is near a promise of 8 nats; about a quarter to 45% is real at 20; about 40-50% at 40.
+Fixed margins (3 seeds each): 3 nats still promises 17411-26036 against 2635-2921 real (best of 16, other quarter). 10 nats with random proposals: 32317-40897 against 2724-2990. 10 nats with best of 16, other quarter: stuck in 3 of 3. 30 nats: stuck in all 12. A margin of 10 did help the random proposals: test 29.2-30.3% against 28.65-37.2% with no margin on the same three seeds.
+My reading, NOT tested: the margin should scale with the noise of that one change (spread of its per-curve differences times the root of their number), not be a constant plus ln k. Judging on all 2000 curves needed no margin: promised and new agree in every bin up to 32 nats.
+Caution on that last line: these sums leave out the refitting of the sharpness. Final loss is still 1149 on training against 1427 on new curves (random, all, seed 2), so overfitting has not gone; it does not show in the per-change numbers.
+
+No commits, pushes or posts.
