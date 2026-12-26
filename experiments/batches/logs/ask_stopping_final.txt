@@ -1,0 +1,30 @@
+# ask_stopping_final, report of the batch session
+
+CORRECTED STOPPING TEST, 6 of 6 runs done. A miss is found in 2 of 3 draws on the case it was made for; that case ends fully right in 1 of 3.
+Rule: once all short programs agree, random tests among never-asked pairs whose sum the READINGS ALONE do not confirm by 20 nats; stop after 8 right in a row or 15 questions in all.
+
+data/seed (draw) | questions before + tests | wrong new sums at agreement &gt; end | error on pairs never asked, %
+98 / 2 (0) | 3 + 12 | 2 &gt; 0 | 4.6 | misses at the 7th test and at the 3rd after it; ended on the limit
+98 / 2 (1) | 3 + 12 | 2 &gt; 1 (9+7=8) | 14.5 | miss at the 6th test; ended on the limit, 6 right in a row
+98 / 2 (2) | 3 + 8 | 2 &gt; 2 | 18.1 | 8 right by chance, stopped
+98 / 1 | 4 + 8 | 0 &gt; 0 | 5.9
+50 / 1 | 7 + 8 | 0 &gt; 0 | 13.1
+50 / 2 | 9 + 6 | 0 &gt; 0 | 10.2 | ended on the limit
+K = 3 or 5 would have stopped before the first miss in all three draws of 98 / 2 (paper: .74 and .59 to miss each time).
+
+PREDICTIONS: a miss found in at least 2 of 3 draws (65%): HOLDS, 2 of 3; paper says 61% per draw. When found, all 25 right at the end (75%): 1 of 2, so not supported. The other three stay right (90%), no false alarm (85%): both HOLD.
+
+WHAT I TAKE FROM IT
+- The frame is now right: in all 5 saved states it held exactly the left-out pairs not yet asked.
+- A miss repairs only the pair that was asked: 7+9 = 16 was learned and 9+7 = 8 stayed. The new program was longer (156 nats) and agreed with itself again. So an error in both orders costs two misses.
+- The price is high: up to 12 tests = 2400 labels on top of 4000, and 8 right in a row still leaves 39% for two wrong pairs of 22. The rule gives a stated risk, not certainty.
+- Two of the six runs, and the third draw's stop, are the same case; this is one hard case and three easy ones.
+
+FILES: ask_curves.py now 790a33f9..., ask_test_readings.log 550ad281..., ask_test.log (first version of the test) e2b6a7a5.... Diff against c934f97e is 4 KB; I send it if you want it.
+
+TREE, perfect counts, apart from the 12 runs. Target: full adders in a tree of threes over the 8 bits of two names (3 calls, then 1 on their carries), 2-bit answer, 16 symbols, 64 of 256 pairs left out, 3 seeds, 2 rounds.
+- With a fifth way "threes" on offer: chosen 3 of 3, 0 of 64 new pairs wrong, 110-114 nats.
+- With only the four frozen ways: 24, 17, 32 of 64 wrong, 238-320 nats, and 15-31 shown pairs still wrong.
+So a tree wins when it must and when it is offered. Why the frozen "tree" could never be chosen as calls: it joins two signals of one bit, so each output of its block is a single gate, and one gate costs less than a call. My mistake in the design of that shape. And the other side of the result: here the learner did not get by without the right way on its list. The claim must stay "chosen from a list", not "found".
+
+12 RUNS WITH CURVES: first two in progress, none finished. Nothing committed or pushed.
