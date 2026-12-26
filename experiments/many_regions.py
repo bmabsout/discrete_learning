@@ -22,7 +22,8 @@ LEARNERS (--method)
 Circuits are learned with fast_place.py: a change is proposed on a batch and made only if the loss on all examples does not
 go up. All circuits have --gates gates, also every separate one. Networks are the window network of real_net.py.
 
-TASK B (`change`): after learning on --examples curves the largest region gets a rule that was never seen, and --few curves show it.
+TASK B (`change`): after learning on --examples curves (at most 15000) the largest region gets a rule that was never seen, and --few
+curves show it. These are curves that were not learned from: the first ones of the 1000 before the 2000 that choose settings.
   same circuit, right translation: the error before the change, the bound
   opponents: learning goes on from what was learned, on the few curves alone. place, net_place: all of it; separate, net_separate:
   the part of the changed region; net_first: the first layer of the changed region. How long (and for networks how fast) is chosen on
@@ -33,7 +34,8 @@ UNEVEN REGIONS (learn --rare N): much data, but only the first N curves to learn
 bit of its windows is 0, for every method, told too. The curves that choose and test show everything. --share S: networks take
 this share of every batch from the N complete curves (without it a rare region is hardly ever seen).
 
-Curves: a pool of 18000 (the first --examples learn, the last 2000 choose settings) and 10000 fixed test curves.
+Curves: a pool of 18000 (the first --examples learn, 15000 to 15999 are the few curves of task B, the last 2000 choose settings) and
+10000 fixed test curves.
 
   python many_regions.py check
   python many_regions.py rules --family turns              how different are the rules on real curves?
@@ -55,7 +57,7 @@ import known_structure as ks
 from input_bits import curves, encode, window_bits
 from scaling import Circuit
 
-P, D, POOL, HELD, TESTS = ks.P, 608, 18000, 2000, 10000
+P, D, POOL, HELD, TESTS, FRESH = ks.P, 608, 18000, 2000, 10000, 1000
 AFTER = (np.arange(P) > np.arange(P - 1)[:, None]).astype(np.uint8)  # bit t: the window is at position t + 1 or later
 START = np.cumsum([0] + [ks.BINS * (ks.WINDOW - w + 1) for _, w in ks.FILTERS])
 
@@ -118,11 +120,14 @@ def translate(W, region, rules):
     return out
 
 
-def bits(examples, data, pool=POOL, held=HELD, tests=TESTS):
-    """[(bits (608, curves, positions), classes)] to learn, to choose settings, to test. Thresholds come from the curves to learn"""
+def bits(examples, data, pool=POOL, held=HELD, tests=TESTS, fresh=0):
+    """[(bits (608, curves, positions), classes)] to learn, to choose settings, to test, and so many further curves just before those
+    that choose. Thresholds come from the curves to learn"""
     x, y, xt, yt = curves(pool, data, pool, tests)
-    assert examples <= pool - held
+    assert examples <= pool - held - fresh, 'curves to learn from and further ones must not overlap'
     parts = [(x[:examples], y[:examples]), (x[pool - held:], y[pool - held:]), (xt, yt)]
+    if fresh:
+        parts.append((x[pool - held - fresh:pool - held], y[pool - held - fresh:pool - held]))
     out = []
     for b, (_, z) in zip(encode(ks.ENCODING, parts[0][0], [p[0] for p in parts]), parts):
         w, n = window_bits(b, ks.WINDOW, 1)
@@ -348,9 +353,10 @@ def change(a):
     for seed in a.seeds:
         begin = time.perf_counter()
         region, rules = make_regions(a.regions, seed), make_rules(a.family, a.regions, seed)
-        plain = bits(a.examples, a.data)
+        assert max(a.few) <= FRESH
+        plain = bits(a.examples, a.data, fresh=FRESH)
         old = start(a, seed, plain, rules, region)
-        learned, where, track = first_learning(a, seed, old, region)
+        learned, where, track = first_learning(a, seed, old[:3], region)
         r = int(np.bincount(region).argmax())
         new = start(a, seed, plain, [rules[-1] if i == r else rules[i] for i in range(a.regions)], region)
         base = dict(before=track[-1][3], changed=r, positions=int((region == r).sum()))
@@ -365,7 +371,7 @@ def change(a):
             own = {'net_place': lambda: learned.parameters(), 'net_first': lambda: learned.l[0][r].parameters(), 'net_separate': lambda: [p for l in learned.l for p in l[r].parameters()]}[a.method]
             watch = (0, 10, 30, 100, 300, 1000, 2000)
             for few in a.few:
-                best, some = None, (t[0][0][:few], t[0][1][:few])
+                best, some = None, (t[3][0][:few], t[3][1][:few])
 
                 def look(step):  # the test curves are measured only where the held ones are best so far
                     nonlocal best
@@ -387,7 +393,7 @@ def change(a):
             for few in a.few:
                 for c, k in zip(learned, kept):
                     c.A[:], c.B[:], c.T[:] = k
-                sets = [(new[0][0][:, :few], new[0][1][:few]), new[1], new[2]]
+                sets = [(new[3][0][:, :few], new[3][1][:few]), new[1], new[2]]
                 marks = [0] + [a.again * 2. ** -i for i in range(8, -1, -1)]
                 way = learn_circuits(learned, where, sets, a, rng, a.again, marks, r if a.method == 'separate' else None)[0]
                 t, train, held, test = min(way, key=lambda w: w[2])
@@ -467,6 +473,11 @@ def check():
     (u2, v2), h2, t2 = bits(800, 7, 1000, 200, 500)
     assert (v == v2[:300]).all() and (h[1] == h2[1]).all() and (t[1] == t2[1]).all() and len(h[1]) == 200 and len(t[1]) == 500
     assert (u2[:, :300] == u).mean() > .97  # thresholds from other curves
+    # the few curves of task B are none of the others, and asking for them changes nothing else
+    more, raw = bits(700, 7, 1000, 200, 500, fresh=100), curves(1000, 7, 1000, 500)
+    assert all((p[0] == q[0]).all() and (p[1] == q[1]).all() for p, q in zip(more, bits(700, 7, 1000, 200, 500))) and len(more) == 4
+    w, _ = window_bits(encode(ks.ENCODING, raw[0][:700], (raw[0][700:800],))[0], ks.WINDOW, 1)
+    assert (w.reshape(D, -1, P) == more[3][0]).all() and (raw[1][700:800] == more[3][1]).all() and len(np.unique(np.concatenate(raw[::2]), axis=0)) == 1500
     region, R = make_regions(4, 1), make_rules('random', 4, 1)  # uneven: only the largest region, only later curves to learn from
     big = region == np.bincount(region).argmax()
     for method in ('told', 'separate', 'place'):
