@@ -21,6 +21,9 @@ If an unchanged copy is best it is taken, which changes no structure. Then the c
 neighbours: the best of n is taken if its worth is more than ln n. When all curves are known, the structure stays and the circuit learns.
 --last S: in the last block a change that adds structure must be worth more than S standard errors over the curves as well. Later
 blocks repair what an earlier one accepted by luck, but nothing repairs the last one.
+--margin S: in every block a change must be worth more than ln(1 + tried) + S standard errors.
+--rest: a change that predicts worse by more than 3 standard errors is not tried in the next block, after its second such loss in the next
+two, then four, until the structure changes. Another proposal takes its place, or else the circuit learns in the time of the trials.
 
 Kinds of circuits: ZonedCircuit (zones with settings, all of it from one_rule.py and predict_rule.py), MapCircuit (gates shared along a
 map, or a map forgotten).
@@ -225,8 +228,8 @@ def steps(way, curves):
 class StructureLearner:
     always = False  # True: `last` holds in every block and for every change
 
-    def __init__(self, circuit, X, y, rng, each=40, rivals=4, unchanged=1, steps=2330, plain=False, last=0., watch=None, first=125):
-        self.last, self.first = last, first
+    def __init__(self, circuit, X, y, rng, each=40, rivals=4, unchanged=1, steps=2330, plain=False, last=0., watch=None, first=125, margin=0., rest=False):
+        self.last, self.first, self.margin, self.rest, self.asleep, self.blocks = last, first, margin, rest, {}, 0
         self.circuit, self.rng, self.each, self.rivals, self.unchanged, self.steps, self.plain, self.watch = circuit, rng, each, rivals, unchanged, steps, plain, watch
         order = rng.permutation(len(y))
         self.X, self.y = np.ascontiguousarray(X[:, order]), y[order]
@@ -251,31 +254,40 @@ class StructureLearner:
         main.know(np.ascontiguousarray(self.X[:, :n]), self.y[:n])
         main.learn(self.each, look=True)
         start = time.perf_counter()
-        trials = []
-        for key, what in main.changes(self.rivals) + [(None, None)] * self.unchanged:
+        trials, resting = [], {k for k, (_, wake) in self.asleep.items() if wake > self.blocks}
+        wanted = main.changes(self.rivals + len(resting))
+        ready = [c for c in wanted if c[0] not in resting][:self.rivals]
+        planned = ready + [(None, None)] * (self.unchanged if ready or not wanted else 0)  # unchanged copies only beside changed ones
+        main.learn(self.each * (min(self.rivals, len(wanted)) + self.unchanged - len(planned)))  # the time of the trials that rest
+        for key, what in planned:
             t = main.copy(self.rng)
             if what is not None:
                 t.apply(what)
                 self.tried.add(key)
             t.learn(self.each)
-            trials.append((what, t))
+            trials.append((key, what, t))
         self.trials += time.perf_counter() - start
         main.learn(self.each)
         base, weights = main.code(), self.mixture.w.copy()
-        lengths = [t.code() for _, t in trials]
+        lengths = [t.code() for *_, t in trials]
         nats, self.mixture = self.predict(main, block, weights)
         self.paid += nats.sum()
         self.bill.append((n, new, float(nats.sum())))
-        need, best, words = 0. if self.plain else np.log(max(1, len(self.tried))), (0., None), []
-        for (what, t), length in zip(trials, lengths):
+        tried = len(self.tried) + (self.margin > 0)  # with a margin `stay as it is` counts as a choice
+        need, best, words = 0. if self.plain else np.log(max(1, tried)), (0., None), []
+        for (key, what, t), length in zip(trials, lengths):
             other, own = self.predict(t, block, weights)
             save = nats - other
             worth, gone = save.sum() - (length - base), what is not None and t.same(main)  # gone: undone while it learned, nothing to accept
+            error = save.std() * len(save) ** .5
             name = 'unchanged' if what is None else main.name(what) + ' (gone)' * gone
-            words.append(f'{name} saves {save.sum():.0f}+-{save.std() * len(save) ** .5:.0f} code {length - base:+.0f}')
-            final = self.last * save.std() * len(save) ** .5 if what is not None and (self.always or new == len(self.y) and t.adds(main)) else 0.
-            if worth > best[0] and not gone and (what is None or worth > max(need, final)):
+            words.append(f'{name} saves {save.sum():.0f}+-{error:.0f} code {length - base:+.0f}')
+            final = self.last * error if what is not None and (self.always or new == len(self.y) and t.adds(main)) else 0.
+            if worth > best[0] and not gone and (what is None or worth > max(need + self.margin * error, final)):
                 best = worth, (t, own, other, length, name, what)
+            if self.rest and what is not None and not gone and save.sum() < -3 * error:
+                times = self.asleep.get(key, (0, 0))[0]
+                self.asleep[key] = times + 1, self.blocks + 1 + 2 ** times
         before, taken = main.shape(), 'none'
         if best[1]:
             self.circuit, self.mixture, nats, base, taken, what = best[1]
@@ -283,6 +295,9 @@ class StructureLearner:
                 self.accepted.append(('trial', n, taken, before, self.circuit.shape()))
         if not self.plain:
             taken += self.shift(block, weights, nats, base, n)
+        self.blocks += 1
+        if not self.circuit.same(main):
+            self.asleep = {}  # what lost against another structure may win against this one
         self.history.append(f'{n} known, {new - n} new: ' + '; '.join(words) + f' | need {need:.1f} -> {taken} | {self.circuit.shape()}')
         if self.watch:
             self.watch(self.history[-1])
@@ -317,7 +332,7 @@ def run(a):
     region, rules = ks.regions(a.task, a.seed)
     W, Wt = np.ascontiguousarray(ks.apply(W, region, rules)), np.ascontiguousarray(ks.apply(Wt, region, rules))
     rng, start, cpu = np.random.default_rng(a.seed), time.perf_counter(), time.process_time()
-    s = StructureLearner(ZonedCircuit.new(len(W), 10, a.gates, rng, a.pick), W, y, rng, a.each, a.rivals, a.same, a.steps, a.plain, a.last).learn()
+    s = StructureLearner(ZonedCircuit.new(len(W), 10, a.gates, rng, a.pick), W, y, rng, a.each, a.rivals, a.same, a.steps, a.plain, a.last, margin=a.margin, rest=a.rest).learn()
     seconds, cpu = time.perf_counter() - start, time.process_time() - cpu
     c = s.circuit
     train, test = (100 * float((c.run(x).argmax(0) != z).mean()) for x, z in ((W, y), (Wt, yt)))
@@ -330,6 +345,7 @@ def run(a):
         print(f'accepted {kind} at {n}: {name}, {before} to {after} whole {int(whole)} better {int(better)}')
     for h in s.history:
         print('block ' + h)
+    print('bill ' + ' '.join(f'{n}-{new}:{x:.1f}' for n, new, x in s.bill))
 
 
 def run_map(a):
@@ -339,7 +355,7 @@ def run_map(a):
     rng, start, cpu = np.random.default_rng(a.seed), time.perf_counter(), time.process_time()
     way = 'free' if a.hold == 'none' else 'mirror' if a.task == 'mirror' else 'given'
     trials = (1, 1, 1) if not a.hold else (0, 0, 2)  # without trials the circuit learns twice as long in every block: all have the same time
-    s = StructureLearner(MapCircuit.new(way, rng), X, y, rng, a.each * trials[2], trials[0], trials[1], a.steps, last=1., first=500, watch=lambda h: print('block ' + h, flush=True)).learn()
+    s = StructureLearner(MapCircuit.new(way, rng), X, y, rng, a.each * trials[2], trials[0], trials[1], a.steps, last=1., first=500, margin=a.margin, rest=a.rest, watch=lambda h: print('block ' + h, flush=True)).learn()
     seconds, cpu = time.perf_counter() - start, time.process_time() - cpu
     train, test = (100 * float((s.circuit.run(x).argmax(0) != z).mean()) for x, z in ((X, y), (Xt, yt)))
     print(f'{a.task} map {a.hold or "learner"} data {a.data} seed {a.seed} | wrong: train {train:.1f}% test {test:.2f}% | paid {s.paid:.0f} | ends {s.circuit.shape()}'
@@ -371,16 +387,20 @@ def check_map():
         u.learn(1)
         assert tied(u.m) and t.shelf is u.m and (t.run(X) == own).all() and (c.run(X) == before).all()
     out = []
-    for z in (y, y, None):
+    for z, rest in ((y, False), (y, False), (None, False), (y, True), (None, True)):
         rng = np.random.default_rng(1)
         if z is None:
             last, z = np.random.default_rng(1), y.copy()
             MapCircuit.new('given', last)
             i = last.permutation(1000)[707:]
             z[i] = (z[i] + 1) % 10
-        out.append(StructureLearner(MapCircuit.new('given', rng), X, z, rng, 1, 1, 1, 1, last=1., first=500).learn())
+        s = StructureLearner(MapCircuit.new('given', rng), X, z, rng, 1, 1, 1, 1, last=1., first=350, rest=rest)
+        s.asleep = {'forget': (1, 1)} if rest else {}  # rests in the first block
+        out.append(s.learn())
     assert out[0].history == out[1].history and out[0].paid == out[1].paid and (out[0].circuit.run(X) == out[1].circuit.run(X)).all()
     assert out[0].history[:-1] == out[2].history[:-1] and out[0].history[-1] != out[2].history[-1]
+    words = [h.split('new: ')[1].split(' | ')[0] for h in out[3].history]
+    assert out[3].history[:-1] == out[4].history[:-1] and words[0] == '' and words[1].startswith('forget'), words
     print('maps: forgetting changes no vote, the shelf keeps the map, runs repeat, labels of the last block change nothing before it')
 
 
@@ -455,6 +475,8 @@ if __name__ == '__main__':
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--plain', action='store_true', help='without ln(tried) and neighbours: predict_rule.py')
     p.add_argument('--last', type=float, default=0., help='standard errors that added structure needs in the last block')
+    p.add_argument('--margin', type=float, default=0., help='standard errors that every change needs beyond ln(1 + tried)')
+    p.add_argument('--rest', action='store_true', help='clear losers are not tried again at once')
     p.add_argument('--hold', choices=['kept', 'none'], help='maps only: no trials')
     a = p.parse_args()
     check() if a.mode == 'check' else check_map() if a.mode == 'check_map' else run_map(a) if a.task in ('right', 'wrong', 'mirror') else run(a)

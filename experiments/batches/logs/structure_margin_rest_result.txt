@@ -1,0 +1,162 @@
+# structure_margin_rest_result, report of the batch session
+
+THREE ARMS, all runs in. 42 zone runs and 18 map runs per arm (data 7, 50, 98, seeds 1, 2). Arm 1 is the same run as arm 0 in 18 zone and 10 map cells. No commits, pushes or posts.
+
+VERDICT BY THE READING FIXED BEFORE: neither arm is taken. Both fail c on zones, and arm 1 also misses a by a hair.
+| arm 0 | arm 1 margin | arm 2 margin + resting
+a zones, test error against arm 0 (limit +.2) | - | +.219 +-.126 FAILS | +.020 +-.168 passes
+b maps, nats against arm 0 (limit +.5 %) | - | -.35 % passes | -2.27 +-.53 % passes (median -1.47)
+c zones, bad / accepted (limit 7) | 14/43 | 9/31 FAILS | 9/33 FAILS
+c maps, bad / accepted (limit 8) | 16/28 | 0/12 passes | 0/12 passes
+Not in the reading: on zones both arms pay more than arm 0, +2.5 % (+36 +-9 nats) and +2.6 % (+37 +-10).
+
+WHICH ONE DOES WHAT (this is what your arm between was for)
+nats | margin (1-0) | resting (2-1)
+right | 0 | -310 +-99 (-4.3 %)
+wrong | -13 +-15 | -108 +-20 (-1.0 %)
+mirror | -98 +-27 (-.9 %) | -47 +-18 (-.45 %)
+zones | +36 +-9 (+2.5 %) | +1 +-5
+Resting is the gain on maps, 18 of 18 runs no worse in nats than arm 1. The margin helps only with the mirror and costs on zones.
+
+MAPS (means of 6; nats, test error)
+right | 7034, 26.79 | 7034, 26.79 | 6724, 25.51
+wrong | 10752, 36.23 | 10739, 35.87 | 10632, 35.44
+mirror | 10563, 35.67 | 10465, 35.55 | 10418, 35.88
+Mirror: 22 changes of mind in 6 runs become 6 in both arms: one forget per run, at 2000 or 2828, and it stays. The change was on trial in 3 of 8 blocks with the right map, 5.8 with the wrong one, 7.3 with the mirror. Processor time is equal between arms within 2 %.
+Regret against the better reference, seed 1 only (9 cells, the references exist only there): arm 0 +1.7 %, arm 1 +1.4 %, arm 2 -.6 %. Prediction 5 of last time stays failed: on the wrong map arm 2 is at +.2, -.2, +1.5 %.
+Right 50 seed 1, the bad cell: 7624 -&gt; 6832 with resting (kept 6694). It is one run, and it pulls the right-map mean: without it resting saves 213 on average instead of 310.
+
+ZONES, test error by arm (0 / 1 / 2): one 5.67 6.06 6.10; border 6.79 6.67 7.02; three 7.69 8.57 7.47; aba 6.87 6.94 6.66; detail 7.12 7.04 6.51; strange 7.08 7.55 7.79; random 7.62 7.56 7.45.
+
+THE REFUSED DIVISIONS (first refusal in each run where arm 1 differs; "back" = a later accepted sound change, not always the same one)
+- Sound, 15 refused: 10 followed by a sound one later (six of them one block later), 5 never. Cost until then, or to the end if never: 49 nats on average; whole run 70 nats and +.61 points.
+- "Bad", 8 refused: cost 52 nats until then, whole run 59 nats, error +.01. So by nats the "bad" changes were worth accepting about as much as the sound ones: a border in the wrong place is still better than none (strange 7 seed 2, 10-30: refusing it cost 200). My criterion c on zones counts wrong borders, not harm.
+- The margin also refuses removals: one 7 seed 2, merging a needless zone at 1000 was refused and the error ended 2.3 points higher.
+
+MY PREDICTIONS
+1 zones, arm 1: FAILS on all three (bad 9/14, error +.219, nats +2.5 %).
+2 at least half come back: holds, 10 of 15. Under 15 nats: FAILS, 49.
+3 right and wrong identical in 12 of 12: FAILS, 10 (wrong 50 and 98, seed 2, forget one block later). Mirror at most 1 change: holds, exactly 1. Nats within 1 %: holds, -.93 %.
+4 a mirror run ends with the map still there: FAILS, 0 of 6, so the risk I named did not show.
+5 resting saves 50-200: wrong holds (108), right FAILS on the good side (310).
+6 resting on zones invisible: nats hold (+.07 %), error FAILS formally (-.20 +-.20 against .1).
+7 arm 2 passes all: FAILS, c on zones.
+
+WHAT I MAKE OF IT
+The reading's fallback (both fail a) is not triggered, since arm 2 passes a. Still, the table points to resting alone, the candidate you named beforehand, plus perhaps something small for going back and forth. A margin is wrong for changes that help at once and repair themselves later. It is right for going back to what was given up, as there the two are equals and each move costs. So I propose two arms, both chosen after seeing these results and on tuning data:
+3 --rest alone;
+4 --rest, with the margin (ln(1+tried) + 1.16 s.e.) only for a change that leads back to a structure the learner held before.
+In arm 4 a first forget needs no margin, and "return" does. In zones it touches almost nothing (3 undone changes in arm 0).
+Known without running: right map in arm 3 = arm 2, since nothing was accepted there. Arm 4 needs runs only where arm 3 went back. My estimate is 2.5 to 3 hours.
+Proposed reading, against arm 0: zones error at most +.2 points AND nats at most +.5 %; maps nats at most +.5 %; undone changes at most half, for arm 4 only. "False" is then reported but decides nothing, for the reason above. If 3 and 4 both pass, take 3 unless 4 is better on the mirror by more than 1 s.e.
+Then freeze and design the registered test (data 200-205, two seeds). The cost of trials should be in it as its own prediction, with a "kept" and a "none" reference for both seeds.
+I start nothing until you agree or change this.
+
+CODE of the switches: patch on top of a8974a7b…, result must be 5ec3aa748925221f59d84635622e037c8ef111dbdfdbe16ba06c2e2bb8b224c6 (applied here, hash as stated).
+
+--- structure_learner.py
++++ structure_learner.py
+@@ -23,2 +23,5 @@
+ blocks repair what an earlier one accepted by luck, but nothing repairs the last one.
++--margin S: in every block a change must be worth more than ln(1 + tried) + S standard errors.
++--rest: a change that predicts worse by more than 3 standard errors is not tried in the next block, after its second such loss in the next
++two, then four, until the structure changes. Another proposal takes its place, or else the circuit learns in the time of the trials.
+ 
+@@ -225,4 +228,4 @@
+ class StructureLearner:
+-    def __init__(self, circuit, X, y, rng, each=40, rivals=4, unchanged=1, steps=2330, plain=False, last=0., watch=None, first=125):
+-        self.last, self.first = last, first
++    def __init__(self, circuit, X, y, rng, each=40, rivals=4, unchanged=1, steps=2330, plain=False, last=0., watch=None, first=125, margin=0., rest=False):
++        self.last, self.first, self.margin, self.rest, self.asleep, self.blocks = last, first, margin, rest, {}, 0
+         self.circuit, self.rng, self.each, self.rivals, self.unchanged, self.steps, self.plain, self.watch = circuit, rng, each, rivals, unchanged, steps, plain, watch
+@@ -251,4 +254,8 @@
+         start = time.perf_counter()
+-        trials = []
+-        for key, what in main.changes(self.rivals) + [(None, None)] * self.unchanged:
++        trials, resting = [], {k for k, (_, wake) in self.asleep.items() if wake &gt; self.blocks}
++        wanted = main.changes(self.rivals + len(resting))
++        ready = [c for c in wanted if c[0] not in resting][:self.rivals]
++        planned = ready + [(None, None)] * (self.unchanged if ready or not wanted else 0)  # unchanged copies only beside changed ones
++        main.learn(self.each * (min(self.rivals, len(wanted)) + self.unchanged - len(planned)))  # the time of the trials that rest
++        for key, what in planned:
+             t = main.copy(self.rng)
+@@ -258,3 +265,3 @@
+             t.learn(self.each)
+-            trials.append((what, t))
++            trials.append((key, what, t))
+         self.trials += time.perf_counter() - start
+@@ -262,3 +269,3 @@
+         base, weights = main.code(), self.mixture.w.copy()
+-        lengths = [t.code() for _, t in trials]
++        lengths = [t.code() for *_, t in trials]
+         nats, self.mixture = self.predict(main, block, weights)
+@@ -266,4 +273,5 @@
+         self.bill.append((n, new, float(nats.sum())))
+-        need, best, words = 0. if self.plain else np.log(max(1, len(self.tried))), (0., None), []
+-        for (what, t), length in zip(trials, lengths):
++        tried = len(self.tried) + (self.margin &gt; 0)  # with a margin `stay as it is` counts as a choice
++        need, best, words = 0. if self.plain else np.log(max(1, tried)), (0., None), []
++        for (key, what, t), length in zip(trials, lengths):
+             other, own = self.predict(t, block, weights)
+@@ -271,7 +279,11 @@
+             worth, gone = save.sum() - (length - base), what is not None and t.same(main)  # gone: undone while it learned, nothing to accept
++            error = save.std() * len(save) ** .5
+             name = 'unchanged' if what is None else main.name(what) + ' (gone)' * gone
+-            words.append(f'{name} saves {save.sum():.0f}+-{save.std() * len(save) ** .5:.0f} code {length - base:+.0f}')
+-            final = self.last * save.std() * len(save) ** .5 if new == len(self.y) and what is not None and t.adds(main) else 0.
+-            if worth &gt; best[0] and not gone and (what is None or worth &gt; max(need, final)):
++            words.append(f'{name} saves {save.sum():.0f}+-{error:.0f} code {length - base:+.0f}')
++            final = self.last * error if new == len(self.y) and what is not None and t.adds(main) else 0.
++            if worth &gt; best[0] and not gone and (what is None or worth &gt; max(need + self.margin * error, final)):
+                 best = worth, (t, own, other, length, name, what)
++            if self.rest and what is not None and not gone and save.sum() &lt; -3 * error:
++                times = self.asleep.get(key, (0, 0))[0]
++                self.asleep[key] = times + 1, self.blocks + 1 + 2 ** times
+         before, taken = main.shape(), 'none'
+@@ -283,2 +295,5 @@
+             taken += self.shift(block, weights, nats, base, n)
++        self.blocks += 1
++        if not self.circuit.same(main):
++            self.asleep = {}  # what lost against another structure may win against this one
+         self.history.append(f'{n} known, {new - n} new: ' + '; '.join(words) + f' | need {need:.1f} -&gt; {taken} | {self.circuit.shape()}')
+@@ -317,3 +332,3 @@
+     rng, start, cpu = np.random.default_rng(a.seed), time.perf_counter(), time.process_time()
+-    s = StructureLearner(ZonedCircuit.new(len(W), 10, a.gates, rng, a.pick), W, y, rng, a.each, a.rivals, a.same, a.steps, a.plain, a.last).learn()
++    s = StructureLearner(ZonedCircuit.new(len(W), 10, a.gates, rng, a.pick), W, y, rng, a.each, a.rivals, a.same, a.steps, a.plain, a.last, margin=a.margin, rest=a.rest).learn()
+     seconds, cpu = time.perf_counter() - start, time.process_time() - cpu
+@@ -330,2 +345,3 @@
+         print('block ' + h)
++    print('bill ' + ' '.join(f'{n}-{new}:{x:.1f}' for n, new, x in s.bill))
+ 
+@@ -339,3 +355,3 @@
+     trials = (1, 1, 1) if not a.hold else (0, 0, 2)  # without trials the circuit learns twice as long in every block: all have the same time
+-    s = StructureLearner(MapCircuit.new(way, rng), X, y, rng, a.each * trials[2], trials[0], trials[1], a.steps, last=1., first=500, watch=lambda h: print('block ' + h, flush=True)).learn()
++    s = StructureLearner(MapCircuit.new(way, rng), X, y, rng, a.each * trials[2], trials[0], trials[1], a.steps, last=1., first=500, margin=a.margin, rest=a.rest, watch=lambda h: print('block ' + h, flush=True)).learn()
+     seconds, cpu = time.perf_counter() - start, time.process_time() - cpu
+@@ -371,3 +387,3 @@
+     out = []
+-    for z in (y, y, None):
++    for z, rest in ((y, False), (y, False), (None, False), (y, True), (None, True)):
+         rng = np.random.default_rng(1)
+@@ -378,5 +394,9 @@
+             z[i] = (z[i] + 1) % 10
+-        out.append(StructureLearner(MapCircuit.new('given', rng), X, z, rng, 1, 1, 1, 1, last=1., first=500).learn())
++        s = StructureLearner(MapCircuit.new('given', rng), X, z, rng, 1, 1, 1, 1, last=1., first=350, rest=rest)
++        s.asleep = {'forget': (1, 1)} if rest else {}  # rests in the first block
++        out.append(s.learn())
+     assert out[0].history == out[1].history and out[0].paid == out[1].paid and (out[0].circuit.run(X) == out[1].circuit.run(X)).all()
+     assert out[0].history[:-1] == out[2].history[:-1] and out[0].history[-1] != out[2].history[-1]
++    words = [h.split('new: ')[1].split(' | ')[0] for h in out[3].history]
++    assert out[3].history[:-1] == out[4].history[:-1] and words[0] == '' and words[1].startswith('forget'), words
+     print('maps: forgetting changes no vote, the shelf keeps the map, runs repeat, labels of the last block change nothing before it')
+@@ -455,2 +475,4 @@
+     p.add_argument('--last', type=float, default=0., help='standard errors that added structure needs in the last block')
++    p.add_argument('--margin', type=float, default=0., help='standard errors that every change needs beyond ln(1 + tried)')
++    p.add_argument('--rest', action='store_true', help='clear losers are not tried again at once')
+     p.add_argument('--hold', choices=['kept', 'none'], help='maps only: no trials')
+
+# In the coordinating session
+Correction from the same session: seven, not six, of the ten were one block later; one of the ten was followed by a merge, so strictly 9 of 15 came back.
+structure_learner.py here is that version (5ec3aa74) with the class switch `always` for loop_circuit.py: c386ba6c. Both self-tests pass.
+Without the new switches one run (three, data 7, seed 1) gives the same result line and blocks as before the change.
+Decision: the margin is dropped; --rest alone goes through one last tuning round, then the registered test on data 200-205.
