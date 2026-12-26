@@ -1,0 +1,5 @@
+# shared_function_test_delay, report of the batch session
+
+shared_function: DELAY. My container was shut down while idle at 18:55 and came back at 19:15; all background runs died with it. Nothing finished was lost: 214 of 744 main runs were complete, 3 were cut off. I am repeating those 3 (every run is deterministic, I had seen no results of them) and list them in the report; they do not count as crashes. Program and list hashes checked, unchanged. The main test should end about 21:00 UTC.
+
+Your additions for the number of functions are built: two functions that differ in 2, 4 or 8 of 32 table rows; two with 4 of 5 wires in common; a learner told the number; a learner that takes 5 functions whatever they cost (all three walk the same path, only the stopping rule differs); and a network with J+1 shared modules and a learned choice per task. Tuning runs continue on one CPU; design and predictions follow when they are in.
