@@ -24,3 +24,4 @@ No commits, pushes or posts.
 # In the coordinating session
 The correction holds in the code we have: through.py, chains(), tries every block, carry port, pair of outputs and direction, so the discrete learner finds the chain,
 while the networks have it built in.
+"20 / 24" for the discrete learner are its two time limits, like the columns of the table (20 of 24 in 60 s, 24 of 24 with the longer time): level both times.
