@@ -1,0 +1,21 @@
+# read_loop_hidden_search, report of the batch session
+
+HIDDEN AT 4000 CURVES FAILS BY SEARCH, not for lack of data (data 7, machines 7, 1, 2, 3, one seed each).
+Test: start the learner with the true table (symbol u = class u, symbols 10-15 copies of 0-5) and a random reader, same 80000 tries, same loss + table length; the table may change in the last 32000 tries. Compared with all runs from nothing on the same sequences.
+
+machine   from the true table                          best run from nothing (settings tried)
+          loss + tables   reader   update alone        loss + tables   reader
+7         181 + 194 = 375   6.8 %   0 errors            314 + 194 = 508    9.4 %  (1)
+1         163 + 194 = 357   6.5 %   0 errors            222 + 194 = 416    8.2 %  (4)
+2         168 + 194 = 362   6.2 %   0 errors            520 + 250 = 770   19.6 %  (4)
+3         186 + 194 = 380   7.4 %   0 errors            552 + 200 = 752   41.9 %  (4)
+
+All four stay exact, also by the stricter test, and beat everything found from nothing by 59 to 408 nats. So 4000 curves are enough to prefer the truth over every machine my search found, and the learner's own score ranks them correctly. The learner is at its limit, not the task. What it does not show: that no wrong machine scores still better, and I have not tested machines 50 and 98 this way.
+The registered result stays as it is.
+
+Running now on data 7: two repairs that use only the learner's own score, at similar cost (200000 and 240000 tries): (a) rounds that soften the tables, learn on and keep the result if the score is lower; (b) three fresh starts, best score wins. If one works, I would propose it as a new registered test on data seeds not used so far; your decision.
+
+STRUCTURE, trial so far (data 7, seed 1): in the world "add, subtract in turn" the two update structures are level at 2000 curves (loop 1509, table per step 1498 nats, guessing about 1842), because neither is learned at that size. So the test needs a block from 4000 to 8000 curves; I will plan it with that.
+
+CORRECTION to my report: hidden at 4000 and at 8000 are not paired. curves() draws other training and test curves for each size; only the machine is the same.
+Question session NsVw is answered. My draft of the opponents is dropped. Nothing committed, pushed or posted.
