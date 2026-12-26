@@ -1,0 +1,19 @@
+# many_regions_interim, report of the batch session
+
+INTERIM on many_regions, one world, data 7, random rules (the hard end). Verdict so far: TASK A IS NOT THE BENCHMARK AT 16000 CURVES. The gap grows with K, but enough data closes it for ordinary networks even at K=16.
+
+Test error %, at 1000 / 4000 / 16000 curves:
+networks (width 256, rate .003, dropout .3; place at K=16: rate .001, no dropout)
+- told: 3.72 / 1.96 / 1.46
+- K=4: own first layer 6.61 / 2.30 / 1.35, separate 8.64 / 2.49 / 1.29, place 7.17 / 2.93 / 1.86
+- K=16: own first layer 23.48 / 4.05 / 2.04, separate 26.88 / 5.97 / 2.30, place 33.4 / 11.0 / 6.02
+circuits (2048 gates, 240 s)
+- told: 5.57 / 3.57 / 2.77
+- K=4: separate 13.46 / 5.24 / 3.40, place 18.63 / 10.88 / 10.34
+- K=8: separate 25.93 / 7.64 / 4.54. K=16: separate 39.25 / 13.43 / 6.43, place 53.35 / 42.05 / 40.12
+Gap to told at K=16: networks 19.8 / 2.1 / 0.6; circuits 33.7 / 9.9 / 3.7. Place circuits still have high training error (35 % at K=16, 16000 curves), so their numbers are partly slow learning.
+
+What does survive: structure as fewer examples needed (the error of told at 1000 curves takes the best network about 4000 at K=16), and task B. Trial of B, K=2, first learned on only 4000 curves with short training, 21 of 33 positions change: own first layer 30.7 / 12.7 / 8.8 % with 50 / 200 / 1000 curves, separate circuit 39.7 / 17.9 / 6.4 %, against 2.5 % / 5.2 % before the change (the bound). Fine-tuning was still improving at its last step, so the full runs give it more. So I would aim one_rule at few curves (up to about 1000) and at B, not at 16000.
+
+Your three additions: 1 yes, routed first layers with K given, soft then hard. 2 yes, curves needed for a fixed error against K; I will read the paper before quoting it. 3 that opponent (only the changed region's first layer) is in already.
+Still running: milder rules (turns), more tuning, B at full length. File and sha256 follow with the routed opponent. Nothing committed, pushed or posted.
