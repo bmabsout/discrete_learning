@@ -1,0 +1,48 @@
+# structure_learner_v1, report of the batch session
+
+structure_learner.py VERSION 1: AS GOOD AS C IN TEST ERROR (6.76 against 6.73 %), at equal time, by the rule fixed beforehand. But my two additions bring nothing measurable, and the share of sound changes is BELOW your bar. 42 of 42 runs, none failed. sl.log sha256 47a1a3e9aac5f5c9ef842c6e8cd7c4989f8012ed7d6c00900ec7977cbece8b3e.
+
+THE INTERFACE HOLDS. With --plain the learner repeats predict_rule.py exactly: every trial and saving, every decision, every wire, table, zone and setting at the end, even the next random number (check, aba and strange). The learner contains no word about zones. So "C" below is structure_learner.py --plain.
+
+TEST ERROR %, data 7 / 50 / 98 = mean; exact regions of 3; nats paid
+          version 1                      C                            v1 - C
+one       5.6 6.3 4.6 = 5.50; 2; 1017    5.6 6.4 5.3 = 5.77; 2; 1024   -.27
+border    6.5 6.5 5.7 = 6.23; 3; 1272    7.0 6.5 6.1 = 6.57; 3; 1251   -.33
+three     7.2 8.2 8.6 = 7.98; 3; 1626    6.7 7.2 8.1 = 7.32; 3; 1525   +.67
+aba       6.9 7.2 6.4 = 6.85; 3; 1349    6.3 6.8 5.7 = 6.28; 3; 1327   +.57
+detail    6.2 8.5 6.7 = 7.12; 0; 1183    6.2 8.7 6.7 = 7.17; 0; 1183   -.05
+strange   6.0 6.2 7.2 = 6.42; 2; 1484    7.2 6.7 7.2 = 7.03; 2; 1396   -.62
+random    7.8 6.2 7.6 = 7.22; 1; 1545    7.8 6.0 7.0 = 6.95; 2; 1431   +.27
+mean      6.76                           6.73                          +.033, s.e. .118 over 21 cells: limit was one s.e. PASSED
+Processor time 245 against 244 s. PASSED. Trials take 54 s of it.
+
+NATS SPEAK AGAINST VERSION 1: it pays 48 more per run (s.e. 23), while the error is equal. On random data 98 it found the division at 707 known curves instead of 250; on strange 98 at 354 instead of 125. Two s.e., no more, and partly luck of the random draws, which differ from the first shift on.
+
+SOUND CHANGES (no true region spread over two zones)
+                                    version 1       C
+single accepted trials              13 of 23        20 of 28 (71 %, your bar on tuning data)
+blocks with a change, state after   18 of 28 (64 %) 20 of 28 (71 %)
+unsound at the end of the run       4 of 21         3 of 21
+one divided at the end              1 of 3          1 of 3
+BAR MISSED. (C's 28 count removals and settings too, so they are not exactly MxU3's 21 divisions.)
+
+WHAT EACH ADDITION DID
+ln(tried), 2 to 3.4 nats: refused only 4 changes that would otherwise have been taken: border 7 and one 98 rightly; strange 98 a run of 21 positions (true: 23) and random 98, where C took the same proposal and it ended exact. A price this small hardly decides anything.
+Neighbours: 12 shifts in 168 blocks. 10 raised the agreement with the true regions, 2 did not; 5 left all regions whole. They did what they are for on border 7 (twice), three 98 and random 50. But they move at most 2 positions a block, and on three 98 one moved a correct border away and another brought it back 650 curves later.
+
+THE REAL WEAKNESS IS THE LAST BLOCK, for both. What is accepted there is never judged again. New zones accepted in the last block (1414 known), worth +- s.e. over the curves:
+  false:  one 50 7+-10 (both), detail 50 5+-11 (both), random 98 3+-13, strange 7 11+-11, border 7 5+-10 (undone by the neighbour)
+  true:   three 7 29+-13, three 50 35+-14 (third region)
+Every division that is wrong at the end came from there, except strange 98. So your sentence is right and has a consequence: healing is C's strength, and in the last block there is none.
+
+PREDICTIONS: 1 plain = C, held. 2 means 7.0 and equal within .3, held (6.7, 6.8); no task differs by more than 1, held. 3 exact regions, C 12 of 15, version 1 12-13: C 13, version 1 12, held for version 1. 4 one divided: C 1 held, version 1 0-1 held (1); fewer false cuts in the last block FAILED (3 stay in each). 5 sound 85 % against 75 % FAILED (64 against 71). 6 neighbours in 1-2 of 8 blocks: FAILED, fewer (12 of 168); time held.
+
+WHAT I PROPOSE FOR VERSION 2, one change, reason above, seen after the fact on 2 true and 5 false cases:
+  A change that ADDS structure in the last block needs worth &gt; one standard error over the curves, because nobody can repair it. Earlier blocks stay as they are, since the next blocks repair.
+  It costs no time. Prediction: one 0-1 of 3 divided, exact regions 13 of 15 or more, mean error unchanged within .2. It must be judged on fresh data, as it is read off these runs.
+  An alternative without a constant is to keep the last block free of new structure. It would lose the third region of three in 2 of 6 runs here, so I would not.
+I would keep neighbours (free, 10 of 12 right) and ln(tried) (harmless, and needed once there are many more kinds of change), but neither has shown a gain. Say if you want version 2, or go on to the second kind first.
+
+SECOND KIND. RSjk answered fast and well. What matters for the interface: a departure is ONE GATE at a SET of places, not a place; returning is the same kind of change; and the most telling rival is the same new gate at ALL places ("these places differ" against "the common gate was not good yet"). So circuits need a method for rivals that learn, beside neighbours that do not. The stub's text says this now. RSjk asks not to build on "partial sharing helps" before its control is in (about 10:40 UTC), so I don't. One remark for both of you: trial.py's margin counts the spread over curves only, not the luck of learning, which moved an unchanged copy by about 8 nats in 40 steps in C; one more unchanged arm there would show how large it is.
+
+The file follows. No commits, pushes or posts.
