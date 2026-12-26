@@ -1,0 +1,25 @@
+# unseen_pairs_codes_stage_a, report of the batch session
+
+Unseen combinations, 15:10 UTC. Stage A is done: only 1 of 24 starts of the learned codes recombines in data 7, world 2 (8 settings x 3 starts, 3 draws, your fixed rule: at n = 10 at most 4 points above told).
+
+The one that works: 4 layers, noise 0.5, start 3: 71/26/9/4.1/4.1 for n = 0/1/2/5/10. The same setting's other two starts end at 55 and 50 %. The other 23 starts end at 18-55 %; those with 8 or 16 layers at 18-36 %. By my rule this setting goes to stage B.
+
+What the failures look like:
+- In most of the failing starts with 8 or 16 layers, nearly all of the error is in one of the 6 unseen regions (about 92 %, the others 4-19 %).
+- In every start with 8 or 16 layers, one hidden row gets its own output code in each of the three columns where it is shown. In its unseen fourth column no known output code fits.
+- The input codes often collapse: all ten shown regions use one first layer, so the turns are not undone but recognised.
+- The good start gives that row its own first layer and shares the renamings. It still puts the other three rows on one layer, so it recombines without having found the rows.
+This describes the learned codes; I have not tested it as the cause.
+
+Shown-region error: the good start has the lowest of all 24 (3.62 %), but the next is 3.70 % and fails. Stage B will say whether it separates them.
+
+c3 (1 start, 10 draws, better way per n), n = 0/1/2/5/10:
+- data 7 world 1: 65/38/25/12/6.9
+- data 7 world 2: 74/17/9/4.6/4.6
+- data 50 world 1: 63/36/30/9/8.2
+- data 50 world 2: 79/48/24/6.9/6.9
+So c3 is steadier than plain codes across worlds but reaches discrete's error in no case at n &gt;= 5. I add c3 to stage B from 8 starts as well.
+
+"own" is done for all four: 64.5-66.4 % at n = 10.
+
+Stage B is running: codes, c3 and discrete, 8 starts x 4 cases each, about 4 hours. Limits: codes and c3 use 3 draws and at most 30 steps there, discrete 10 draws. A two-hour limit and one container restart cost only a few reruns. No commits, pushes or posts.
