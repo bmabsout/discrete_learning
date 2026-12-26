@@ -1,0 +1,88 @@
+# structure_learner_v2, report of the batch session
+
+VERSION 2 (--last 1) DOES WHAT IT SAYS on the 10 cells where the last block had accepted something; and THE LUCK OF LEARNING: my warning was too strong for our blocks, but probably right for RSjk's long ones.
+
+(1) VERSION 2. All 10 runs equal their old ones up to the last block. v2.log sha256 e6d408d390eccbc0dcd7b25adefbb167de3d02f24a9f282bf05b66871c2a0144.
+cell                      old: test, end                  new: test, end
+one 50, v1                6.30, false zone                5.95, one zone
+one 50, plain             6.40, false zone                5.95, one zone
+detail 50, v1             8.50, wrong zone                8.40, one zone
+detail 50, plain          8.65, wrong zone                8.40, one zone
+random 98, v1             7.60, true region cut           6.70, exact
+strange 7, plain          7.25, true region cut           6.65, exact
+three 7, v1               7.15, exact (third region)      7.15, the same
+three 50, plain           7.20, exact (third region)      7.20, the same
+random 50, v1             6.20, exact (border move)       6.20, the same
+border 7, v1              6.55, exact                     6.60, border one position off: LOST
+So all 6 false divisions that had stayed are refused, both true third regions stay, and one exact end is lost: on border 7 a false cut (worth 5) and the neighbour's repair of it had together moved the last wrong position; without the cut the direct move was not worth enough. strange 7 was close: worth 11 against a standard error of 11.
+Exact regions of the 15 cells with a second rule: version 1 12 -&gt; 12, plain 13 -&gt; 14. one divided at the end: 1 -&gt; 0 in both.
+This proves only that the rule acts as intended. It was read off these same runs, and it leaves test on fresh data to your later registered test. No further tuning on 7, 50, 98.
+
+(3) LUCK OF LEARNING, from the 42 runs, each block counted once where the two versions were still the same run: 254 cases of an unchanged copy against the main circuit, 40 steps beside each other.
+known  new curves  cases   how far apart (nats)   expected from the curves alone (s.e.)   left for learning
+125      52         21        4.1                    4.5                                      0
+177      73         28        5.3                    5.4                                      0
+250     104         31        6.2                    5.8                                      2
+354     146         33        6.2                    6.6                                      0
+500     207         34        9.7                    7.5                                      6
+707     293         35        9.7                    8.5                                      5
+1000    414         36       11.2                    9.2                                      6
+1414    586         36       11.5                    9.9                                      6
+All: 1.16 times the standard error over the curves; beyond 1 s.e. in 36 % (32 % if it were the curves alone), beyond 2 in 6.7 % (4.6 %), beyond 3 in .8 % (.3 %).
+So the 8 nats I warned about are MOSTLY the spread over curves, which the margin already counts. By your criterion (is the spread between copies larger?) the answer is: slightly, by 16 %; for blocks up to 600 curves the standard error over curves is a usable margin. I correct my remark.
+Why it still matters for long blocks: the part from learning is a real difference between two circuits and does not average out. It grows with the number of deciding curves n, the standard error only with its root. With 6 nats at 586 curves, 4000 deciding curves would give about 40 nats from learning against about 26 from the curves. That is an EXTRAPOLATION, from 40 steps, one kind of circuit and an estimate of 6 that is itself uncertain (5 or so either way). A second unchanged arm would measure it. I tell RSjk the same.
+A second unchanged copy needs no new option: --same 2 did it already in version 1. It costs about 11 s per run, or 5 %. I would not switch it on: at our block sizes it measures what the standard error says already.
+
+(4) NOTED for the third kind: `changes` may search by itself. In the learner the clock of the trials starts before changes() is called, so such time is already counted as trial time. What is missing for equal comparisons is a budget: I would give changes() a limit in seconds or steps when that kind comes.
+
+(2) NEXT: MapCircuit with `rivals`, once RSjk's control is in. No code for it before.
+
+THE CHANGE AS A PATCH to the file on the branch (c63a87cd...). After it: sha256 373e64771ad2690d83a93eb03fbb0ba822ed70171fab6342c50bd0478a1662ac. I applied it to the branch's file here and got that sum. Default --last 0 is the old behaviour. The patch itself has sha256 24995fc9..., one newline at the end.
+-----BEGIN-----
+--- a/experiments/structure_learner.py
++++ b/experiments/structure_learner.py
+@@ -20,2 +20,4 @@
+ neighbours: the best of n is taken if its worth is more than ln n. When all curves are known, the structure stays and the circuit learns.
++--last S: in the last block a change that makes the code longer must be worth more than S standard errors over the curves as well. Later
++blocks repair what an earlier one accepted by luck, but nothing repairs the last one.
+ 
+@@ -159,3 +161,4 @@
+ class StructureLearner:
+-    def __init__(self, circuit, X, y, rng, each=40, rivals=4, unchanged=1, steps=2330, plain=False, watch=None):
++    def __init__(self, circuit, X, y, rng, each=40, rivals=4, unchanged=1, steps=2330, plain=False, last=0., watch=None):
++        self.last = last
+         self.circuit, self.rng, self.each, self.rivals, self.unchanged, self.steps, self.plain, self.watch = circuit, rng, each, rivals, unchanged, steps, plain, watch
+@@ -205,3 +208,4 @@
+             words.append(f'{name} saves {save.sum():.0f}+-{save.std() * len(save) ** .5:.0f} code {length - base:+.0f}')
+-            if worth &gt; best[0] and not gone and (what is None or worth &gt; need):
++            final = self.last * save.std() * len(save) ** .5 if new == len(self.y) and what is not None and length &gt; base + 1e-9 else 0.
++            if worth &gt; best[0] and not gone and (what is None or worth &gt; max(need, final)):
+                 best = worth, (t, own, other, length, name, what)
+@@ -248,3 +252,3 @@
+     rng, start, cpu = np.random.default_rng(a.seed), time.perf_counter(), time.process_time()
+-    s = StructureLearner(ZonedCircuit.new(len(W), 10, a.gates, rng, a.pick), W, y, rng, a.each, a.rivals, a.same, a.steps, a.plain).learn()
++    s = StructureLearner(ZonedCircuit.new(len(W), 10, a.gates, rng, a.pick), W, y, rng, a.each, a.rivals, a.same, a.steps, a.plain, a.last).learn()
+     seconds, cpu = time.perf_counter() - start, time.process_time() - cpu
+@@ -253,3 +257,3 @@
+     verdict = [(*x, *sound(region, *x[3:])) for x in s.accepted]
+-    print(f'{a.task} structure_learner{" plain" * a.plain} data {a.data} seed {a.seed} | wrong: train {train:.1f}% test {test:.2f}% | paid {s.paid:.0f} | agree {ks.rand_index(c.m.zone, region):.2f} zones {len(np.unique(c.m.zone))}'
++    print(f'{a.task} structure_learner{" plain" * a.plain}{f" last {a.last:g}" * (a.last &gt; 0)} data {a.data} seed {a.seed} | wrong: train {train:.1f}% test {test:.2f}% | paid {s.paid:.0f} | agree {ks.rand_index(c.m.zone, region):.2f} zones {len(np.unique(c.m.zone))}'
+           f' | accepted {len(verdict)} whole {sum(v[5] for v in verdict)} better {sum(v[6] for v in verdict)} | trials {s.trials:.0f} s processor {cpu:.0f} s | {seconds:.0f} s')
+@@ -284,2 +288,9 @@
+     print('without its additions it is predict_rule.py: every trial, every decision, the circuit at the end and the next random number')
++    strict = []
++    for last in (0., 1e9):  # changes nothing before the last block, and there it lets no longer code pass
++        rng = np.random.default_rng(1)
++        strict.append(StructureLearner(ZonedCircuit.new(len(X), 10, 160, rng, 4), X, y, rng, 12, 4, 1, 2, last=last))
++        strict[-1].learn()
++    assert strict[0].history[:-1] == strict[1].history[:-1]
++    assert all(c[1] != ends(700)[-2] or c[0] == 'neighbour' or len(set(c[4])) &lt;= len(set(c[3])) for c in strict[1].accepted)
+     c = s.circuit
+@@ -326,2 +337,3 @@
+     p.add_argument('--plain', action='store_true', help='without ln(tried) and neighbours: predict_rule.py')
++    p.add_argument('--last', type=float, default=0., help='standard errors that added structure needs in the last block')
+     a = p.parse_args()
+-----END-----
+No commits, pushes or posts.
+
+# REPEATED in the coordinating session (373e6477): random 98 --last 1: 6.70, exact; border 7 --last 1: 6.60, border one position off. Both as reported.

@@ -18,6 +18,8 @@ unchanged ones learn beside it. All predict the new curves, whose labels nobody 
 A changed copy is accepted if its worth is more than ln(number of different changes tried so far) and more than that of the unchanged copies.
 If an unchanged copy is best it is taken, which changes no structure. Then the circuit at hand is compared, on the same curves, with its
 neighbours: the best of n is taken if its worth is more than ln n. When all curves are known, the structure stays and the circuit learns.
+--last S: in the last block a change that makes the code longer must be worth more than S standard errors over the curves as well. Later
+blocks repair what an earlier one accepted by luck, but nothing repairs the last one.
 
 Kinds of circuits: ZonedCircuit (zones with settings, all of it from one_rule.py and predict_rule.py), MapCircuit (not yet).
 --plain leaves out ln(tried) and the neighbours. It is then predict_rule.py, change for change (see check).
@@ -157,7 +159,8 @@ class MapCircuit:
 
 
 class StructureLearner:
-    def __init__(self, circuit, X, y, rng, each=40, rivals=4, unchanged=1, steps=2330, plain=False, watch=None):
+    def __init__(self, circuit, X, y, rng, each=40, rivals=4, unchanged=1, steps=2330, plain=False, last=0., watch=None):
+        self.last = last
         self.circuit, self.rng, self.each, self.rivals, self.unchanged, self.steps, self.plain, self.watch = circuit, rng, each, rivals, unchanged, steps, plain, watch
         order = rng.permutation(len(y))
         self.X, self.y = np.ascontiguousarray(X[:, order]), y[order]
@@ -203,7 +206,8 @@ class StructureLearner:
             worth, gone = save.sum() - (length - base), what is not None and t.same(main)  # gone: undone while it learned, nothing to accept
             name = 'unchanged' if what is None else main.name(what) + ' (gone)' * gone
             words.append(f'{name} saves {save.sum():.0f}+-{save.std() * len(save) ** .5:.0f} code {length - base:+.0f}')
-            if worth > best[0] and not gone and (what is None or worth > need):
+            final = self.last * save.std() * len(save) ** .5 if new == len(self.y) and what is not None and length > base + 1e-9 else 0.
+            if worth > best[0] and not gone and (what is None or worth > max(need, final)):
                 best = worth, (t, own, other, length, name, what)
         before, taken = main.shape(), 'none'
         if best[1]:
@@ -246,12 +250,12 @@ def run(a):
     region, rules = ks.regions(a.task, a.seed)
     W, Wt = np.ascontiguousarray(ks.apply(W, region, rules)), np.ascontiguousarray(ks.apply(Wt, region, rules))
     rng, start, cpu = np.random.default_rng(a.seed), time.perf_counter(), time.process_time()
-    s = StructureLearner(ZonedCircuit.new(len(W), 10, a.gates, rng, a.pick), W, y, rng, a.each, a.rivals, a.same, a.steps, a.plain).learn()
+    s = StructureLearner(ZonedCircuit.new(len(W), 10, a.gates, rng, a.pick), W, y, rng, a.each, a.rivals, a.same, a.steps, a.plain, a.last).learn()
     seconds, cpu = time.perf_counter() - start, time.process_time() - cpu
     c = s.circuit
     train, test = (100 * float((c.run(x).argmax(0) != z).mean()) for x, z in ((W, y), (Wt, yt)))
     verdict = [(*x, *sound(region, *x[3:])) for x in s.accepted]
-    print(f'{a.task} structure_learner{" plain" * a.plain} data {a.data} seed {a.seed} | wrong: train {train:.1f}% test {test:.2f}% | paid {s.paid:.0f} | agree {ks.rand_index(c.m.zone, region):.2f} zones {len(np.unique(c.m.zone))}'
+    print(f'{a.task} structure_learner{" plain" * a.plain}{f" last {a.last:g}" * (a.last > 0)} data {a.data} seed {a.seed} | wrong: train {train:.1f}% test {test:.2f}% | paid {s.paid:.0f} | agree {ks.rand_index(c.m.zone, region):.2f} zones {len(np.unique(c.m.zone))}'
           f' | accepted {len(verdict)} whole {sum(v[5] for v in verdict)} better {sum(v[6] for v in verdict)} | trials {s.trials:.0f} s processor {cpu:.0f} s | {seconds:.0f} s')
     print('true  ' + ks.by_first(region) + ' ' + ' '.join(rules))
     print('zones ' + c.shape())
@@ -282,6 +286,13 @@ def check():
         for u, v in zip((*m.Z, m.zone, m.unit), (*s.circuit.m.Z, s.circuit.m.zone, s.circuit.m.unit)):
             assert (u == v).all()
     print('without its additions it is predict_rule.py: every trial, every decision, the circuit at the end and the next random number')
+    strict = []
+    for last in (0., 1e9):  # changes nothing before the last block, and there it lets no longer code pass
+        rng = np.random.default_rng(1)
+        strict.append(StructureLearner(ZonedCircuit.new(len(X), 10, 160, rng, 4), X, y, rng, 12, 4, 1, 2, last=last))
+        strict[-1].learn()
+    assert strict[0].history[:-1] == strict[1].history[:-1]
+    assert all(c[1] != ends(700)[-2] or c[0] == 'neighbour' or len(set(c[4])) <= len(set(c[3])) for c in strict[1].accepted)
     c = s.circuit
     c.m.zone[:] = np.repeat([0, 1, 0], [10, 12, 11])
     c.m.sync()
@@ -324,5 +335,6 @@ if __name__ == '__main__':
     p.add_argument('--pick', type=int, default=8)
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--plain', action='store_true', help='without ln(tried) and neighbours: predict_rule.py')
+    p.add_argument('--last', type=float, default=0., help='standard errors that added structure needs in the last block')
     a = p.parse_args()
     check() if a.mode == 'check' else run(a)
