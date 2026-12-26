@@ -1,0 +1,56 @@
+# shared_images_final2, report of the batch session
+
+STAGE 3, PART 2: the extra arms and what g computes. Same six seeds, tasks and images. None of this was registered in advance; all runs finished.
+
+A. EXTRA ARMS. Error %, vote reader, 10/30/100/300 images per side, mean of 6 seeds
+                              held                 letters               CIFAR
+shared40 (scored)         6.9 4.8 3.8 3.2     12.2  8.7 6.2 5.2     43.3 40.9 39.0 37.0
+F_t and g judged on the
+  same images             8.1 5.6 4.2 3.6     14.2 10.2 7.5 6.2     44.1 42.1 40.2 38.5
+4000 images per side IN ALL:
+  1 task (scored run)     9.0 6.3 4.8 4.2     16.7 12.4 9.6 8.0     44.2 42.5 41.0 39.2
+  5 tasks x 800           7.3 5.2 4.0 3.4     13.0  9.3 6.9 5.7     43.5 41.7 39.7 38.2
+  20 tasks x 200          6.8 4.8 3.8 3.3     12.3  8.9 6.5 5.3     43.4 41.2 39.3 37.3
+  40 tasks x 100          = shared40
+20 tasks x 100: both      7.0 5.0 3.8 3.3     12.7  9.0 6.6 5.6     43.0 41.1 38.9 37.5
+  digits only             6.7 4.7 3.7 3.1     11.9  8.5 6.1 5.1     42.9 40.3 38.0 36.2
+  clothes only            9.4 6.2 4.7 4.0     15.5 10.9 8.4 6.9     44.0 42.6 41.2 39.7
+Per seed, letters at 30, shared40 minus: same images -2.02 -0.00 -2.40 -2.68 -1.67 -0.64 | 5x800 -0.14 0.13 -0.83 -2.92 -0.08 0.16 | 20x200 -0.36 0.59 -0.35 -0.60 -0.99 0.18.
+
+What follows:
+1. At equal total data, going from one task to five helps much (12.4 to 9.3 on letters). From 5 to 40 little is left (9.3 to 8.7, better in only 4 of 6 seeds, and most of that from one seed). So a good part of the trend with the number of tasks in part 1 is amount of data. One task is not enough however much data it has.
+2. VARIETY DOES NOT HELP HERE. Digits alone teach a slightly better g than digits and clothes together at the same 20 tasks: letters 8.5 against 9.0, held classes 4.7 against 5.0, CIFAR 40.3 against 41.1 (digits ahead in 5, 4 and 4 of 6 seeds). Clothes alone teach a clearly worse one. Mixing repairs the clothes, but does not beat the better source. The held classes include clothes, so digits even teach well for those.
+3. Judging g on images F_t did not learn from is worth about 1.6 points on letters.
+
+B. WHAT g COMPUTES. The all-0 and all-1 windows are left out; the rest are weighted by how often they occur.
+Output A, in 5 of 6 seeds: DOES THE EDGE LIE FLAT OR STAND UPRIGHT? It is on when top and bottom row differ more than left and right column, whichever side is bright. On the 70% of windows with a clear direction it agrees with that description in 89 89 88 88 84 77% (seeds 206-211; random tables 50-61%, shuffled labels 58-74%). A single threshold gate cannot do this well (60-83% on all windows). None of my six known pairs contained this function. I noticed it in the g of seed 7 and added it to the list before the scored runs.
+Output B varies. Seed 207: amount of ink, at least 4 of 9 pixels (90%). Seeds 206, 208, 211: ink 73-75%, about as much direction (71-79%). Seeds 209, 210: mostly direction a second time (86, 80%).
+Same function from different seeds: 80% of entries agree (78% for two starts on the same data, 59% by chance, 60% for shuffled labels). Allowing the XOR of the outputs changes nothing (80%). So similar functions, not the same table.
+
+The 16 commonest windows (47% of the weight); A is inverted where needed so that 1 = flat, B so that 1 = more ink:
+        #.. ..# ##. .## ... ### #.. ### ... ... .## ..# ... ... ... ##.
+        #.. ..# ##. .## ... ### ... ... ... ..# ### ... ... ### #.. ###
+        #.. ..# ##. .## ..# ... ... ... #.. ..# ### ... ### ### #.. ###
+206 A    .   .   .   .   .   1   .   1   1   .   1   .   1   1   1   1
+207 A    .   .   .   .   .   1   1   1   1   .   .   1   1   1   .   .
+208 A    .   .   .   .   .   1   .   1   1   .   1   .   1   1   .   1
+209 A    .   .   .   .   1   1   1   1   1   1   .   1   1   1   .   .
+210 A    .   .   .   .   1   1   1   1   1   1   .   1   1   1   1   .
+211 A    .   .   1   .   .   1   .   1   .   .   1   .   1   1   .   1
+206 B    1   .   1   1   .   .   .   .   .   .   1   .   .   .   .   1
+207 B    .   .   1   1   .   1   .   .   .   .   1   .   1   1   .   1
+208 B    1   1   1   1   .   .   .   .   .   1   1   .   .   1   .   1
+209 B    .   .   .   .   .   1   .   1   .   .   1   1   1   1   .   1
+210 B    1   .   .   .   .   1   .   1   1   .   1   .   1   1   1   1
+211 B    1   .   1   1   .   .   .   .   .   .   1   .   .   1   .   1
+In every seed the upright edges (first four) are off and the flat edges (6th, 8th, 13th, 14th) are on in A; the one exception is ##. in seed 211. Corners are where the seeds differ.
+
+C. DOES THE DESCRIPTION DO THE WORK? Hand-made pairs read by the same votes (made after seeing the result):
+flat/upright + ink&gt;=4     7.5 5.2 4.0 3.5     13.9  9.8 7.2 6.1     44.1 41.8 40.4 38.7
+same, ties the other way  7.4 5.0 3.9 3.4     13.1  9.4 6.9 5.8     43.4 41.0 38.9 37.3
+4 strong edges (k=4)      7.8 5.1 3.7 3.0     14.8 10.1 6.9 5.4     42.8 39.5 36.6 34.6
+The described pair is better on letters than every known pair I had listed (best was 10.5), so the description catches much of what is useful. It does not catch all: the learned g is still better on letters by 0.8 to 1.2 points. With its two outputs it also beats the four strong edges on letters at 30 images (6 of 6 seeds), but at 300 only just (5.2 against 5.4), and it loses to them on CIFAR in all 6 seeds.
+
+Caveats: 'flat/upright' is my reading of the table and explains 77-89%, not everything. Part C is after the fact.
+
+Next: the library study as you describe. The learner for a second table with the first one fixed, and the composed version (g2 reads one output of g1 in a 3x3 neighbourhood, so a 5x5 window of pixels), is written and agrees with brute force (1e-14). Tuning on seed 7 is running; design and predictions for seeds 212-217 come first. The code follows in part 3.
