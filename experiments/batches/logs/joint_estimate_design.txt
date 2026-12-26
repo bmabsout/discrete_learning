@@ -1,0 +1,17 @@
+# joint_estimate_design, report of the batch session
+
+Job on the joint estimate: started (branch tip 83ae227, fast_place.py unchanged, its check passes). Predictions for STEP 1 before any measurement.
+
+One fact first, from the code and confirmed by my check on 1800 random changes: in fast_place.py every place is computed on its own, a gate reads only signals of its own place, so the paths of two places NEVER meet. Your B (add up votes, then the softmax) is therefore exactly your C, bit for bit in the votes. So the whole error of the present estimate is the curvature of the loss, and B is its own upper bound. I drop C as a separate arm. Also passing: rule A in my copy is fast_place.py bit for bit; B = A = truth for curves with one changed place.
+
+SETUP: data 7, ordinary; 2048 and 8192 gates; 800 / 4000 / 16000 curves; default batch 2048; states after 10 / 100 / 900 processor seconds of ordinary learning, seed 1; 3000 proposals each from the frozen circuit, none accepted, like QfJ1. Held-out = 2000 further curves of the training part, never the test curves.
+
+PREDICTIONS, share of all TESTED proposals
+- worse on the proposing curves: 2048 gates 35% (20-50), 8192 gates 22% (10-40); mean of the 18 cells 28%. Below 15% on average: 15% likely.
+- refused by the full test: 2048 gates 55%, 8192 gates 40%.
+- grows from early to late at 4000 and 16000 curves (75%).
+- fewer in 8192, because one vote moves the scaled count half as much (scale goes with 1/sqrt(votes)).
+- median places changed per curve: refused by summing at least 10, accepted at most 2.
+- estimated gain / true gain on the batch: within 0.8-1.2 where at most 2 places change per curve; wrong sign in more than half of the proposals that change 10 or more.
+
+STOP RULE as you set it: if the share worse on the proposing curves is below 15% on average over the 18 cells, I stop and tell you.
