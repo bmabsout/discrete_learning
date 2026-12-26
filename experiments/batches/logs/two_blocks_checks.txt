@@ -1,0 +1,18 @@
+# two_blocks_checks, report of the batch session
+
+Two results: Rhv4's usual tasks (negative), and the first checks for the two-block tasks (half of my instances fell out).
+
+1. RHV4'S 8 TASKS, 240 s, fresh seeds 2000-2007, plain / with proposals, full table sent to Rhv4:
+- Proposals won only on add4 (8 of 8), where plain already reaches the same total. Elsewhere 0 of 56.
+- They cost up to 40 % of the time: on the other seven tasks the program is longer in 39 of 56. Medians: sum3 265/331, sum4 622/1329, nested 388/1315, pairs_B 1175/1302, pairs_A 685/800; mul4 and pairs_C about equal.
+- Right on all new inputs: sum3 7/8, nested 7/4, pairs_A 5/4, pairs_B 1/0, sum4, mul4, pairs_C 0/0. No left-out pair set solved by either.
+So for the text: the proposals help on the adder split task from nothing at 40 s, and when a block is known. They are NOT a general improvement of the search, and I advise against making them a default.
+Warning about nested: the same plain method run twice on the same 8 seeds gave medians 388 and 1209. The second time other low-priority jobs of mine were running. 240 s is at the edge for this task, so only compare ways that ran side by side. If a nested number in the text comes from runs made at different times, it needs a check.
+
+2. TWO BLOCKS, first checks:
+- S alone: right in 64 of 64 starts (8 instances). A alone: 8 of 8. So both blocks can be found.
+- Walks from the known programs (3 of 30 s from each) threw out half of the instances. Difference between the shortest program with one definition and the shortest with two: beside 2: 0.6, 6: 4.6, 7: 14.9, 9: one definition wins; after 0: 11.9, 1: 1.1, 3: 21.0, 4: 11.9. My prediction 46 is wrong: the paper programs were not the shortest, S often has a version with 7 gates.
+- I keep an instance if two definitions win by at least 8 nats over all walks. That is below your 15: at 15 only after 3 would remain. Kept: beside 7, after 0, 3, 4. Replacements are the next seeds in order with paper gap &gt;= 15, through the same walks, until there are four each. Tell me if you want 15 kept strictly.
+- Trial of the new step `some` on beside seed 5, which is not scored: 4 of 4 starts right with two different blocks in main. No plain runs there yet, so this shows only that the step works. The trial also exposed a crash of mine (a stored block still called definitions of another program), fixed before any scored run; earlier results are not affected, since that code is new.
+
+Next: the walks (13 min), then beside with 4 ways and after with plain and some. Nothing committed, pushed or posted.
