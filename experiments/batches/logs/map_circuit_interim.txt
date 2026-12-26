@@ -1,0 +1,24 @@
+# map_circuit_interim, report of the batch session
+
+MAPS, INTERIM (12 of 27 runs): PREDICTION 5, the one you care about most, FAILS so far. With a wrong map the learner drops it early and for good, and is far better than keeping it, but it pays slightly MORE nats than never having had a map.
+
+Nats paid over the stream 500-8000, test error at the end:
+                 learner           map kept          no map ever
+wrong 7          10812  37.0 %     13527  64.3 %     10611  36.5 %     forgotten at 707
+wrong 50         10667  35.6 %     12830  59.8 %     10577  34.1 %     forgotten at 1000
+right 7           6887  26.5 %      6833  26.8 %     10518  35.5 %     never forgotten
+mirror 7         10415  35.7 %     10498  41.1 %     10518  35.5 %     forgotten 1414, back 2000, forgotten 2828
+What does hold: right map kept, wrong map gone for good, in every run close to the better reference. Mirror 7 did pay less than both, by 83 and 103 nats, but its map went and came back on differences no larger than 1 standard error; I count that as chance for now.
+
+Block by block with the wrong map (learner minus no map; negative = learner ahead):
+known    500   707  1000  1414  2000  2828  4000  5657
+data 7   +29    -3   -70    +5   +25   +27  +112   +77
+data 50  -33   -25   +24   +12   +60   +37   +61   -46
+So any early gain is small, and it is lost later. Prediction 2 is wrong in its timing too: I said 1414-2828, it was 707 and 1000. There the saved nats were 22+-11 and 25+-14, so the time was partly luck; the rule has no margin for luck when only one change was ever tried (ln 1 = 0).
+
+TWO POSSIBLE REASONS, and two controls for them, added after seeing this and therefore not part of the design (predictions written down before they run; sha256 of the file 62eebba3...):
+ A. trials cost learning time: the circuit in office learns half as long as the reference. Control: no map, with only the learner's own half. I expect 100-300 nats more than no map with full time, and the learner within 100 of it.
+ B. the shared start is worth little when a circuit learns in small blocks anyway. Control: map forgotten at 1000 by command, no trials, full time. I expect within 100 nats of no map.
+If A holds, the price of being able to change one's mind is learning time, not wrong decisions, and can be lowered: shorter trials (the pilot decided in 20 s), or the time of a losing copy put to use.
+
+The other 15 runs and the 6 controls need about 2 hours. No commits, pushes or posts.
