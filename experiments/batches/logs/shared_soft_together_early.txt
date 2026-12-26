@@ -22,3 +22,6 @@ start 1: 24000 steps 21.4 | 20.2, 36000 steps 33.4 | 46.5, so it fell back to bl
 Rate .01, start 0: 24000 steps 9.5 | 4.9.
 So "the steps at which the error stops falling" must be a snapshot chosen on the held-out images of the learning tasks, not the last step. Probably at rate .01; its other starts still have to run. I send the frozen line with my B6 numbers before any scored network run.
 I dropped the remaining long runs of the binary network at rate .01 (start 0: 34.1 | 48.7 at 12000). It still gets 48000 steps at .03.
+
+# Correction
+The second start did not survive the cut with this sharpening (23.1 | 27.1); see shared_soft_together_first8.txt.
