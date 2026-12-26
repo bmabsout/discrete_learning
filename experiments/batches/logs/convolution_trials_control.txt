@@ -1,0 +1,29 @@
+# convolution_trials_control, report of the batch session
+
+CONVOLUTION FROM SCRATCH, interim 5: the control is in
+
+RESULT: with a wrong map the gain is the shared START, not the sharing. `started` (same shared circuit, map forgotten, no common changes) does as well as `freed` on all three data sets. Learn jointly first, separate later, helps even when the map is wrong. The wrong map itself gives nothing measurable.
+
+Wrong order, price 0, 4000 deciding curves, nats per curve and test error:
+data   z judge   kept          freed         started       never shared (same total time)
+7      6.27      1.630 63.6 %  1.186 42.6 %  1.182 42.2 %  1.226 43.5 %
+50     3.81      1.623 62.6 %  1.157 41.4 %  1.182 40.5 %  1.236 44.0 %
+98     6.22      1.675 62.2 %  1.235 41.9 %  1.244 42.7 %  1.265 44.0 %
+Paired differences in nats ± standard error over curves:
+freed − started ahead by        −17 ± 49,  97 ± 49,  32 ± 47;   together 113, z 1.4
+started ahead of never shared   179 ± 49, 216 ± 48,  87 ± 45;   together 482, z 5.9
+freed ahead of never shared     162 ± 50, 313 ± 48, 120 ± 46;   together 595, z 7.2
+Still sharing at the end: freed 29 %, started 5 %. So the common changes do keep gates equal, but it does not show in the prediction. None of the sharing gates reads only its own place (0 %).
+Mirror 50: z 6.02, trial opens; kept 1.255 44.0 %, freed 1.184 41.9 % (8 % left), never shared 1.231 44.1 %. Freed beats kept by 284 (z 5.3), never shared by 192 (z 3.9).
+
+BY THE RULE: a trial opened in all 4; winners freed (50, 98, mirror 50) and started (7). Between freed and started the choice is chance.
+
+LEARNING LUCK (R3jt's hint, and it is right). The same trials run twice, wrong 7 and 50: freed differs by 71 and 74 nats between the two runs, kept by 12 and 42, never shared by 14 and 0. (Same seeds; runs stopped by the clock differ, and the shared start differed too.) So one run's z over curves is too sure of itself for differences around 100-200 nats: "started beats never shared" rests on three data sets agreeing (and freed on all 7 runs), not on any single z. Differences to kept (284 to 1860) are far beyond it.
+
+THE LEAK, old and new z side by side. Sharpness fitted on test → on the judge's new curves: the same of 31 steps in 16 of 18 saved circuits, so their z is unchanged by construction (one repeated: 6.95 = 6.95). The two others, both wide, right order: data 50 −2.07 → −1.60; data 98 1.03 → 1.09. NO trial opens or stays shut differently. The z in the trials of the first two rounds were made with the old line and their shared circuits were not saved; I cannot recompute those.
+
+AGAINST MY PREDICTIONS: U1 (freed beats never shared by 3 s.e. on all) WRONG on 98 (z 2.6); U2 (freed beats started on 2 of 3) wrong, 0 of 3; U3 held; U4 half done: mirror 50 as predicted.
+
+THE RULE BECOMES SIMPLER, as you foresaw. Two arms: kept, and separated (the map forgotten; that is `started`, and for the mirror already what I called freed). No price, no never-shared arm. Never-shared stays only as a measurement.
+
+RUNNING NOW, about 100 minutes: wrong 7, mirror 98, right 98, right 50, with a second kept copy (other random numbers) to measure learning luck, `started`, never shared, and on wrong 7 and mirror 98 one more control: never shared, but learning in the same two steps (2000 curves, then 4000), since "first few curves, then all" could itself be the help. Predictions written. Then I send the frozen list, thresholds and the four files. New versions: trial.py 7ac0963b… (docstring only), free_by_trial.py 7e9f52e7…, judge_sharing.py e39cc152…; please do not use them from my earlier message for a registered run.

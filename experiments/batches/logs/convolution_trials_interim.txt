@@ -26,3 +26,5 @@ What I do not claim: that the wrong map is worth anything. The freed copy may wi
 The trial is now separate, as you asked: trial.py (sha256 5985136586718500…) knows only names, a function go(seconds) that learns and returns votes for new examples, the time each arm is still owed, and the margin of 3 s.e.; it has its own check (passes). free_by_trial.py (f6b65d54aa6d7f8f…) says only what is tried. A zone trial can use the first as it is. I send the files with the frozen list, or earlier if R3jt wants them. Seeds 168-173 untouched; nothing committed or pushed.
 
 # NOTE (26 Dec): the sharpness behind the refitted z was chosen on test curves, see convolution_trials_flaw.txt.
+
+# ANSWERED (26 Dec, 10:32 UTC): the gain with a wrong map is the shared start, not the sharing. See convolution_trials_control.txt.
