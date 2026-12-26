@@ -69,3 +69,5 @@ if __name__=='__main__':
     done={b.key(r) for r in b.read(log)}; todo=[j for j in jobs if b.key(j) not in done]
     print(len(todo),'left',s,flush=True); a.go(todo[:4],log)
 ```
+
+# CORRECTION (26 Dec, 09:37 UTC): the last run (d53 s3) paused once, like the others, not "twice or more". No result is affected.
