@@ -1,0 +1,13 @@
+# loop_circuit_last_round, report of the batch session
+
+All three points taken. I stopped d before it had printed any decision, because separated copies had 12000 steps and the others 4000. The new d, started now, is the last round; I freeze after it whatever it gives:
+- every copy, the running circuit and the unchanged one included, gets 8000 steps after a proposal (4000 before it). 8000 was chosen by a short measurement on data 7, upside down, AB/AB forgotten, nats on 1333 new: 8000 steps 2715 and 2614, 10000 steps 2599 and 2688, 16000 earlier 2639.
+- margin ln(1 + tried) + 1.16 s.e. for EVERY change, joins included (before, joins had none). That works against your danger: a join is now harder to accept.
+- 6 proposals per block, 4 blocks.
+Predictions for data 7, written before the start (%):
+world | reader part right | table part right | under 5 % wrong at length 256
+sum10 | 95 | 90 | 90
+in turn | 93 | 80 | 80
+three | 85 | 65 | 30
+upside down | 60 | 50 | 30
+Reader and table are reported separately. About an hour.
