@@ -1,0 +1,82 @@
+# joint_estimate_result, report of the batch session
+
+STEP 3 AND FINAL REPORT (1 of 3; parts 2 and 3 are the code)
+
+RESULT. No variant is better by the fixed rule, in any of the 3 counted settings. The exact joint estimate (B, best 16) learns faster early, but ends at the same held-out error. So I propose NO registered test; seeds 194-199 stay unused.
+Data seed 7 only, held-out = 2000 other curves of the training part, never the test curves. 3 seeds, 900 processor seconds. fast_place.py unchanged, nothing committed.
+
+1. HELD-OUT % AFTER 900 s (mean of 3 seeds; B-A per seed; sd of A over seeds)
+2048 gates/4000 curves ordinary: A 3.12, B 3.08, H 3.38. B-A -0.15 +0.20 -0.15, mean -0.03 (sd 0.35): no. H-A +0.27, worse 3/3.
+2048/4000 half mirrored: A 7.02, B 7.10, H 7.53. B-A +0.75 -0.45 -0.05, mean +0.08 (sd 0.33): no. H-A +0.52, worse 3/3.
+2048/16000 ordinary: A 2.37, B 2.40, H 2.70. B-A +0.30 -0.05 -0.15, mean +0.03 (sd 0.20): no. H-A +0.33, worse 3/3.
+The 9 pairs of B-A together: +0.03, 95% -0.24 to +0.29. This covers seeds on ONE data set only, and mixes three settings. It excludes a gain above about 0.25 points here, not smaller ones.
+
+2. OVER TIME, B against A: held-out points / train loss %
+s: 10 | 30 | 100 | 300 | 900
+4000 ordinary: -0.70/-13 | -0.10/-17 | -0.18/-21 | -0.30/-17 | -0.03/-16
+4000 mirrored: -9.02/-20 | -4.23/-24 | -1.62/-26 | -0.40/-16 | +0.08/-7
+16000 ordinary: -2.57/-16 | -0.87/-19 | -0.25/-15 | +0.17/-12 | +0.03/-6
+Held-out lower on 3/3 seeds: 4000 ordinary at 10 s only; 4000 mirrored at 10, 30 and 100 s; 16000 ordinary at 10 and 30 s.
+A itself, held-out: 14.60 6.33 3.90 3.35 3.12 | 41.55 21.75 12.07 8.35 7.02 | 15.98 6.97 3.77 2.58 2.37. A train loss per curve at 900 s: 0.0166 | 0.1051 | 0.0582.
+H-A held-out: +0.28 -0.32 +0.23 +0.27 +0.27 | -7.88 -2.50 +0.10 +0.80 +0.52 | -1.08 -0.10 +0.37 +0.50 +0.33.
+
+3. FOURTH SETTING, 8192/16000 half mirrored (beside the rule), AND A TIMING FAULT OF MINE
+I ran all A first, then B, then H. The machine's speed drifted between them, so processor seconds were not comparable (A 176 then 133 tries per s, B 107 then 151). First pass, B-A held-out: +6.18 +2.25 -0.03 +0.32 -0.12; it makes B look slower early, which is wrong. After seeing this I repeated A and B with each pair started together:
+B-A held-out -2.40 | -4.12 | -2.25 | -0.20 | -0.13, train loss -4 -12 -18 -20 -19 %. Lower on 3/3 seeds at every mark up to 300 s; at 900 s +0.20 -0.50 -0.10, so 2/3.
+Levels at 900 s: A 4.12 / B 4.00 / H 4.20 in the first pass; A 4.27 / B 4.13 in the repeat. The repeat was decided after seeing the first pass, for the timing reason. Both passes give the same end result. H was not repeated, so its times there are not reliable.
+The counted settings had the rules mixed in the queue, but not every pair ran together, and tries per 900 s differ by up to about 30% between seeds of one rule. A check without the clock: at equal TRIES, B-A held-out at B's 900 s point is -0.06 / -0.11 / +0.01 (repeat of the fourth: -0.38), train loss -25 / -15 / -12 / -24 %. So the clock does not hide an effect at the end in the counted settings.
+
+4. HELD-OUT AT EQUAL TRAIN LOSS (A / B, interpolated between 5 marks, so coarse)
+4000 ordinary: loss 0.3: 8.21/9.31, 0.1: 4.17/4.57, 0.07: 3.77/3.75, 0.03: 3.30/3.06, 0.02: 3.18/3.06
+4000 mirrored: 0.5: 16.47/16.74, 0.3: 10.98/11.52, 0.2: 8.73/9.01, 0.15: 7.83/7.85
+16000 ordinary: 0.3: 6.94/7.90, 0.2: 5.05/5.28, 0.1: 2.78/3.09, 0.07: 2.45/2.63
+8192 first pass: 0.3: 8.35/8.80, 0.2: 5.61/6.19, 0.15: 4.68/5.30
+At equal train loss B is mostly equal or slightly worse on held-out curves. So it mostly gets there sooner; I see no sign of better circuits. In the late phase its lower train loss buys nothing measurable.
+
+5. ACCEPTED CHANGES
+Total accepted after 900 s, B/A: 1.20-1.24 | 1.17-1.32 | 1.05-1.28 | repeat of the fourth 1.08-1.14.
+Per second from 300 to 900 s, A -&gt; B: 5.1-&gt;7.0 | 4.1-&gt;6.0 | 2.8-&gt;3.5 | 7.3-&gt;7.8.
+Of these, changing &gt;=5 places per curve, per second: 0.93-&gt;0.78 | 0.71-&gt;0.57 | 0.66-&gt;0.57 | 2.62-&gt;2.47.
+Median places changed by accepted ones in that phase: 1.6-&gt;0.5 | 1.7-&gt;0.3 | 1.9-&gt;1.1 | first pass of the fourth 3.0-&gt;2.5.
+So B does NOT move what A left frozen: its extra accepted changes touch few or no places, and wide changes do not get more frequent. At least a quarter of B's late accepted changes at 2048 gates change nothing on the batch or almost nothing (lower quartile 0.0 places).
+
+6. THE TRAP (2000 tries per rule from the same frozen circuit, A's growth runs, ordinary, seed 1). Share of tested proposals that fail ONLY on the other curves, A / B; kept per 100 tries, A / B
+2048/4000: 10 s 8/17%, 28/39 | 100 s 19/61%, 7.8/12.2 | 900 s 22/79%, 1.3/3.5
+2048/16000: 10 s 10/24%, 27/36 | 100 s 27/79%, 5.3/8.6 | 900 s 34/95%, 1.1/2.2
+8192/4000: 9/13%, 41/58 | 23/55%, 16/22 | 27/51%, 11/17
+8192/16000: 11/19%, 42/52 | 37/75%, 11/15 | 47/94%, 2.6/3.8
+All of B's refusals are of this kind. The trap is real and worse than I predicted. With 16000 curves after 900 s, 94-95% of what looks good on 2048 curves is worse on all curves. B still keeps 1.2 to 2.7 times as many per try. H gives almost the same shares as B, so more candidates do not help late.
+
+7. STEP 2 IN FULL (150 gates per cell, about 1550 candidates each, seed 1, ordinary)
+Cells in order 2048/4000, 2048/16000, 8192/4000, 8192/16000, each after 10/100/900 s.
+a) % of the best possible batch gain reached by judging the first K = 1 / 8 / 32 / 128 of A's order exactly; then D on 32
+21/32/36/52;26  23/37/59/66;37  58/72/76/76;59
+19/24/29/38;21  23/40/49/57;29  32/43/54/61;31
+39/55/63/73;53  18/36/47/56;29  11/21/29/45;17
+38/49/57/66;53  30/46/57/68;44  44/64/70/73;62
+b) % passing the full test, K = 1 / 8 / 32 / 128 / all; D on 32
+28/38/41/50/76;29  15/16/17/17/21;11  9/11/11/11/13;2
+31/33/37/41/73;27  8/9/11/11/16;5  3/3/5/5/7;1
+37/50/58/64/81;50  15/16/23/27/35;17  15/14/15/15/20;7
+38/48/49/55/78;49  6/9/11/13/18;11  3/3/3/3/3;3
+c) the best candidate is A's first choice 27-53%, in A's first 8 41-75%, first 32 47-83%, first 128 53-87%.
+d) rank correlation of A's sum with the truth 0.32-0.60.
+Answer to "does A's top K contain the good ones": only partly early on. But H, which removes that limit, does not end better.
+Cost: A's scores 4.0-4.6 ms, B 0.04 ms per candidate, D 0.21-0.25 ms, full test 0.2 / 0.7 ms.
+These single-step gains (B16 0.89-1.99 times A per ms) were a poor guide to the end of learning.
+
+8. MY PREDICTIONS
+- Accepted per second 1.5-2.5x: WRONG, 1.05-1.3x in total, 1.1-1.5x late.
+- Train loss at 100 s 20% lower (5-35): right, 21 / 26 / 15. At 900 s 25% (0-50): in range but smaller, 16 / 7 / 6. My earlier prediction, 2-4x accepted and 30% lower train loss, was wrong.
+- Held-out B-A -0.1 (-0.6 to +0.4): in range; the truth is about 0. 3/3 seeds in at least one setting, 40%: did not happen.
+- H best at 10 and 30 s: wrong, B is ahead of H in most of those cells. H not best at 900 s: right.
+- Fourth: A 6.5% (4-11): 4.1-4.3, at the lower edge. B-A -0.4 (-1.2 to +0.2): in range, -0.13. 3/3 seeds, 60%: did not happen. Train loss -20%: right (-19). H-A -0.4: +0.08, in range, wrong sign.
+- Trap 60-75% for B at 2048 gates after 100-900 s: too low, 61-95%. A 20-46%: 19-34.
+
+9. WHAT I TAKE FROM IT (reading, not tested)
+- The bad joint estimate costs time early, not final quality. The end is not set by how well a change is judged on the batch.
+- If only the time to a given error matters, B16 is a cheap gain up to about 100-300 s, clearest on the half mirrored data.
+- Late in learning the limit moves to the batch: 2048 curves do not represent 16000. A larger batch late, or judging the best few on fresh curves, could speed up late learning. But since lower train loss did not lower held-out error here, I expect little from that for the final error.
+- The second-order score has no reason left: judging ALL candidates (H) did not help young circuits enough to pay.
+
+Not done: registered test (rule not met), other data seeds, longer runs, H repeated in the fourth setting. Nothing of mine is running.
