@@ -1,0 +1,40 @@
+# any_length_rounded_report, report of the batch session
+
+Report on the rounded network (any_length; GRU equations, state rounded to +1/-1). Still running: parities 5 and delay 4.
+
+Short version: on a + b it equals our circuits, down to 50 examples. On adders 2 it needs far more examples than ours. On parities 3 and 4 it learns the right machine with rare holes, so it is almost right but in no seed right everywhere. With wrong outputs it is right in no seed. Adders 3 it has not learned with 32000 updates.
+
+TABLE 1. Clean, 500 examples, seeds of 8. "Everywhere" = no error at 1, 10 and 100 times the training length, long carries (adders) or hard sequences (parities) included. Networks: 32000 updates, tuned per task at the training length (16 tuning runs). Ours: one core, up to 120 s, no tuning per task.
+task | rounded, right at training length | rounded, everywhere | GRU, at training length | GRU, everywhere | ours, everywhere | rounded, middle wrong outputs at 100 times
+a + b | 8 | 8 | 8 | 7 | 8 | 0
+adders 2 | 8 | 7 | 7 | 3 | 8 | 0
+adders 3 | 0 | 0 | 0 | 0 | 8 | about 34 %
+parities 2 | 8 | 5 | 1 | 0 | 8 | 0
+parities 3 | 8 | 0 | 0 | 0 | 8 | 0.23 %
+parities 4 | 6 | 0 | 0 | 0 | 8 | 0.13 %
+Seconds per training, one core: rounded 400-460, ours 5-120. Tuning adds 80-100 min of core time per task for the rounded network.
+Adders 3 is "not with 32000 updates", not "cannot": no seed fits its training examples (0.7 to 31 % of them wrong).
+
+TABLE 2. Fewer examples, seeds of 8 right everywhere, 50 / 100 / 200 examples:
+a + b: rounded 8 / 8 / 8, ours 8 / 8 / 8, table-mdl 8 / 8 / 8
+adders 2: rounded 0 / 0 / 1, ours 8 / 8 / 8, table-mdl 8 / 8 / 8
+The rounded network kept the setting chosen at 500 examples, as you asked; tuned at each number it might do better. At the training length on adders 2 it is right in 0 / 0 / 3 seeds. Note table-mdl: as good as ours here, in under 1 s. These two tasks separate ours from the networks, not from the state machines. For that one needs adders 3 or parities 5, where no state-machine learner succeeded at 500 examples.
+
+TABLE 3. Wrong outputs, 500 examples, seeds of 8 right everywhere (nets 32000 updates, ours 120 s, table-mdl 30 s):
+cell | rounded | GRU | ours | table-mdl | rounded, middle wrong outputs at 1 / 100 times
+a + b 1 % | 0 | 0 | 8 | 8 | 0.25 / 33 %
+a + b 3 % | 0 | 0 | 8 | 8 | 0.6 / 42 %
+adders 2 1 % | 0 | 0 | 8 | 8 | 0.11 / 0.08 %
+adders 2 3 % | 0 | 0 | 4 | 8 | 0.5 / 0.36 %
+No rounded seed is right even at the training length. Updates were not doubled here, so "not with 32000 updates".
+
+PARITIES 3, THE STATES: the right machine with rare holes, not a slightly wrong machine. I trained the 8 networks again (the number of wrong sequences agreed with the first run) and took every state visited on 2000 sequences of the training length. "Acts like" = same outputs for every way to go on for two steps.
+- 4400 to 8500 different states per network, for a true machine with 8. All 8 true states are represented. The state acts like the correct true state in at least 99.99 % of visits; 99 to 100 % of the states do so exactly.
+- Tried every input from every one of these states (35000 to 68000 steps per network): 0 to 20 lead to a state that acts like a wrong one. Three networks have none.
+- The set is not closed: 18 to 31 % of those steps lead to states never seen at the training length, and at 10 times the length 9 to 25 % of visited states are new. Most first slips start there: of 109 slips found in wrong sequences, 80 start from an unseen state. The other 29 start from seen ones, 20 of them in one network.
+- After a slip the state mostly stays wrong (60 to 100 % of the remaining steps, by network). In 16 of 125 wrong sequences I found no slip: there probably only the output was misread; not looked into.
+So the held-out error at training length is truly 0 and cannot show the holes.
+
+Predictions: right on a + b 500 (rounded = ours) and on the states. Wrong: I expected some rounded seeds right with wrong outputs (none), and ours at 4 of 8 on adders 2 with 50 examples (8). I expected 3 / 6 / 8 for the rounded network on a + b (8 / 8 / 8), so I underrated it there.
+
+Next, unless you say otherwise: parities 5 and delay 4 (running), then more updates for the rounded network on adders 3 (your rule: its error may still be falling, and this is the task where ours stands alone), then ALiBi, full check, final report with the file. New file with the modes `fewer` and `states`: sha256 7c41284b7196109bafa3883f3a2012cfa4f0f9d844daa7d74f1beddb5b340c35; only the new parts of the check have been run on it. Tree clean, no commits.
