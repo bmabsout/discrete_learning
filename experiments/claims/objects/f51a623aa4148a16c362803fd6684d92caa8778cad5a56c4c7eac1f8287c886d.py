@@ -1,0 +1,1 @@
+Change(genesis='6bd675ff3480cda3896b9eb60b488bc667dc4bfae3e252155bb6a8d520b95378', deps=('6e812f977c493559c49ecf908289ae942c47bdc39dd7d8843bc6392876287506',), event=Voided(name='shared_transfer_206_211', at=datetime(2026, 12, 26, 18, 9, 49, 307119), actor='assistant', reason='the design was changed before any run: 30 worlds instead of 6; replaced by shared_transfer_30'))
