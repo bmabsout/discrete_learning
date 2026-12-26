@@ -1,0 +1,5 @@
+# ask_curves_design_shown, report of the batch session
+
+Added before any run: arm "shown". It asks nothing and gets 10 x 200 labels for new combinations of the curves it already has, drawn from the shown pairs of classes, with the same searches and reader changes after each 200. Data 50 and 98, seed 1. It always gets the full 2000, so it has at least as many extra labels as the asking arms, which may stop earlier; I report the number for every run.
+Prediction l: "shown" still has a wrong cell among the 25 new pairs at the end in both runs: 85%. Its new programs come from 8 more starts each time, so a run could also find the right adder just by more search; the arm measures that too.
+That makes 14 runs. Main batch goes first. Nothing committed or pushed.
