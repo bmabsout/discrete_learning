@@ -1,0 +1,51 @@
+# regroup_132_137_full, report of the batch session
+
+regroup_132_137: FULL REPORT. All 108 runs finished, none failed. Run from b141843, weigh_evidence.py d6f9cdda0fc626c4355e6ffe3298122416ce389acc7008cf3d02307dd4746089 (unchanged after every task), list 9f7f3eb0cf94a48087ce8c290c627831ceead3a249154004ae96f75916fb3d85, parts in order, 5 tracked tasks. I looked at no error before all 72 runs of parts 1-2 were done.
+
+VERDICT: the test did NOT hold. Part 1 failed on one pair above +2. d = error with --regroup 1.25 minus without, in points.
+part | mean without | mean with | mean d | median d | range of d | verdict
+1 half-mirrored 704 | 10.93 | 9.33 | -1.59 | -0.15 | -12.0 to +2.4 | NOT HELD (mean condition met, "no pair above +2" not)
+2 ordinary 704 | 5.85 | 5.86 | +0.006 | 0 | 0 to +0.1 | held
+3 half-mirrored 1408 | 6.69 | 6.06 | -0.63 | 0 | -7.6 to +0.8 | described only
+
+CORRECTION to my earlier message: where I wrote "13 pairs" and "five pairs", the right numbers are 14 pairs without any split or move and 4 pairs with one. The means and ranges there were for the 14 and are right.
+
+PART 1, without &gt; with (d), [splits, moves]
+132: 1 8.3&gt;10.7 (+2.4) | 2 10.1&gt;8.8 (-1.3) | 3 23.8&gt;11.8 (-12.0) [0,16]
+133: 1 10.1&gt;10.1 (0) [0,2] | 2 7.2&gt;6.5 (-0.7) | 3 7.8&gt;7.1 (-0.7)
+134: 1 26.2&gt;15.8 (-10.4) [0,9] | 2 9.0&gt;9.2 (+0.2) | 3 8.2&gt;8.3 (+0.1)
+135: 1 8.9&gt;8.2 (-0.7) | 2 7.0&gt;7.0 (0) | 3 7.1&gt;6.8 (-0.3)
+136: 1 11.2&gt;10.0 (-1.2) | 2 17.0&gt;8.1 (-8.9) [1,5] | 3 7.9&gt;8.9 (+1.0)
+137: 1 13.1&gt;14.8 (+1.7) | 2 7.0&gt;7.8 (+0.8) | 3 6.8&gt;8.1 (+1.3)
+
+PART 2: 17 of 18 pairs chose one circuit and are identical (d 0). 133:1 chose 3 groups, no change afterwards, 6.8&gt;6.9.
+
+PART 3
+132: 1 7.1&gt;7.3 | 2 7.1&gt;7.3 | 3 6.5&gt;6.6
+133: 1 6.0&gt;6.0 | 2 5.5&gt;6.3 | 3 6.0&gt;6.3
+134: 1 5.5&gt;5.5 | 2 5.9&gt;5.9 | 3 5.8&gt;5.5
+135: 1 6.0&gt;6.2 | 2 5.3&gt;5.1 | 3 6.3&gt;6.2
+136: 1 14.3&gt;6.7 [1,6] | 2 10.8&gt;6.6 [1,6] | 3 6.0&gt;6.6
+137: 1 4.9&gt;5.3 | 2 5.9&gt;5.2 [0,2] | 3 5.5&gt;4.5
+
+WHAT HAPPENED
+- The failing pair 132:1 had no split and no move, and its groups are the same in both runs. With --regroup the gains are summed from two halves of the examples, so float rounding sends the run down another path. This explains the failure but does not undo it.
+- Pairs with groups and no change: 14 in part 1 (d -1.3 to +2.4, mean +0.19) and 15 in part 3 (d -1.0 to +0.8, mean +0.08). That is pure noise, larger at 704 gates.
+- The decision put the purely normal and purely mirrored positions in one group in 5 of the 36 half-mirrored cases: 132:3, 134:1, 136:2 at 704 and 136:1, 136:2 at 1408. Regrouping acted in all five and lowered the error in all five, by 12.0, 10.4, 8.9, 7.6 and 4.2. The only other pairs with any change are 133:1 at 704 (d 0) and 137:2 at 1408 (d -0.7), two moves each.
+- Two of the five are not fully repaired. 132:3 ends at 11.8 with positions 24-32 still in the left group; 134:1 ends at 15.8 although most mirrored positions had moved.
+
+WHAT SPEAKS AGAINST IT
+- The registered criterion failed, so this is not a confirmation. The five-of-five reading was made after seeing the data and is a description only.
+- Those five were found among the high errors without regrouping, so some of the gain may be return to the mean, though the unchanged pairs differ by at most 2.4.
+- 137:1 at 704 (13.1 and 14.8) is poor although left and right are apart; regrouping does nothing for it. So wrong groups are not the only cause of poor runs.
+- Part 2 hardly tests harm: only one ordinary pair had groups.
+- One kind of regional difference only.
+
+PREDICTIONS (written before the first run, 18:15 UTC, sha256 5851d77f…)
+- Part 1 held, 15% chance of failing on one pair: WRONG verdict, for the reason I named. Mean d between -1.5 and -6: just inside (expected -3.5). 4 to 8 cases above 14 without: WRONG, 3. Without, mean 11 to 13: just outside, 10.9. With, mean 8 to 9.5: right. At most 2 above 11 with: WRONG, 3 (11.8, 15.8, 14.8). Poor cases d -5 to -12: right. Splits in fewer than half of the poor: right, 1 of 3.
+- Part 2 held, at least 12 of 18 one circuit: right.
+- Part 3 mean d between -4 and 0, smaller gain: right; but no pair chose separate circuits, and the poor cases both split.
+
+RECOMMENDATION. Do not adopt it on this test, and do not re-judge this data by another rule. First make the arithmetic with --regroup identical to that without until a group really changes, so that unchanged pairs give exactly d 0 and a pair shows only what regrouping did. Then register a new test on fresh data. With that change a limit per pair would measure harm and not rounding; I would still set it with the noise after a change in mind, or put the limit on the mean of the changed pairs. For harm on ordinary curves, groups should be forced in some runs, because the rule almost never chooses them there. I have not started any of this.
+
+The full log is 152148 bytes, sha256 9b83c1b6d82b8533febf767468a0a7a1aad45b53289739b42654f589673398e2; tell me if you want it, I would send it in parts under 50 KB. Nothing committed, pushed or posted.
