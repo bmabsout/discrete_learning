@@ -1,0 +1,94 @@
+# small_start_138_141, report of the batch session
+
+small_start_138_141 (run from 89af6aa): NOT HELD. Mean(G − B) = -0.15 points of test error, 95% t interval -0.36 to +0.06 (11 df, t = -1.59, sd 0.33). All 36 runs finished, none failed.
+This leaves open whether growing beats a large last stage alone. It does not show that they are equal: gains up to about 0.36 points still fit.
+
+| schedule | mean train | mean test | mean s |
+|---|---|---|---|
+| G = 1000:4000 4000:1500 16000:350 | 1.23 | 2.15 | 3790 |
+| B = 4000:4350 16000:130 | 1.38 | 2.30 | 3888 |
+| F5 = 4000:5150 | 1.61 | 2.55 | 3841 |
+
+Each cell below is train / test / seconds.
+| data | seed | G | B | F5 | test G − B | test F5 − B |
+|---|---|---|---|---|---|---|
+| 138 | 1 | 1.4 / 2.1 / 3811 | 1.4 / 2.6 / 4030 | 1.9 / 2.9 / 3982 | -0.5 | +0.3 |
+| 138 | 2 | 1.3 / 2.1 / 3814 | 1.4 / 2.9 / 3934 | 1.7 / 2.8 / 3982 | -0.8 | -0.1 |
+| 138 | 3 | 1.3 / 2.4 / 3896 | 1.5 / 2.2 / 3940 | 1.8 / 3.0 / 3822 | +0.2 | +0.8 |
+| 139 | 1 | 1.2 / 2.2 / 3679 | 1.6 / 2.2 / 3901 | 1.6 / 2.6 / 3872 | 0.0 | +0.4 |
+| 139 | 2 | 1.3 / 2.2 / 3862 | 1.5 / 2.3 / 3950 | 1.7 / 2.3 / 3879 | -0.1 | 0.0 |
+| 139 | 3 | 1.4 / 2.3 / 3910 | 1.5 / 2.3 / 3863 | 1.6 / 2.9 / 3854 | 0.0 | +0.6 |
+| 140 | 1 | 1.2 / 1.8 / 3793 | 1.3 / 2.1 / 3867 | 1.4 / 2.1 / 3843 | -0.3 | 0.0 |
+| 140 | 2 | 1.1 / 1.9 / 3833 | 1.3 / 1.8 / 3829 | 1.6 / 2.3 / 3774 | +0.1 | +0.5 |
+| 140 | 3 | 1.1 / 1.8 / 3783 | 1.3 / 2.2 / 3962 | 1.4 / 2.1 / 3913 | -0.4 | -0.1 |
+| 141 | 1 | 1.2 / 2.3 / 3855 | 1.4 / 2.5 / 3835 | 1.5 / 2.6 / 3742 | -0.2 | +0.1 |
+| 141 | 2 | 1.1 / 2.5 / 3676 | 1.3 / 2.1 / 3797 | 1.6 / 2.5 / 3726 | +0.4 | +0.4 |
+| 141 | 3 | 1.1 / 2.2 / 3564 | 1.1 / 2.4 / 3745 | 1.5 / 2.5 / 3704 | -0.2 | +0.1 |
+
+G against B: G lower in 7 pairs, tied in 2, higher in 3. By data set: 138 -0.37, 139 -0.03, 140 -0.20, 141 0.00. Data 138 carries much of the mean.
+Train error does differ: G − B = -0.16 (-0.23 to -0.09), lower in 10 pairs, tied in 2. G was 2.5% faster than B.
+
+DESCRIBED ONLY, not registered claims
+- F5 − B = +0.25 (+0.06 to +0.44); F5 higher in 8 pairs, tied in 2, lower in 2; above 0 on all four data sets. F5 took 1.2% less time than B. So the caveat about B's 4.9% extra time in large_stage_128_131 looks minor: with nearly equal time the gap is about the same size (-0.22 there).
+- G − F5 = -0.40 (-0.55 to -0.25); G lower in 11 pairs, tied in 1. That is in line with growing_equal_101_104 (-0.42).
+
+PREDICTIONS (written 20:08:09 UTC on 2026-12-25, before any run): all six right
+1. Mean -0.08, between -0.35 and +0.15: -0.15, inside.
+2. Held: no (25% that it holds): not held.
+3. G lower in 6 to 8, ties counting half: 8.
+4. Train lower for G in at least 10 of 12, by about 0.2: 10, mean -0.16.
+5. F5 − B about +0.2, above 0: +0.25.
+6. Mean seconds within 5% of each other: within 2.6%.
+
+CAVEATS
+- G and B differ in more than the small start: G also has 350 steps with 16000 examples against 130. So even a clear G − B would not have isolated the small start.
+- Power: if the true difference were -0.15 with this spread, about 40 pairs would be needed for an 80% chance to show it. Adding pairs to this test now, after seeing the result, would break its rule; it would need a new registration on unused data.
+- Leaving out one pair (data 141 seed 2) would put the interval just below 0 (-0.395 to -0.005). That is no reason to drop it; it only shows how much one pair matters here.
+- Four data sets, one circuit size, one task; seeds on one data set share its data. Errors are printed to 0.1 points.
+
+HOW IT WAS RUN
+- Worktree at 89af6aa, clean before and after. The only code difference from 74f54bf is your getattr line. counting.py check passed, and the short run on data 50 gave 38.5 / 40.2 as before. List sha256 c31bc894…, unchanged.
+- 4 jobs, one thread each, 9 rounds of 4 as tracked tasks under 2 hours, nothing detached, KEEP_STATE on. No interruption this time. G and B of data 139 seed 3, 140 seed 2 and 3, and others did not always run side by side, because the list has triples against 4 jobs; this affects only seconds.
+- I looked at no test errors until all 36 runs were done.
+- No code changes, commits, pushes or posts. Nothing is still running.
+- Log sha256: 3c6abaaeb1ccc6a36a372a2446c542169ddfedc38d4c3bc76598829e79041634
+
+LINES, verbatim, in log order. To keep this readable, every line starts with the same text, given once here:
+PREFIX = "counting.py learn --single --wires 4 --examples 16000 --layers 1024:8:1 --votes 64 "
+and every line ends "| 1664 shared gates with 4 wires | N s"; the middle is copied unchanged.
+--data 138 --stages 1000:4000 4000:1500 16000:350 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.4% test   2.1% | 1664 shared gates with 4 wires | 3811 s
+--data 138 --stages 1000:4000 4000:1500 16000:350 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.3% test   2.1% | 1664 shared gates with 4 wires | 3814 s
+--data 138 --stages 4000:5150 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.9% test   2.9% | 1664 shared gates with 4 wires | 3982 s
+--data 138 --stages 4000:4350 16000:130 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.4% test   2.6% | 1664 shared gates with 4 wires | 4030 s
+--data 138 --stages 1000:4000 4000:1500 16000:350 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.3% test   2.4% | 1664 shared gates with 4 wires | 3896 s
+--data 138 --stages 4000:4350 16000:130 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.4% test   2.9% | 1664 shared gates with 4 wires | 3934 s
+--data 138 --stages 4000:4350 16000:130 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.5% test   2.2% | 1664 shared gates with 4 wires | 3940 s
+--data 138 --stages 4000:5150 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.7% test   2.8% | 1664 shared gates with 4 wires | 3982 s
+--data 139 --stages 1000:4000 4000:1500 16000:350 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.2% test   2.2% | 1664 shared gates with 4 wires | 3679 s
+--data 138 --stages 4000:5150 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.8% test   3.0% | 1664 shared gates with 4 wires | 3822 s
+--data 139 --stages 4000:5150 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.6% test   2.6% | 1664 shared gates with 4 wires | 3872 s
+--data 139 --stages 4000:4350 16000:130 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.6% test   2.2% | 1664 shared gates with 4 wires | 3901 s
+--data 139 --stages 1000:4000 4000:1500 16000:350 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.3% test   2.2% | 1664 shared gates with 4 wires | 3862 s
+--data 139 --stages 4000:5150 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.7% test   2.3% | 1664 shared gates with 4 wires | 3879 s
+--data 139 --stages 1000:4000 4000:1500 16000:350 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.4% test   2.3% | 1664 shared gates with 4 wires | 3910 s
+--data 139 --stages 4000:4350 16000:130 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.5% test   2.3% | 1664 shared gates with 4 wires | 3950 s
+--data 140 --stages 1000:4000 4000:1500 16000:350 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.2% test   1.8% | 1664 shared gates with 4 wires | 3793 s
+--data 139 --stages 4000:5150 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.6% test   2.9% | 1664 shared gates with 4 wires | 3854 s
+--data 139 --stages 4000:4350 16000:130 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.5% test   2.3% | 1664 shared gates with 4 wires | 3863 s
+--data 140 --stages 4000:4350 16000:130 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.3% test   2.1% | 1664 shared gates with 4 wires | 3867 s
+--data 140 --stages 4000:5150 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.6% test   2.3% | 1664 shared gates with 4 wires | 3774 s
+--data 140 --stages 4000:4350 16000:130 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.3% test   1.8% | 1664 shared gates with 4 wires | 3829 s
+--data 140 --stages 1000:4000 4000:1500 16000:350 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.1% test   1.9% | 1664 shared gates with 4 wires | 3833 s
+--data 140 --stages 4000:5150 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.4% test   2.1% | 1664 shared gates with 4 wires | 3843 s
+--data 140 --stages 1000:4000 4000:1500 16000:350 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.1% test   1.8% | 1664 shared gates with 4 wires | 3783 s
+--data 141 --stages 1000:4000 4000:1500 16000:350 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.2% test   2.3% | 1664 shared gates with 4 wires | 3855 s
+--data 140 --stages 4000:5150 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.4% test   2.1% | 1664 shared gates with 4 wires | 3913 s
+--data 140 --stages 4000:4350 16000:130 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.3% test   2.2% | 1664 shared gates with 4 wires | 3962 s
+--data 141 --stages 1000:4000 4000:1500 16000:350 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.1% test   2.5% | 1664 shared gates with 4 wires | 3676 s
+--data 141 --stages 4000:5150 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.5% test   2.6% | 1664 shared gates with 4 wires | 3742 s
+--data 141 --stages 4000:4350 16000:130 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.3% test   2.1% | 1664 shared gates with 4 wires | 3797 s
+--data 141 --stages 4000:4350 16000:130 --seeds 1 || positions [33, 33] | seed 1 | wrong: train   1.4% test   2.5% | 1664 shared gates with 4 wires | 3835 s
+--data 141 --stages 1000:4000 4000:1500 16000:350 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.1% test   2.2% | 1664 shared gates with 4 wires | 3564 s
+--data 141 --stages 4000:5150 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.5% test   2.5% | 1664 shared gates with 4 wires | 3704 s
+--data 141 --stages 4000:5150 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.6% test   2.5% | 1664 shared gates with 4 wires | 3726 s
+--data 141 --stages 4000:4350 16000:130 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.1% test   2.4% | 1664 shared gates with 4 wires | 3745 s
