@@ -1,0 +1,20 @@
+# read_sums_first, report of the batch session
+
+read_sums, first signs and changes. File follows after tuning. No commits, pushes or posts.
+
+FIRST RUNS, data 7, seed 1, 4000 pairs, wrong sums shown / new pairs. Most were cut by my time limit, no log yet:
+- given adder 8.2 / 9.6 (complete)
+- one reader, calculation as a loop cell (L) 9.8 / 12.8 (cut in round 2 of 4)
+- one reader, calculation as gates (G) 10.1 / 15.8 (cut in round 3 of 4)
+- two readers from nothing, tied into one, L: 10.5 / 12.7 (cut in round 1)
+- free table (T): about 9 / 99.9, as it must be
+WHAT IT TOOK
+1. With a free table alone several classes fall into one symbol while others stay unused (curves read right 66-76 %). A split move cured it: an unused symbol becomes a copy of a mixed one, votes included, with a slightly different table. Then 94-95 %.
+2. My prediction 4 was wrong: the search for f is not what breaks first. L finds the exact 5-gate full adder (38 nats) from the reader's noisy counts in seconds. The names of the symbols come along.
+3. G has two real limits. Misread curves land in cells of pairs never shown, and gates get spent on them; so I weigh a wrong bit with 1 nat, not its true 5-7, and repeat search and reading in rounds. And with a perfect reader, programs shorter than the right one found existed that fit all 75 shown cells and miss 1 of the 25 new ones: length alone doesn't settle those cells.
+Networks at untuned settings are poor (shared 74 % wrong on shown pairs, joined 86 %). That is not a fair comparison yet; 76 random settings are running.
+
+YOUR FOUR POINTS
+2. Done before any reported run: --both leaves out both orders of a pair (25 cells, mirror never shown), and new pairs are always reported with and without a shown mirror. In the free splits 18, 17 and 15 of the 25 left-out pairs (data 7, 50, 98) have a shown mirror, so the warning was needed. Main comparison will use both splits.
+1. Noted: T and L are known (Daniele 2023), I will say so. G on unseen pairs and "one reader or two" by length are what is tested. For the latter I found a problem: a reader costs about 10^4 nats, more than the whole loss at 4000 pairs, so at full price sharing would always win. I use price .1 as in known_structure, report the loss alone as well, and have a control where the right curves are inverted and a shared reader is wrong.
+3. Real MNIST after this, if it holds.
