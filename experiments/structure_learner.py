@@ -223,6 +223,8 @@ def steps(way, curves):
 
 
 class StructureLearner:
+    always = False  # True: `last` holds in every block and for every change
+
     def __init__(self, circuit, X, y, rng, each=40, rivals=4, unchanged=1, steps=2330, plain=False, last=0., watch=None, first=125):
         self.last, self.first = last, first
         self.circuit, self.rng, self.each, self.rivals, self.unchanged, self.steps, self.plain, self.watch = circuit, rng, each, rivals, unchanged, steps, plain, watch
@@ -271,7 +273,7 @@ class StructureLearner:
             worth, gone = save.sum() - (length - base), what is not None and t.same(main)  # gone: undone while it learned, nothing to accept
             name = 'unchanged' if what is None else main.name(what) + ' (gone)' * gone
             words.append(f'{name} saves {save.sum():.0f}+-{save.std() * len(save) ** .5:.0f} code {length - base:+.0f}')
-            final = self.last * save.std() * len(save) ** .5 if new == len(self.y) and what is not None and t.adds(main) else 0.
+            final = self.last * save.std() * len(save) ** .5 if what is not None and (self.always or new == len(self.y) and t.adds(main)) else 0.
             if worth > best[0] and not gone and (what is None or worth > max(need, final)):
                 best = worth, (t, own, other, length, name, what)
         before, taken = main.shape(), 'none'
