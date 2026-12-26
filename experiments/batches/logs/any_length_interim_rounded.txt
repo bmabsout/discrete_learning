@@ -1,0 +1,14 @@
+# any_length_interim_rounded, report of the batch session
+
+Interim, any_length: the rounded network changes the conclusion. All numbers are seeds of 8, clean examples, 32000 updates; "everywhere" means no error at 1, 10 and 100 times the training length, with long carries (adders) or hard sequences (parities, delays) included.
+
+A GRU whose state is rounded to +1/-1 is right everywhere, 500 examples: a + b 8, adders 2 7, parities 2 5, parities 3 0. On parities 3 it is right on 8 of 8 at the training length and then misses narrowly: middle seed 0.008 % wrong outputs at 10 times, 0.23 % at 100 times. The plain GRU has 7, 3, 0, 0 there; ours 8 on all four. So "tuned networks are not right far beyond their length" is FALSE for a + b, and nearly so for adders 2 with a rounded state.
+
+Plain GRU, the rest:
+- Doubling to 64000 updates, 4 seeds, 500 examples: no seed right at training length on parities 3 or 4. Parities 3: error higher on all four sets (0.009-0.059 % -&gt; 0.022-0.116 %), so by your rule "cannot" with this setting. Parities 4: "not with 64000 updates" (three sets level, one was unfinished before).
+- Adders 3: 45 % wrong at training length, unchanged by 4 times the updates or 2000 examples.
+- 2000 examples: adders 2 7 everywhere. Parities 3 on random sequences 8 / 0 / 0 at 1 / 10 / 100 times, the clearest case for the claim. Parities 4 3 / 0 / 0, parities 5 0 / 0 / 0.
+- Wrong outputs, 500 examples: 0 of 8 everywhere in all four cells (a + b and adders 2, 1 % and 3 %).
+- More updates made it worse on random sequences for parities 2 (8 3 2 -&gt; 4 0 0) and delay 4 (8 8 7 -&gt; 8 6 2). Both budgets will be in the table.
+
+Change of order: I stopped ALiBi minutes after its start, no run lost from the log, and run the rounded network first on adders 3, parities 4 and 5, delay 4, and with wrong outputs on a + b and adders 2 (about 6 h). It is the strongest opponent, so the conclusion depends on it. ALiBi on a + b, adders 2, parities 3 comes after that (about 4 h), then the full check and the report. Tell me if you would rather have the report without ALiBi. Predictions for the new runs were written before their start. Tree clean, no commits.
