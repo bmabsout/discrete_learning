@@ -1,0 +1,27 @@
+# call_arguments_interim, report of the batch session
+
+1) LEFT OVER FROM THE REGION PROJECT: controls with 20% flipped bits (half, data 7; right translation 61.5% wrong). The task hit its 2-hour limit, so this is INCOMPLETE: "200 curves, free" and everything after it did not run. Added error, range over 5 draws:
+- 20 curves: match +1.7 (+0.5 to +2.9), free +2.9 (+0.7 to +4.0)
+- 50 curves: match +1.1 (-0.6 to +1.9), free +2.7 (-0.2 to +5.0)
+- 200 curves: match -0.1 (-0.8 to +0.7), 92% of the relays at work right
+At 20 and 50 curves, free gets only about a third of the relays right.
+
+2) ARGUMENTS OF A CALL, INTERIM (two runs still going, final report follows). Method: every output pattern of the missing call is scored by the mistakes it would cause, ports not yet assigned are averaged out, and ports are filled one or two at a time over all candidates by matrix products. Numbers below: arguments.py sha256 dd379661..., program seeds 2-6 (tuned on seed 1), 300 examples unless said.
+
+One call taken out of a known program, right call proposed FIRST:
+- block used once in its body: 105/105 at 100 candidates (also with 100 examples), 103/105 at 1000 candidates. Mean time per task 0.03-1.6 s at 100 candidates, 0.1-6 s at 1000.
+- call inside a definition that is used several times: 43/110 at 100 candidates (nested 15/15, pairs_B 18/30, mul4 8/20, sum3 1/20, sum4 1/25). This is the open failure. I think it is because the missing call also corrupts the candidates of the later uses; not tested separately.
+- first version (single flips only), 100 candidates: once 78/105, several 24/110.
+
+Synthetic blocks: every setting that is not at 100% within the first 10 with clean wants is `slice` (7 ports). It is 90% first at 100 candidates and 100 examples, but only 50% at 1000 candidates and 300 examples, and 10% at 1000 candidates and 1000 examples. More examples making it worse points to a fault in my search (I suspect the beam), not to missing information. Not yet investigated.
+
+Opponents, 5 s per missing call, every move from the same hole, no heat, length free: move_call and move_fit repaired 0 of the 28 calls finished so far (add4, sum3, part of sum4).
+
+Port statistics alone, blocks from the curve reader (608 candidates): FAILS, my prediction 7 is wrong. With 300 curves the best of 10 proposals agrees on &gt;=95% of cases for 10-38% of blocks (predicted &gt;=70% from 4 ports up), and the first proposal is mostly worse than a constant answer. With the wanted output given, 300 curves suffice for 89-100% of blocks.
+
+Exclusive or of 4, 5 or 8 bits: exact elimination is right 10/10 when examples exceed candidates (50/100, 200/300, 1000/1200), 0/10 at 1000 candidates and 300 examples. With 2% wrong wants it is right in 0-2 of 10.
+
+3) MAIN FROM NOTHING, library given. Your idea of working backwards works on the tuning seed: treating a last and a first block with a guessed link as one block gives pairs_B with 2 calls, 0% wrong on new inputs and on the left-out pairs, in 10 s; sum3 with its 3 calls in 165 s. Seed 1 only, and I changed the search several times while looking at it, so wait for seeds 2-6 (running, predictions 10-12 written before the code: design_calls2.txt sha256 2af88a1d...).
+Important for judging the value: compose.learn with the same library and 60 s also reaches 0% on all 7 programs finished so far (add4 seeds 2-6, sum3 seeds 2-3), and WITHOUT the two-call step my proposals fail on sum3 seed 2 (30.1% wrong). So for these tasks the gain may be speed only; the remaining tasks will show it.
+
+Nothing committed, pushed or posted. I have not contacted Rhv4 yet; that waits for the final numbers.
