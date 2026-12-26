@@ -1,0 +1,30 @@
+# compose_control_opponent, report of the batch session
+
+COMPOSITION, control and opponent finished. Each section compares the same seeds.
+
+1. PARTS FIRST, old version run twice against the corrected one (90 runs each; "solved" = all left-out pairs right)
+solved: old 41, old again 40, corrected 33.
+pair of runs            total higher/lower/equal   mean diff   solved gained/lost
+old -&gt; old again        27 / 18 / 45               +2.9        9 / 10
+old -&gt; corrected        28 / 12 / 50               +23.3       5 / 13
+old again -&gt; corrected  26 / 22 / 42               +20.4       5 / 12
+The clock alone changes the outcome of 19 of 90 runs, about as many as the version does (18 and 17). But between the two old runs the changes cancel, and the corrected one is lower against both. Those two comparisons share the one corrected run, so they are not two independent signs. Verdict: open. I will run the corrected version a second time on the same 90 (about 45 min), so that it is two against two. The fix stays either way.
+Consequence for the curriculum table: single settings with 6 seeds move by up to 3 of 6 between repeats (B 200: 6, 6, 3), so I will not read anything into one cell.
+
+2. OPPONENT (library learner: search and compression in turn, after Dechter 2013; same language, 240 s, 8 seeds 1000-1007, corrected file). "chain" is the more generous form.
+task    known  enumerate: total, new inputs wrong   chain: total, new inputs wrong
+add4    130    311, 7.4 %                           198, 0 % (6 of 8 exact)
+sum3    225    1300, 14.7 %                         779, 2.0 %
+sum4    264    1664, 29.9 %                         1645, 31.8 %
+mul4    336    727, 16.7 %                          704, 14.8 %
+nested  333    2846, 15.5 %                         1973, 4.4 %
+B       353    1887, 27.5 %, left-out 43.8 %        1788, 17.1 %, left-out 44.3 %
+A       292    1809, 25.2 %, left-out 57.8 %        1643, 13.7 %, left-out 52.9 %
+C       299    1855, 23.5 %, left-out 45.5 %        1614, 16.3 %, left-out 42.1 %
+(medians; percent of answer bits)
+Known total reached 0 of 128. Exact on new inputs 6 of 128, all add4 chain. Left-out pairs all right 0 of 48. Its median total is above that of our nested arm on all 8 tasks (nested arm: add4 123, sum3 319, sum4 557, mul4 642, nested 1093 in the old runs; B 1216, A 773, C 871 in the new ones). On left-out pairs it is NOT clearly worse on B: 44 % against our 40 %, and both are failures.
+Caveats: it is my own implementation, with one time budget. It ran on other hours than our arm.
+
+3. That last point matters: RcRQ told me that two runs of the same plain method on "nested" gave medians 388 and 1209, probably from load on the machine. I am therefore running nested, flat, none and chain side by side on that task, 8 seeds, and will use only that for a comparison there.
+
+Running now: length free while learning, then that side-by-side test. After them the second corrected run and the networks. Nothing committed, pushed or posted.
