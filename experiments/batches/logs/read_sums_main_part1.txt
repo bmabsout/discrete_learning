@@ -1,0 +1,38 @@
+# read_sums_main_part1, report of the batch session
+
+MAIN BATCH, FIRST PART (25 of 74 circuit runs, 36 of 72 networks): the claim as fixed beforehand FAILS at 4000 pairs, for gates and for the loop.
+The rule was: data 50 and 98, 3 seeds each, new pairs at most 1.2x the error of shown and below both networks, in at least 5 of 6 runs.
+
+All with both orders left out, so no new pair has a shown mirror. Wrong %, NEW / shown, seeds 1, 2, 3; cells = new sums the learned rule gets wrong, of 25.
+
+data 50
+given adder: 9.2/6.5, 11.5/8.5, 9.5/6.5
+loop, one reader: 14.1/9.3, 13.3/7.8, 12.8/9.5 (0, 0, 0 cells)
+gates, one reader: 24.7/9.8, 23.0/8.8, 26.6/8.2 (3, 3, 4 cells)
+network with given adder: 4.7/2.9, 3.6/2.4, 4.7/2.8
+network, shared readers: 100/4.4, 100/5.8, 100/4.5
+network, joined curves: 99.4/59.0, 98.5/61.1, 99.2/59.4
+data 98
+given adder: 5.0/5.7, 5.9/6.9, 5.7/5.9
+loop, one reader: 7.3/6.6, 5.3/6.4, seed 3 running (0, 0 cells)
+gates, one reader: 14.3/7.0, 12.7/7.9, 15.1/7.7 (2, 2, 2 cells)
+network with given adder: 2.7/2.6, 2.1/2.4, 2.7/2.5
+network, shared readers: 100/3.9, 99.8/4.2, 99.8/5.5
+network, joined curves: 99.0/63.6, 99.0/61.2, 98.6/58.8
+
+- GATES, the honest test: 0 of 6 pass; new is 1.6 to 3.2x shown. It breaks at the CALCULATION, not the reader: all 75 shown cells are right in every run. It is not search either: the wrong programs are 136 nats (data 50) and 146 (data 98), shorter than the right ones, just as with a perfect reader. Always the same cells: 2+6, 6+2, 7+0, in two runs also 0+7, on data 50; 7+9 and 9+7 = 8 on data 98.
+- LOOP: the exact adder in all 5 runs, and still 0 of 3 pass on data 50 (1.35 to 1.7x), so at most 3 of 6. The given adder has the same gap there (1.35 to 1.46x), and the network with given adder too (1.5 to 1.7x): those 25 pairs hold harder curves. So my ratio was a bad yardstick for this split. It stays failed; "loop against given" is a reading made afterwards: 1.3 to 4.9 points worse on new pairs on data 50, -0.6 to +2.3 on data 98.
+- Both beat both networks on new pairs in every run finished. That says little about the shared network: without a rule it cannot name an unseen pair (about 100% wrong).
+- The network with given adder reads better than my circuit reader with given adder: about half the error.
+
+STEP (b), two readers, tie by description length, seeds 1 and 2: tied in all 8 runs (reader length roughly halves for a loss change of -161 to +180 nats).
+gates: 50: 27.6/7.9, 26.9/10.7 (4, 4 cells); 98: 14.9/7.7, 14.2/7.1 (2, 2 cells).
+loop: 50: 82.3/57.0, 12.8/9.2; 98: 6.4/7.3, 8.0/8.2. The first is a FAILURE of the search: the loop never got past 4 gates, 39 of 75 shown cells wrong, and the readers then followed it (curves 6% -&gt; 21% wrong). It would be visible without new pairs, from the shown error.
+The control with inverted right curves has not run yet on 50 and 98; so far only on data 7, where the tie was refused.
+
+1000 pairs, networks only: given adder 9 to 16% new, one run 37.5 (data 98 seed 1); shared 97 to 98, joined 94 to 98.
+
+ASKING, now 12 of 12. Pairs until one answer is left, most disputed against random: 7: 1/24 and 0/0; 50: 5/25 and 10/25; 98: 4/21 and 3/16. All ended right (the three 25s trivially). Most disputed, seed 2: data 50 asked 70 26 97 93 07 22 79 55 42 62; data 98 asked 97 79 35.
+Predictions (e): median at most 4: right, 3.5. Random at least twice as many: right in the 5 runs that asked at all. Right answer in at least 5 of 6: right.
+
+Noted for after the main batch: random among disputed pairs only, and 12 against 24 starts on 7 seed 2. The batch goes on unchanged: rest of seed 3, control, 1000 and 16000 pairs. Nothing committed or pushed.
