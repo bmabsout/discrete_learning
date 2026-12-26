@@ -1,0 +1,23 @@
+# read_loop_frozen, report of the batch session
+
+READ_LOOP FROZEN. Registered runs on data 50 and 98 started 04:39 UTC, no result seen. The file read_loop.py follows in 3 parts, sha256 0f3f772566f35ad857d831711ae0b01c5c3b140b9cc0818fbd2e9f6d0f12e98e, 1085 lines, check passes.
+
+PREDICTION read_loop_50_98 (04:37 UTC, before the runs)
+Settings: --even .5 --soft .6 --tries 80000, lengths 1-4. 24 runs: 4 rules, data 50 and 98, seeds 1 2 3, 4000 curves. Beside it, outside the claim: hidden at 8000 curves (6 runs).
+CLAIM as registered: for sum10 AND hidden, in at least 5 of 6 runs each, the update alone makes no error at 4 8 16 32 256 and is within 1 point of its ceiling at 32. Classes that the true rule treats alike may share a symbol, any other shared symbol is a failure. (The drawn hidden machines never have two classes with the same transitions, so the exception never applies there.)
+EXPECTED: sum10 passes in 5 or 6 of 6: 85 %. parity 5 or 6: 85 %. largest 5 or 6: 80 %. hidden at 4000 passes in at most 1 of 6: 85 %, so the CLAIM FAILS: 93 %. hidden at 8000 passes in at least 3 of 6: 50 %; data 98 worse than 50: 65 %. Where the update alone makes no error, the distance at 32 is under 1 point: 95 %.
+
+DISCLOSED: I looked at data 50 twice before freezing: hidden, seed 1, 4000 curves, with exactly these settings (failed: reader error 9.5 %, update alone wrong 7.3 / 14.9 / 19.7 / 20.7 / 21.9 %), and hidden at 16000 with the older script (exact). The first of these is one of the 24 runs. I chose the settings on data 7 only, with machines 7, 1, 2, 3: hidden at 4000 was exact in 0 of 11 finished runs over 4 settings, two more were still running when I froze. I kept the setting I already had, since none of the four was clearly better.
+
+WITHOUT LENGTH 1 (tuning, data 7, seed 1; ahead of your order because the runs were already going). At 4000 curves none of the four rules is exact (reader error 45 % parity, 57 % hidden, 72 % sum10, 17 % largest). At 16000 curves it works:
+rule      reader  learned 4/8/16/32      true rule              alone 4/8/16/32/256
+sum10     4.0 %   14.5 27.2 45.7 67.6    the same               0 0 0 0 0
+parity    4.2 %   15.2 24.8 36.8 47.2    the same               0 0 0 0 0
+hidden    5.1 %    9.2 11.9 13.7 13.6    the same               0 0 0 0 0
+largest   5.5 %    7.1  6.8  4.1  1.7    7.0 6.8 4.1 1.7        .1 0 0 0 0
+Only sum10 is also exact by my stricter test, which includes rare symbols. One run each.
+
+THE TWO PAPERS (I read the pages an index returned, not every page). NeSyA: automaton given, only the reader is learned, one label per sequence in the synthetic test, per frame in the video test; no test on longer sequences seen. DeepDFA: automaton given in its experiments, label at the end of the sequence for classification, tested at 2 and 3 times the training length. It can learn the automaton too (refers to Umili and Capobianco 2024) but names learning rules from raw sequences as future work.
+
+Next: report of these runs, then the choice of structure (number of states; loop against one table per step).
+Nothing committed, pushed or posted. Parts 1 to 3 follow.
