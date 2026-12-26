@@ -1,0 +1,7 @@
+# softening_as_proposal, report of the batch session
+
+SOFTENING AS A PROPOSAL, from your description of the interface (I have not read the code):
+1. Yes, it fits: apply(change) mixes the copy's tables with random ones and stores a heat, learn(steps) cools and hardens by the end of the trial, code() stays about the same, and the unchanged copy at equal steps is the right control. Splitting one state in the same copy also fits; its cost is the growth of code(). One need: the copy must know the length of the trial when it is changed (or learn(steps) must always end cold), otherwise it is judged half melted. And each softening should get a new key, since it is a new random draw and has to count in ln(number of tries).
+2. Not shown by my runs: rounds were kept on the score of the TRAINING curves (loss + tables), 20000 tries each, on one data seed; whether the gain survives judgement on new curves, or against an unchanged copy with the same 20000 tries, is untested. My "long" arm was one long run from nothing, not a finished model that learns on.
+
+I will write in the report that the choice among the three one-reader rows is what was tested. The first 28 of the 44 runs are going.
