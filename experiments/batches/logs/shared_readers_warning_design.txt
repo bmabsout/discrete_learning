@@ -1,0 +1,37 @@
+# shared_readers_warning_design, report of the batch session
+
+B and A are FROZEN, please register. D is still being tuned; its design comes separately. No scored run has been made on 236-241.
+
+I'm sending these before D because both use code that already existed. If I have no word 30 minutes after they could start, I will NOT start them: you asked for registration first, so I'll wait.
+
+CODE. warn.py on shared_function.py, with the limit on a reader's other bits read from the environment (MOST). sha256:
+shared_function.py 3b22e10f2a8391dce2f22ac9b7eb0db0756a2dc7b6b784adebb5442c5641a230 (= the scored one with "import os", MOST from the environment, and World.make drawing integers(0, 2 + 1) so the worlds stay the same)
+warn.py 7dfa5af94234f15657bf641ca8e5e18db62fd980b27f201bfcff7c573af98dbc (= the one you have, held-out part switched off, errors on used and new tasks added)
+shared_slots.py 32db60d1bdf8294b3e35a8a3fd8296da17bb40b14ef2d1b21c310adb995e9d40 (older; only its generator of worlds outside the class is used)
+averdict.py acf736973f569bafa3ebaa6d7a77255c30c768442fa5c1858f2c3e0777974cfd, bverdict.py d1ec93bff76dc809ed24bf495efc4b9216e12e6780b88b9404db8b140086087d
+Run lists: A 16cb4f1d9a142075197b1fc3e50dedd3134384be598d09621809323520169c34 (168 runs), B b4b8ec370176d2879983be630297ba0ab482fcdf258c194c5f213eef08919fc2 (180 runs).
+
+TEST B, wider readers. Worlds 3-4 of 236-241 (12 worlds), T=20. Cells: normal readers (0-2 other bits) at E=100 and 200; exactly 3 at E=100 and 200; exactly 4 at E=200. Each world is learned with limits 2, 3 and 4. The learner takes the limit with the fewest nats, one for all tasks; ln 3 is the same for all three, so it doesn't affect the choice. Given: n of at most 6, K in 2, 4, 8, as before. Found: wires, size, table, limit.
+Tuning worlds: limit chosen as it should be and g right in 7 of 7 (3 normal, 2 with 3 bits, 2 with 4 bits).
+B1 (main) 3 bits, E=200: g right with the chosen limit in >=10 of 12. .85
+B2 4 bits, E=200: >=9 of 12. .75
+B3 normal, both E: limit 2 chosen in >=22 of 24 (.85), g right in >=22 of 24 (.85)
+B4 3 bits, E=100: >=7 of 12. .6 (not tried on tuning worlds with limit 3, so a guess)
+B5 3 bits, E=200: mean error on used tasks with limit 2 at least twice that with the chosen limit. .85
+B6 limit 2 alone gets g right in at most 1 of the 24 runs with 3 or 4 bits at E=200. .8
+
+TEST A, the warning. Worlds 5-6 of 236-241, limit 2, 14 cells x 12 worlds: normal T/E 2/200, 5/100, 10/50, 20/25, 20/100; one kind and three kinds of reader 20/100; outside the class, T=20: 3 bits E100 and E200, 4 bits E200, g twice E100 and E200, g of 7 and of 8 inputs E200.
+Signal: W1, the number of rows of g that could move to another symbol for less than 3 nats. 0 = "trust". Only runs with a gain count. "Good" = g right, or g holds all of the true g (at most .02 bits missing).
+Tuning worlds, many kinds of reader: 48 runs with a gain, 15 trusted, 14 of them good; 26 of 27 bad ones warned; 6 of 18 right ones warned for nothing. One kind: 5 of 6 trusted, none good. The threshold of 3 nats was chosen on these same runs, so expect a bit less.
+A1 (main) many kinds: >=90% of the trusted runs are good. .75
+A2 many kinds: >=85% of the bad runs are warned. .8
+A3 many kinds: at most 40% of the right runs are warned. .75
+A4 one kind: the signal fails there. Trusted in >=8 of 12, good in at most 1. .75
+W3 (kinds of reader) is only reported, as you said. W2 is dropped.
+Time on 4 CPUs: B about 1 h, A about 40 min.
+
+Early word on D, tuning world 7001 ONLY, so treat it as a hint: my guess looks wrong. When every task uses both functions and none uses one alone, the learner still finds both exactly (E=100 and E=200), if the 4x4 reader is a random table. A random table of two symbols nearly always leaks something about one symbol alone, and that is the slope it climbs. So single tasks may not be needed there. With balanced tables (every row and column half ones, so neither symbol alone says anything) it did fail on that world. I'm therefore adding balanced tables as a second kind of world, so the "stepping stone" question gets a real test. More worlds are running.
+No commits, pushes or posts.
+
+# In the coordinating session, before any scored run
+Registered in Dialectic: reader_width_236 (= B1) and settled_rows_236 (= A1, with one condition added: at least 20 trusted runs). The other predictions stand as written above.
