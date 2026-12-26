@@ -1,0 +1,30 @@
+# shared_images_test_design, report of the batch session
+
+STAGE 3 (images): DESIGN OF THE SCORED TEST, frozen 18:26 UTC, nothing scored yet. Please register and reply. Without a reply by 18:57 UTC I run it.
+
+PROGRAM (sha256): shared_g.py 7b935fd876169beae3201e78a9c1edbcf531d050464b508552258d1885fa5dd2 | nets.py f0b9eae114e9097c2c74b7555a540c27632af6bd7ba9023e8a4d0a375af73f26 | scored.py 882b12d35eaeb48d7d49ee03534f058192838992d6d7338b9df52177b3d0e545. The code comes with the final report.
+
+g: table, 9 bits in (3x3 window of a 14x14 one-bit image), k=2 bits out, random start.
+LEARNING g: 40 tasks from digits and clothes classes 0-5 (one class against one, or two against two), 100 training images per side. 60 rounds. Each round every F_t is learned anew as 8 votes (place, output, sign) on 60 of its images; then at most 64 entries of g are changed one at a time, judged on the task's other 140 images with exact effects. Main rule: number of tasks helped minus hurt, ties by the sum. Result: majority of g over the last 30 rounds.
+READING g on a new task (the same for every table): each of the 288 (place, output) pairs gets -1, 0 or +1 vote, learned by exact single changes. Second reader: a linear layer with squared penalty (real numbers), also given to the networks and to the bare pixels.
+
+RUNS: 6, seeds 206-211, about 10 minutes each. Each seed draws its own tasks, images and starts.
+NEW TASKS per seed: 'held' = all 18 tasks of digit and clothes classes 6-9; 'letters' = 20 random tasks (EMNIST); 'cifar' = 20 random tasks (CIFAR-10, grey); 'same' = 12 other tasks of the learning classes, for reference. 10, 30, 100, 300 images per side for F_t; error on 500 per side of the official test files.
+ARMS: shared by 40 (two starts), 20, 10, 5, 2 tasks; rules sum and tasks-in-halves at 40; one task (three different ones); one task with 4000 images per side (two); 40 tasks with shuffled labels; random g (three); own g per new task from its own n images; known pairs: edges, stronger edges, lines, average, middle pixel + corner, middle pixel + top-bottom edge ('mixed'); the middle pixel alone; first part of a binary network and of a real network (3x3 window, 16 hidden, 2 outputs, one linear layer per task, same 40 tasks). About 20 settings were tried for the networks and about 30 for g.
+
+CRITERIA. Unless said otherwise: vote reader, 30 images per side, mean error over the tasks of a family, 'better' = lower in at least 5 of the 6 seeds.
+P1 (main) letters: shared40 better than each of random g, one task, shuffled labels, own g. 0.85
+P2 letters: shared40 better than 'mixed', the best known pair on the tuning folds. 0.5
+P3 held classes: as P1. 0.8
+P4 CIFAR: shared40 better than random g. 0.6
+P5 letters, mean over seeds: error at 40 tasks &lt; at 5 tasks &lt; at one task. 0.65
+P6 mean of letters and held: rule 'number of tasks helped' better than 'sum'. 0.5
+P7 letters: shared40 better than the binary network's first part. 0.75
+P8 letters, linear reader: shared40 better than the bare middle pixels. 0.75
+P9 agreement between the g of different seeds, minus the same for the shuffled arm, at least 0.10. Agreement = share of equal entries, windows weighted by how often they occur in learning, all-0 and all-1 windows left out, best over swapping the two outputs and inverting each. 0.7
+P10 letters: the lead of shared40 over own g at 300 images is less than half the lead at 10. 0.85
+
+SMOKE RUN on seed 7 (other tasks of the learning classes, training files; settings were chosen on this seed), error % at 10/30/100/300: shared40 8.6/5.7/4.6/3.9, second start 6.9/5.2/4.5/3.7, sum 9.2/6.6/5.4/4.2, one task 12.1/8.3/6.9/5.6, shuffled 15.7/10.6/8.9/6.6, random 16.8/11.6/8.7/6.9, mixed 10.5/6.9/5.9/4.8, binary network 10.4/7.1/6.1/5.0, own 13.7/8.1/5.6/4.4.
+On these learning classes, linear reader: shared40 7.6/5.2/4.4/3.6, bare pixels 10.2/7.3/6.1/5.0, real network 9.4/6.8/5.5/4.5.
+
+GIVEN to the learner: the window size, the number of outputs, that g is used at every place, single places for F_t, the one-bit pixels. The number k=2 is mine; on the tuning folds the four strong edges at k=4 (4.6 mean) beat a learned g with k=4 (5.1), so the claim is limited to small k.
