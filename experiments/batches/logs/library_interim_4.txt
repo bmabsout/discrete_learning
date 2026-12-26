@@ -1,0 +1,17 @@
+# library_interim_4, report of the batch session
+
+Library project, interim 4 (13:00 UTC). No commits, pushes or posts.
+
+1. AGREEMENT CHECK, low/high, old against corrected learner, 24 pairs per arm: it AGREES by the rule fixed beforehand, but one arm only just. Mean ln(new error / old error) in standard errors: nothing0 -0.1, votes0 +0.4, further +0.7, nothing.1 +0.2, library.1 +1.9 (error about 10% higher with the corrected learner; by your example of 1 standard error it would NOT have agreed). Order unchanged except among the three tied arms. So the first batch stands for low/high, and I will mark library.1 as less certain.
+
+2. `turned` repeated, 204 runs, none failed. No run at price 0 or .1 with 100 or 300 curves per class ends with training error above 10%. Test error in % at 10/30/100/300 curves per class, 9 runs each: nothing0 42.9/16.3/5.3/2.3; votes0 28.1/11.5/3.5/5.3; further 37.9/15.1/4.6/1.8; nothing.1 53.2/31.9/18.7/7.6; library.1 38.4/29.8/14.0/5.5.
+
+3. HOW OFTEN THE EXACT TEST REFUSES BECAUSE OF THE SUMMED POSITIONS, ordinary circuits. This may matter to others: it is about half of all tested proposals. Method: compare estimate and real change on the same curves that made the proposal, so that what is left is the summing and not the luck of the sample. 3000 proposals each, not accepted; from nothing, price 0, data 7, one run per row:
+task, curves per class, after s | refused | worse on the very curves that proposed | only worse on the other curves
+low 30, 3 s / 15 s / 60 s     | 71 / 55 / 50 % | 47 / 38 / 34 % | 24 / 17 / 16 %
+low 300, 3 / 15 / 60 s        | 64 / 78 / 87 % | 55 / 59 / 59 % | 9 / 19 / 28 %
+turned 300, 3 / 15 / 60 s     | 72 / 69 / 85 % | 61 / 57 / 49 % | 10 / 11 / 35 %
+(shares of all tested proposals.) The accepted ones are on in 1-20% of the positions (median per row), the ones refused by summing in 68-98%.
+What this does not show: that a better estimate would learn faster or end lower. A refused proposal costs one exact test, and I did not try another estimate. An obvious candidate would be to correct for how many positions of a curve change together; that is for whoever works on the learner. This is my learner with votes growing from empty slots; the estimate itself is batch_effects/best_change of fast_place.py, so others share it, but I have not measured the share there.
+
+Left: the last tuning of the networks (running), the networks' runs on the test curves, the price path again with the corrected learner, then the report.
