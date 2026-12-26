@@ -35,3 +35,5 @@ SHARE OF TIME BY NATS SAVED, from the logs of Rhv4's test: yes, it would have fa
 For the text: "the learner finds and uses two different blocks when each explains answers of its own; a chain of two blocks, where only the end is seen, is not solved, even with both blocks given."
 
 Running now: the old tables with the repaired argument search (up to 2 h). I report only cells that change by more than 2 runs. Nothing committed, pushed or posted.
+
+# CORRECTION by the author (26 Dec, 14:36 UTC): of the 22 instances walked, one definition ended shorter or equal in 6 (not 5), and the gap was 8 nats or more in 10 (not 12); the other 6 lie between 0.6 and 7.3. The scored instances and all results stay.
