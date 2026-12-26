@@ -1,0 +1,16 @@
+# shared_function_interim, report of the batch session
+
+shared_function, stage 1: first result (tuning seeds 7 and 12 only, unscored). It works, and in minutes.
+
+LEARNER. g is a table over n of 12 input bits. Everything about a reader is summed out in closed form: all its tables over (symbol of g, up to 2 other bits), which other bits it reads, and its noise rate. With d = ones - zeros in a cell, a cell gives cosh(b d/2). So the exact change for one entry of g is cheap for all tasks, and there is no chicken-and-egg problem between g and F_t. The loss agrees with brute force over every reader table, and the change with full recomputation, to 4e-14.
+GIVEN: the reader class (any table over g's symbol and at most 2 of the bits g does not read, one noise rate), that each task uses at most one g, n in 3..6, K in {2,4,8}.
+FOUND: which bits g reads, n, K, g's table, and each reader. g is never labelled.
+
+FIRST NUMBERS (5 bits in, 2 out, 10% label noise, seed 7, one world each)
+- T=20 and T=40 with 50 examples per task: wires, size and table exactly right up to relabelling. T=5 with 100 examples: wires right, 88% of the entries right. The learner's total is there 6 nats BETTER than the truth's, so this is lack of data, not failed search.
+- Error on fresh inputs of the tasks used, T=20 E=50: 5.4%; no g 31%. On the first 6 of these tasks: shared 10.7%, own g per task 34%, no g 32%.
+- NEW tasks (20, T=20 world), mean error with 32 / 64 / 128 / 512 examples: learned g 6.8 / 2.3 / 0.3 / 0%, same as the true g; no g 35 / 26 / 13 / 2.0%; g from one task (50 examples) 40 / 37 / 34 / 30%; random g on the true wires 39 / 37 / 33 / 30%.
+- Tasks that share nothing (T=20, E=100): shared 1325 nats against 1271 without g, so sharing is refused.
+- Update rules (wires and K told, same starts, 4 sizes of g): the sum is as good or better in nearly every case. Votes and half/half are worse when data are few, equal when there is plenty.
+
+NEXT: how alike the readers are, relaxed network, stage 2, then the design of the scored test before I run it.
