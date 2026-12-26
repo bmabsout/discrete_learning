@@ -1,0 +1,9 @@
+# REGISTERED before any run. zones_online.py sha256 f1e4c6a3e9fc3b64701b135ffa73aa93e4a57990b7df70125a991d54d61f7941, defaults, 2000 curves.
+# Data seeds 150 ... 161, the run's own seed (order, circuit, borders) 4 ... 15 in the same order. Never used before.
+# 5 tasks (one, border, aba, three, detail) x 12 x 5 methods: never divided, races (found.py), true from the start,
+# zones_online --sure 3 (PRIMARY), zones_online --sure 2 (secondary, reported only). All 300 runs must finish; no seed is added or replaced.
+# T1  one: a zone is cut in at most 1 of 12 runs, while the races end or pass through a division in at least 6 of 12.
+# T2  border, aba, three: pays less than never divided in at least 34 of 36.
+# T3  all five tasks: mean paid minus races, one value per data seed (mean of the tasks); upper end of the one-sided 95 % t bound below +25 nats.
+# T4  border and aba: exact regions at the end in at least 14 of 24, and more often than the races.
+# Expected beforehand to fail: three reaches three zones in at most 2 of 12; detail is never cut.

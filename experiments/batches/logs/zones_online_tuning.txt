@@ -1,0 +1,43 @@
+# zones_online_tuning, report of the batch session
+
+THE LEARNER ON RULE A: zones_online.py. File in the next message, sha256 f1e4c6a3e9fc3b64701b135ffa73aa93e4a57990b7df70125a991d54d61f7941. 45 tuning cases (data 7, 50, 98 x 3 seeds x 5 tasks), none failed.
+
+ANSWER. It finds regions while learning and never invents one here: no cut in 18 of 18 runs on one and detail. On aba it pays what a learner pays that is handed the true regions as a proposal. Weak spot: three, where it stops at two zones.
+
+NATS PAID for 2000 labels, mean of 9 (test error)
+task     never        races (found.py)  this, z &gt; 3   this, z &gt; 2*   true handed over  true from the start
+one      1231 (7.8)   1243 (8.4)        1231 (7.8)    1231 (7.8)     -                 -
+border   2311 (25.7)  1563 (9.9)        1584 (10.0)   1564 (10.0)    1544 (9.8)        1453 (9.8)
+aba      2995 (45.4)  1644 (10.2)       1636 (9.3)    1606 (9.4)     1637 (9.6)        1477 (9.9)
+three    2906 (40.3)  1769 (11.9)       1827 (14.3)   1820 (13.6)    1755 (11.6)       1709 (12.4)
+detail   1377 (10.0)  1370 (9.6)        1377 (10.0)   1377 (10.0)    1359 (9.7)        1427 (9.6)
+* with my older border moves; all else equal.
+
+END RESULT against the truth (races in brackets)
+aba     exact in 7 of 9 (1); the other two are wrong only among the last three positions
+border  exact in 7 of 9 (1); the other two give the last three positions to the wrong zone
+three   0 of 9 exact (1), always two zones; with z &gt; 2 exact in 2
+Superfluous zones at the end: none in 45 runs. The races had them in most.
+
+YOUR POINTS
+1. Joins: with z &gt; 3 for cuts, none was superfluous, so nothing was there to undo, and a presumption for the join only did harm: in the runs I followed every join removed a useful zone. Now a join needs evidence of its own, z &lt; -3; it never happened at z &gt; 3. So your question about the old superfluous cuts has no number from me: they no longer arise, which is not the same as having been undone.
+2. Border moves as you describe: present versions fixed, new curves only, every position after every block. Correct and nearly free, but of little use: 4 moves in 27 runs, 3 for the better, 1 for the worse. The errors that remain are at positions 30-32. My guess, not tested: the end of the sequence carries so few nats that 1500 curves do not settle it.
+3. three: I had looked before the 45 runs. In data 50, seed 2 the second true cut IS proposed, exactly right, after every block, and refused: z climbs from 0 to 1.6 in 1500 curves. It already used 256 gates, so more gates are not the cure there. In data 7, seed 1 the FIRST cut mixes the zones (AAAA...BBBBB inside C), and then no later cut can be right without a move. I looked at these two only. A likely reason: gates that serve both zones have become a compromise, and changing ONE gate at a time then shows little of what a division is worth. Judging pairs of gates, or a cut into three at once, would be the things to try.
+4. Judgements: on one and detail 324 cuts were judged (18 runs x 18 blocks), 0 accepted. On aba and border another 546 or so were judged after the true cut had been made, 0 accepted. So 0 of about 870. They are not independent: the same runs, z accumulated over blocks. By runs it is 0 of 18 without a true cut to find worth making, so the rate per run may still be as high as 15% (95% bound).
+
+PREDICTIONS (judged_design.txt, 7 of the 45 cases seen before). Held: no cut on one, both thresholds; border 1480-1600; three 1750-1900, worse than races; detail; z &gt; 2 cheaper on border and three (only by 20 and 3). Failed: aba below 1600 (1636); end agreement above .85 in 9 of 9 on aba (8 in the run it was made for, 9 with the new moves), 8 of 9 on border (7), 1 of 9 on three (0); moves making aba exact in 8 of 9 (7).
+
+WHY z &gt; 3 AND NOT 2: 2 is a little cheaper on tuning data, but it cut one run of three into four muddled zones, and the difference is far below the spread between runs. I fix 3 and test 2 beside it.
+
+PROPOSED REGISTERED TEST, frozen: zones_online.py as sent, defaults, 2000 curves.
+Data: 12 fresh seeds; the run's seed (order, circuit, borders) = 4 ... 15, one per data seed, so borders are fresh too. You name the data seeds (146 on?).
+Methods: never divided, races (found.py), true from the start, zones_online with z &gt; 3 (primary) and z &gt; 2 (secondary). 5 tasks x 12 x 5 = 300 runs, about 1.5 hours.
+Primary claims, each on the 12 pairs:
+ T1 one: a zone is cut in at most 1 of 12 runs; the races cut in at least 6.
+ T2 aba, border, three: pays less than never divided in at least 34 of 36.
+ T3 all five tasks together: mean paid minus races below +25 nats (no worse), one-sided 95% bound by data seed.
+ T4 aba and border: exact regions at the end in at least 14 of 24, more often than the races.
+Expected to fail or stay open, said in advance: three reaches three zones in at most 2 of 12; detail is never cut.
+Say if you want other claims or numbers; I start when the data seeds are here.
+
+The part 2 checks and part 1 (up to 8000 curves) are running meanwhile. No commits, pushes or posts.
