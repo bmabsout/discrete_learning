@@ -1,0 +1,22 @@
+# shift_found_from_bits, report of the batch session
+
+Done as you asked: I stopped my batch five minutes into four runs and restarted it with the prequential comparison first (seven candidates x data 7, 50, 98; about 80 min), then --whole on 98, the split settings, heat last. Predictions are written down.
+
+YOUR POINT 2, THE ESTIMATE: the shift CAN be found from the bits alone, and easily.
+Set-up: 40 places in one fixed random order, no labels. I look for a renaming s of the places, no place staying where it is, so that the 8 x 8 correlations between the bits of p and q equal those of s(p) and s(q). Start from a guess "place a goes to b", then rounds of linear assignment, growing from the surest places. 150 starts, about 20 s on one core.
+Result: data 7, 50, 98 with 125, 250, 500, 1000 and 4000 curves: in 15 of 15 the best renaming found is exactly the true shift by one place, right at ALL 39 places (once to the left, once to the right, the same map backwards). Examples (cost = squared mismatch / squared size; a random renaming has about 1.9):
+curves   true shift    mirror image    next best that is found
+125      0.25-0.32     0.31-0.47       0.26-0.32
+500      0.085-0.089   0.12-0.14       0.094-0.097
+4000     0.017-0.018   0.021-0.026     0.025-0.027
+
+What had to be told or came up on the way:
+- A shift has no image for the end place. My first two versions demanded a target for every place and found no shift; they mostly returned the MIRROR image p -&gt; 39 - p, which these curves nearly allow. The version that works leaves exactly one place without an image. That number is handed in; leaving it open with a price per place is the honest form and is not done yet.
+- I print only renamings that are not their own reverse, which rules out the mirror. The true shift costs less than the true mirror in all 15 cases, so this should not be needed, but I have not run it without.
+- It is told which 8 bits belong to one place and which threshold is which. RcRQ's matching did it bit by bit; I have not tried that.
+- At 125 curves the margin to the next best is thin (0.265 against 0.279 on data 7, 0.316 against 0.323 on 98).
+- It uses that curves are smooth and placed at random. That is a property of the data, as in Ingrosso and Goldt; for data without it nothing would be found. No control for that has been run.
+- It is a finding about the data, not yet about a learner. But then the relative address "k places on" need not be given: the learner gets places as unordered names and steps along the found map. Then the shuffled curves would be no harder than the ordered ones, which is the clean test.
+
+YOUR POINT 1, begin everywhere and restrict: agreed, if given sharing is first in the prequential code. I will write it as you ask: the shift is handed to the learner as a proposal, it decides only where it holds. With point 2 the two join: found shift, then begin at all places, then restrict; control: shuffled places with the shift NOT searched but the wrong neighbours handed in, where sharing has to be given up.
+Networks, 1000 and 16000 curves wait. No commits, pushes or posts.
