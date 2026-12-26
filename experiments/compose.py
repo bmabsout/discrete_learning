@@ -31,7 +31,7 @@ all other places that match or compute the same; inlining; order of a body. Heat
 noise, so at heat 1 programs are drawn with probability exp(-nats).
 
   python compose.py check
-  python compose.py run TASK SEED [--examples 300] [--arm nested|flat|none] [--seconds 120]
+  python compose.py run TASK SEED [--examples 300] [--arm nested|flat|none|enumerate|chain] [--seconds 120]
                         [--start known] [--library 200]
   tasks: add4 sum3 sum4 mul4 nested single_A single_B single_C pairs_A pairs_B pairs_C
 """
@@ -77,7 +77,8 @@ def flip_table(t, ia, ib):
     return sum(((t >> ((i ^ ia) + 2 * (j ^ ib))) & 1) << (i + 2 * j) for i in range(2) for j in range(2))
 
 
-def new_work(D):
+def new_work(D, price=1.):
+    """price: of a nat of length, against a nat of loss (1 is the criterion, 0 fits only)"""
     W = len(D.mask)
     n = np.arange(4000.)
     LK = np.zeros((DEFS + 1, 2000))
@@ -87,7 +88,7 @@ def new_work(D):
     L = Work(np.zeros((DEFS, SIG), np.bool_), np.zeros((DEFS, OUT), np.bool_), np.zeros((DEFS + 1, SIG), np.int64),
                 np.zeros((CAPS, SIG), np.int64), np.zeros(FMAX, np.int64), np.zeros(FMAX, np.int64), np.zeros(FMAX, np.int64),
                 np.zeros((FMAX, W), np.uint64), np.zeros((FMAX, W), np.uint64), np.zeros((SIG, W), np.uint64), np.zeros(SL, np.int64),
-                np.log(np.maximum(n, 1)), np.log((n + 1) * (n + 2)), -np.log(n + .5), np.log(n + 2.5), LK, FLIP)
+                price * np.log(np.maximum(n, 1)), price * np.log((n + 1) * (n + 2)), -price * np.log(n + .5), price * np.log(n + 2.5), price * LK, FLIP)
     L.V[1:1 + len(D.X)] = D.X
     return L
 
@@ -2169,12 +2170,12 @@ def structure_moves(P, L, D, h, now, rng, arm, lib, tries, log):
     return now
 
 
-def learn(D, nin, nout, seconds, seed, arm='nested', start=None, lib=0, heat=4., cycles=2, tries=6, calls=1, cool=.8, spare=15, report=None):
+def learn(D, nin, nout, seconds, seed, arm='nested', start=None, lib=0, heat=4., cycles=2, tries=6, calls=1, cool=.8, spare=15, report=None, price=1.):
     """
     Returns the best program as lists, its total, and what was accepted. start: a program as
     lists, whose first `lib` definitions cost nothing and don't change
     """
-    L, rng = new_work(D), np.random.default_rng(seed)
+    L, rng = new_work(D, price), np.random.default_rng(seed)
     seed_random(seed)
     empty = [[nin, [], [ZERO] * nout]]
     P = from_lists((start or empty), lib)
@@ -2202,6 +2203,230 @@ def learn(D, nin, nout, seconds, seed, arm='nested', start=None, lib=0, heat=4.,
                 print(f'{time.time() - begin:.0f}s heat {h:.2f} now {now:.1f} best {value:.1f} defs {len(to_lists(P, L)) - 1} log {log}', flush=True)
     restore(P, best)
     return to_lists(P, L), value, log
+
+
+# ------------------------------------------------------------ the opponent: enumerate and compress in turn
+
+@njit(cache=True)
+def grow(D, L, V, node, first, n, H, best, c, name, extra, ports, gates, outref, limit):
+    """
+    All calls of `name` whose tree of names and arguments costs c half nats in all. Signals are
+    sorted by cost, those of cost z are first[z] .. first[z + 1] - 1. extra: cost of the name,
+    -1 - table for gates. Each new value is kept once (up to inversion) and compared with the
+    answers: best[b] = (loss + cost, mistakes, reference). Returns signals, evaluations
+    """
+    W, J, size, count = len(D.mask), len(D.Y), len(H) - 1, 0
+    rest = c - extra
+    Z, out = np.zeros((max(1, gates), W), np.uint64), np.zeros(W, np.uint64)
+    pick, sign, need = np.zeros(ARG, np.int64), np.zeros(ARG, np.int64), np.zeros(ARG + 1, np.int64)
+    table = name < 16
+    low = 0
+    while first[low + 1] == 0:
+        low += 1
+    stop = n  # only signals from before
+    p, pick[0], sign[0] = 0, -1, 0
+    while p >= 0:
+        # the next choice for port p: a signal, and for definitions its sign
+        if not table and sign[p] == 0 and pick[p] >= 0 and need[p] + node[pick[p], 0] + 1 <= rest - low * (ports - 1 - p):
+            sign[p] = 1
+        else:
+            sign[p] = 0
+            pick[p] += 1
+            if p == ports - 1:  # the last one has to use up the rest exactly
+                z = rest - need[p]
+                if pick[p] == 0:
+                    pick[p] = first[z - 1] if not table and z > 0 else first[z] if z >= 0 else stop
+        if pick[p] >= stop or need[p] + node[pick[p], 0] + sign[p] > rest - low * (ports - 1 - p) or (table and p == 1 and pick[1] >= pick[0]):
+            p -= 1
+            continue
+        if p < ports - 1:
+            need[p + 1] = need[p] + node[pick[p], 0] + sign[p]
+            p += 1
+            pick[p], sign[p] = -1, 0
+            continue
+        if need[p] + node[pick[p], 0] + sign[p] != rest:
+            continue
+        count += 1
+        if count > limit:
+            return n, count
+        if table:
+            a, b = V[pick[0]], V[pick[1]]
+            for w in range(W):
+                if name == 6:
+                    out[w] = a[w] ^ b[w]
+                elif name == 8:
+                    out[w] = a[w] & b[w]
+                elif name == 2:
+                    out[w] = a[w] & ~b[w]
+                elif name == 4:
+                    out[w] = ~a[w] & b[w]
+                else:
+                    out[w] = ~(a[w] | b[w])
+        else:
+            for x in range(ports):
+                for w in range(W):
+                    Z[1 + x, w] = ~V[pick[x], w] if sign[x] else V[pick[x], w]
+            evaluate(L, Z, 1 + ports, gates, W)
+        for o in range(1 if table else len(outref)):
+            if not table:
+                for w in range(W):
+                    out[w] = ~Z[outref[o] >> 1, w] if outref[o] & 1 else Z[outref[o] >> 1, w]
+            inv = out[0] & np.uint64(1)
+            code = np.uint64(0)
+            for w in range(W):
+                V[n, w] = (~out[w] if inv else out[w]) & D.mask[w]
+                code = (code ^ V[n, w]) * np.uint64(0x9E3779B97F4A7C15)
+                code ^= code >> np.uint64(29)
+            j, known = np.int64(code & np.uint64(size)), False
+            while H[j] >= 0 and not known:
+                known = True
+                for w in range(W):
+                    if V[H[j], w] != V[n, w]:
+                        known = False
+                        break
+                if not known:
+                    j = (j + 1) & size
+            if known:
+                continue
+            full = n + 2 * OUT >= len(V)  # then it is only compared with the answers
+            if not full:
+                H[j] = n
+            node[n, 0], node[n, 1], node[n, 2], node[n, 3] = c, name, o, inv
+            for x in range(ports):
+                node[n, 4 + x] = 2 * pick[x] + sign[x]
+            answer(D, V, node, n, c, best, full)
+            n += not full
+    return n, count
+
+
+@njit(cache=True)
+def answer(D, V, node, n, c, best, full):
+    E = len(D.LF) - 1
+    for b in range(len(D.Y)):
+        k = 0
+        for w in range(len(D.mask)):
+            k += np.int64(ctpop((V[n, w] ^ D.Y[b, w]) & D.mask[w]))
+        for inv in range(2):
+            e = E - k if inv else k
+            if D.LF[e] + c / 2 < best[b, 0]:
+                r = n
+                if full:
+                    r = len(V) - 1 - b
+                    node[r] = node[n]
+                best[b, 0], best[b, 1], best[b, 2] = D.LF[e] + c / 2, e, 2 * r + inv
+
+
+def explore(D, nin, nout, library, names, seconds, have=(), most=3000000):
+    """
+    Values in the order of the cost of their trees, from the inputs, with gates and the library.
+    names: how often each name was used so far. have: items whose signals count as inputs.
+    The best signal for each answer, as a program
+    """
+    end, W, k0 = time.time() + seconds, len(D.mask), sum(names.values())
+    price = lambda t: -math.log((names.get(t, 0) + 1 / (16 + len(library))) / (k0 + 1))
+    half = lambda z: max(1, round(2 * z))
+    P, L = from_lists(library + [[nin, [], [ZERO] * nout]]), new_work(D)
+    known = [(half(min(price(t), price(15 - t))), t, 2, 0, np.zeros(0, np.int64), None) for t in (6, 8, 2, 4, 1)]
+    for e, (n, items, outs) in enumerate(library):
+        live(P, L)
+        L.outl[e, :len(outs)] = True
+        spread(P, L, e)
+        for p in range(n):
+            L.loc[0, 1 + p] = 2 * (1 + p)
+        m = expand(P, L, e, 1 + n, 0, -1, np.zeros(1, np.int64))
+        if m < FMAX and n:
+            r = np.array([L.loc[0, P.O[e, o] >> 1] ^ (P.O[e, o] & 1) for o in range(len(outs))])
+            known.append((half(price(16 + e)), 16 + e, n, m, r, [a[:m].copy() for a in (L.ft, L.fa, L.fb)]))
+    V, node, H = np.zeros((most, W), np.uint64), np.zeros((most, 4 + ARG), np.int32), np.full(1 << 23, -1, np.int32)
+    items, where = [[k, list(args)] for k, args in have], {}
+    extra = [(2, i, o, 0) for i, (k, _) in enumerate(items) for o in range(1 if k < 16 else len(library[k - 16][2]))]
+    leaf = half(math.log(1 + nin + len(extra)))
+    first = np.zeros(4000, np.int64)
+    best = np.zeros((nout, 3))
+    best[:, 0] = np.inf
+    V[1:1 + nin] = D.X & D.mask
+    if extra:
+        x = np.unpackbits(D.X.view(np.uint8), axis=1, bitorder='little').astype(np.int64)
+        V[1 + nin:1 + nin + len(extra)] = pack(run_plain(library + [[nin, items, extra]], len(library), list(x))) & D.mask
+    n = 1 + nin + len(extra)
+    node[:n, 0] = leaf
+    for i in range(n):
+        answer(D, V, node, i, leaf, best, False)
+    first[leaf + 1:] = n
+    rate, c, going = 1e5, leaf, True
+    while going and c < 3000 and best[:, 1].any():
+        c += 1
+        for cost, name, ports, gates, outref, code in sorted(known, key=lambda x: x[:2]):
+            if c < cost + leaf * ports:
+                continue
+            if code:
+                for a, b in zip((L.ft, L.fa, L.fb), code):
+                    a[:gates] = b
+            t = time.time()
+            limit = max(1000, int(rate * (end - t)))
+            n, done = grow(D, L, V, node, first, n, H, best, c, name, cost, ports, gates, outref, limit)
+            if done > 20000:
+                rate = done / (time.time() - t)
+            if done > limit or time.time() > end:
+                going = False
+                break
+        first[c + 1:] = n
+
+    def build(i):
+        """The reference (what, which, output, inverted) of signal i"""
+        if i <= nin:
+            return ZERO if i == 0 else (1, i - 1, 0, 0)
+        if i <= nin + len(extra):
+            return extra[i - nin - 1]
+        name, o, inv = (int(x) for x in node[i, 1:4])
+        ports = 2 if name < 16 else library[name - 16][0]
+        key = (name, *(int(x) for x in node[i, 4:4 + ports]))
+        if key not in where:
+            args = [(lambda r: r[:3] + (r[3] ^ (x & 1),))(build(x >> 1)) for x in key[1:]]
+            items.append(tidy([name, args]))
+            where[key] = len(items) - 1
+        return (2, where[key], o, inv)
+    outs = []
+    for b in range(nout):
+        r = build(int(best[b, 2]) >> 1)
+        outs.append(r[:3] + (r[3] ^ (int(best[b, 2]) & 1),))
+    return library + [[nin, items, outs]], best[:, 1].astype(int), n
+
+
+def enumerate_and_compress(D, nin, nout, seconds, seed, chain=False, report=False):
+    """
+    Dechter et al. 2013 in our language: enumerate programs in the order of their probability,
+    keep the best for each answer (here one answer bit is one problem, and mistakes are paid as
+    everywhere else), compress these into definitions, start again with them. chain: also with
+    all signals of the best program so far, which is more than they had
+    """
+    begin, rng, L = time.time(), np.random.default_rng(seed), new_work(D)
+    seed_random(seed)
+    P = from_lists([[nin, [], [ZERO] * nout]])
+    best, value = to_lists(P, L), total(P, L, D)
+    library, names, share, log = [], {}, seconds / 16, np.zeros(10, np.int64)
+    while time.time() - begin < seconds - .2:
+        found, _, n = explore(D, nin, nout, library, names, min(share, seconds - (time.time() - begin)), best[-1][1] if chain and library == best[:-1] else ())
+        if not fits(found):
+            break
+        P = from_lists(found)
+        now, tries = total(P, L, D), 0
+        t = time.time()
+        while time.time() - t < share / 2 and time.time() - begin < seconds:
+            now = structure_moves(P, L, D, 0., now, rng, 'nested', 0, 20, log)
+        r = to_lists(P, L)
+        log[9] += 1
+        if now < value - 1e-9:
+            best, value = r, now
+        if report:
+            print(f'{time.time() - begin:.0f}s {n} signals total {now:.1f} library {len(r) - 1}', flush=True)
+        if best[:-1] == library:
+            share *= 2  # nothing new: search longer
+        library, names = best[:-1] if len(best) < DEFS else [], {}
+        for b in best:
+            for k, _ in b[1]:
+                names[k] = names.get(k, 0) + 1
+    return best, value, log
 
 
 def text(bodies):
@@ -2359,6 +2584,22 @@ def nested_task(seed, inputs=12, uses=6):
             return [low, mid, m.end(outs)]
 
 
+def left_out(which, seed):
+    """
+    f goes with g = left[f] only in the test. Drawn until no pair that is left out computes the
+    same function as a pair that is shown; every operation is shown in both places three times
+    """
+    n, m, ops = SETS[which]
+    e = np.arange(1 << (n + m))
+    x, y = e & ((1 << n) - 1), e >> n
+    F = {(f, g): tuple(ops[g](ops[f](x, y), y) + 0 * x) for f in range(4) for g in range(4)}
+    rng = np.random.default_rng([seed, 6])
+    while True:
+        left = rng.permutation(4)
+        if not {F[f, left[f]] for f in range(4)} & {F[f, g] for f in range(4) for g in range(4) if left[f] != g}:
+            return left
+
+
 def task(name, seed, examples):
     """X, Y for learning, {name: (X, Y)} for tests, the known solution as lists"""
     rng = np.random.default_rng([seed, 5])
@@ -2420,8 +2661,7 @@ def task(name, seed, examples):
     x, y, f, g = every & ((1 << n) - 1), (every >> n) & ((1 << m) - 1), (every >> (n + m)) & 3, every >> (n + m + 2)
     z = np.choose(f, [o(x, y) for o in ops])
     X, Y = bits_of(every, n + m + 4), bits_of(np.choose(g, [o(z, y) for o in ops]), n)
-    left = np.random.default_rng([seed, 6]).permutation(4)  # f goes with g = left[f] only in the test
-    out = left[f] == g
+    out = left_out(which, seed)[f] == g
     seen = rng.permutation(np.flatnonzero(~out))
     a, b = seen[:examples], seen[examples:]
     return X[:, a].astype(np.uint8), Y[:, a].astype(np.uint8), {'new': (X[:, b], Y[:, b]), 'pairs': (X[:, out], Y[:, out])}, two_stages(which)
@@ -2657,14 +2897,42 @@ def check(programs=60):
         r = to_lists(P, L)
         assert r[:2] == from_to(prog, L, 2)
         same('with a library, without what is not needed', total(from_lists(r, 2), L, D), from_lists(r, 2), X, Y)
-    # one middle block is a call, the others are plain gates: all are found again, with their arguments
+    # the opponent: what it claims about its answers is what its program does
+    for name in ('add4', 'sum3', 'nested', 'pairs_A'):
+        X, Y, _, prog = task(name, 3, 200)
+        D = make_data(X, Y)
+        library = prog[:-1]
+        for lib in ([], library[:1], library):
+            r, wrong_, _ = explore(D, len(X), len(Y), lib, {}, 2.)
+            assert ((np.array(run_plain(r, len(r) - 1, [x.astype(np.int64) for x in X])) != Y).sum(1) == wrong_).all(), name
+            same('enumerated programs', total(from_lists(r), new_work(D), D), from_lists(r), X, Y)
+        for chain in (False, True):
+            r, z, _ = enumerate_and_compress(D, len(X), len(Y), 5, 0, chain)
+            same('enumerated and compressed', z, from_lists(r), X, Y)
+    # left-out pairs: new functions, all operations shown in both places
+    for which in 'ABC':
+        for seed in range(30):
+            left, (n, m, ops) = left_out(which, seed), SETS[which]
+            v = [(x, y) for x in range(1 << n) for y in range(1 << m)]
+            F = [[tuple(ops[g](ops[f](x, y), y) for x, y in v) for g in range(4)] for f in range(4)]
+            shown = [(f, g) for f in range(4) for g in range(4) if g != left[f]]
+            assert not any(F[f][left[f]] == F[a][b] for f in range(4) for a, b in shown)
+            assert {f for f, g in shown} == {g for f, g in shown} == {0, 1, 2, 3}
+            seen['left-out pairs that are new functions'] = seen.get('left-out pairs that are new functions', 0) + 4
+    # One middle block is a call, the others are plain gates. Always exact, and mostly all are found
+    # again. Sometimes a call that fits only one of two answers comes first and is in the way
     X, Y, _, prog = task('nested', 3, 300)
-    half = inline(inline(prog, 1, {0, 1, 2}), 2, {1, 2, 3, 4, 5})
-    P, D = from_lists(half), make_data(X, Y)
+    half, all_found = inline(inline(prog, 1, {0, 1, 2}), 2, {1, 2, 3, 4, 5}), 0
+    D = make_data(X, Y)
     L = new_work(D)
-    now = move_fit(P, L, D, MAIN, 1, 0., total(P, L, D), 1000)
-    same('calls fitted, five known places', now, P, X, Y)
-    assert [k for k, _ in to_lists(P, L)[-1][1]] == [16] * 6
+    for seed in range(40):
+        seed_random(seed)
+        P = from_lists(half)
+        now = move_fit(P, L, D, MAIN, 1, 0., total(P, L, D), 1000)
+        same('calls fitted, five known places', now, P, X, Y)
+        all_found += [k for k, _ in to_lists(P, L)[-1][1]] == [16] * 6
+    print('all five places found:', all_found, 'of 40')
+    assert all_found >= 30
     for k, v in seen.items():
         print(f'{v:6d} {k}')
     print('all equal')
@@ -2676,13 +2944,14 @@ def main():
     p.add_argument('task', nargs='?')
     p.add_argument('seed', type=int, nargs='?')
     p.add_argument('--examples', type=int, default=300)
-    p.add_argument('--arm', default='nested', choices=['nested', 'flat', 'none'])
+    p.add_argument('--arm', default='nested', choices=['nested', 'flat', 'none', 'enumerate', 'chain'])
     p.add_argument('--seconds', type=float, default=120)
     p.add_argument('--heat', type=float, default=4.)
     p.add_argument('--cycles', type=int, default=2)
     p.add_argument('--spare', type=int, default=15, help='unread random items in main')
     p.add_argument('--start', default='empty', choices=['empty', 'known'])
     p.add_argument('--library', type=int, default=0, help='first learn the single operations from so many examples')
+    p.add_argument('--price', type=float, default=1., help='of the length while learning; reported totals have price 1')
     p.add_argument('--show', action='store_true')
     p.add_argument('--save', default='')
     a = p.parse_args()
@@ -2703,7 +2972,11 @@ def main():
         if a.arm != 'nested':  # everything goes into main, except the lowest definition for flat
             for d in range(len(prog) - 2, 0 if a.arm == 'flat' else -1, -1):
                 start = inline(start, len(prog) - 1, {i for i, x in enumerate(start[-1][1]) if x[0] == 16 + d})
-    r, z, log = learn(D, len(X), len(Y), a.seconds, a.seed, a.arm, start, lib, a.heat, a.cycles, spare=a.spare, report=50 if a.show else None)
+    if a.arm in ('enumerate', 'chain'):
+        enumerate_and_compress(D, len(X), len(Y), .5, 0)  # loads or compiles
+        r, z, log = enumerate_and_compress(D, len(X), len(Y), a.seconds, a.seed, a.arm == 'chain', a.show)
+    else:
+        r, z, log = learn(D, len(X), len(Y), a.seconds, a.seed, a.arm, start, lib, a.heat, a.cycles, spare=a.spare, report=50 if a.show else None, price=a.price)
     z, size = score(r, D, lib)
     e = errors(r, T)
     known = score(prog, D)
