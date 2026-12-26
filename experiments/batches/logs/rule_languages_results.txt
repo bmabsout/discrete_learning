@@ -1,0 +1,29 @@
+# rule_languages_results, report of the batch session
+
+LANGUAGES BETWEEN GATES AND LOOP: 14 of 14 runs done. The asking runs are not complete (8 of 12; see the end).
+
+Answer: calls help, but they do not settle the rule everywhere. With calls the right adder is the shortest program found on 5 of 6 splits. On the sixth (data 98, both orders out) a wrong program is 3 nats shorter. Without calls the shortest found is wrong on 4 of 6.
+
+Setup: perfect reader, 4-bit codes, 75 shown pairs x 16, 24 starts from nothing (40 s each) + 4 from the right adder, one seed per split. Every start got all shown pairs right. Nats = shortest right / shortest wrong FOUND, over both kinds of start; (n) = new pairs of 25 the wrong one misses.
+
+split | with calls | without calls
+7 both out | 100 / 144 (4) | 121 / 119 (2)
+50 both out | 100 / 110 (2) | 126 / 109, and 100 (2) from the right adder
+98 both out | 100 / 97 (6) | 127 / 107, and 96 (2) from the right adder
+7 free | 100 / 124 (1) | 127 / 108 (1)
+50 free | 100 / 151 (1) | 116 / 133 (1)
+98 free | 100 / none found | 121 / 137 (1)
+7 all shown | 100 / none found | 110 / none found
+
+- 98 both: the wrong program uses no calls at all. It says 1+7, 3+5 and their mirrors = 0, and 7+9, 9+7 = 8: a carry is lost. So the right one is 3 nats behind.
+- Search is the weak part. From nothing, the 100-nat adder was found in 0, 1, 0, 2, 0, 1 of 24 starts (order of the table; 1 of 24 with all shown). On 7 both and 50 free the best from nothing was 111 and 122, still right. So "100" there comes from the start at the right adder.
+- These are shortest programs found, not proven. A longer search can only lower the numbers, and lower the wrong ones too. Without calls, starts from the right adder often drift to shorter wrong programs, so the true gap there may be larger than shown.
+- Reservation: this language is not told to repeat along the bits, but arguments that move on by one are cheap. That favours an adder. The loop has it built in (38 nats, 0 wrong on the 3 splits tried).
+
+Predictions:
+a. nested, no found program shorter than the right one and wrong (80%): WRONG, 98 both.
+b. 100 nats in under half of the starts (75%): right. Shortest found wrong in at least one split (55%): right, 98 both.
+c. without definitions, wrong shorter than right in at least 2 of 6 (65%): right, 4 of 6.
+d. nested gap over 15 nats in at least 4 of 6 (65%): right with exactly 4, and only if "none found" on 98 free counts as a gap. Otherwise 3 of 5.
+
+ASKING, incomplete, gates only (not calls): data 7 seed 1: 1 pair (2+2) when asking the most disputed, 24 at random. Data 7 seed 2: 0 for both, because all 12 starts agreed from the outset; that shows how much "one answer left" depends on the number of starts. Most disputed on data 50 seed 1: 5; on data 98 seed 1: 4. All ended on the right answer. The batch was stopped at its two-hour limit; I restarted the 6 missing runs (4 random, 2 most disputed). I will send that table when they end, then start the main batch, unchanged. Nothing committed or pushed.
