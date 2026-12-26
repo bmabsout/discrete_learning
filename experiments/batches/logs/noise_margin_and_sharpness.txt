@@ -1,0 +1,41 @@
+# noise_margin_and_sharpness, report of the batch session
+
+INTERIM 2: the noise margin for gates, and the sharpness questions, complete. Still running: averaged descents and the one-gate rule; then the final report.
+
+1) MARGIN IN UNITS OF THE NOISE: NO c DOES BOTH. Gates should be judged on all curves.
+noise.py (a copy of luck.py; sha256 cee7cb106dbd9b1681ee463f37040c9c21ecc8c306eeb0c534bc82762a88229d; with c = 0 a short run reproduces luck.py exactly). 256 gates, 3e6 proposals, judged on a quarter (500 curves) other than the choosing one, seeds 2/3. Accept if 4 x gain - code &gt; c x 4 x root(500) x spread. Totals are net of code; "real" is on NEW curves.
+ proposal   | c | promised      | real, new  | real/promised | final loss | test %
+ random     | 0 | 116686/106442 | 2348/2150  | .02/.02       | 1662/1919  | 29.25/36.25
+ random     | 1 | 23204/30491   | 3161/3398  | .14/.11       | 1746/1536  | 32.55/31.0
+ random     | 2 | 5348/1133     | 2882/972   | .54/.86       | 2068/4603  | 37.4/90.05 (seed 3 stuck at the start)
+ random     | 3 | 2900/3070     | 2223/2383  | .77/.78       | 2892/2777  | 52.35/54.0
+ best of 16 | 0 | 40201/28171   | 3459/3323  | .09/.12       | 1579/1760  | 30.6/31.35
+ best of 16 | 1 | 13397/10866   | 3215/2977  | .24/.27       | 1780/1851  | 34.8/35.2
+ best of 16 | 2 | 4226/4450     | 2838/2810  | .67/.63       | 2300/2025  | 39.6/38.25
+ best of 16 | 3 | 2956/2816     | 2358/2261  | .80/.80       | 2863/2893  | 52.75/49.45
+c = 3 makes promise and truth nearly agree (about 80% real; 99-100% of accepted changes with z of 3-4 really gain on all training curves), but the search is starved: test 49-54%. c = 2 costs 3-9 points and got stuck once in four. c = 1 costs nothing clear with random proposals and about 4 points with best of 16, and still promises 4-9 times the truth.
+For comparison, judged on ALL curves with no margin (earlier runs): 24.25-31.95% in the 6 of 8 runs that left the start.
+z does order the changes. Random, c = 0, promised -&gt; new: z 0-.5: 2.4 -&gt; -4.4; .5-1: 7.1 -&gt; -.5; 1-1.5: 11.0 -&gt; 2.5; 2-3: 21.3 -&gt; 9.9; 3-4: 29.4 -&gt; 19.1. So break-even is near z = 1, and z above 3 is trustworthy about a CHANGE. But most useful gate changes are too small to reach z = 3 on 500 curves.
+So the same test is sound for both, and the difference is the size of the effect against the noise. My inference, not tested: one rule could still serve both if gates are judged on more curves instead of with a lower c. Two caveats: at a fixed number of proposals a strict rule is also a slow one, and I did not run longer; and with all curves "promised = real" holds by construction for training curves, so overfitting has to be controlled by the code price there.
+
+2) SAMPLER AGAINST DESCENT AT EQUAL SHARPNESS: about the same. 4096 gates, data 7, test at the end, two seeds:
+ .5 per vote:  sampled (b128) 14.5, 11.8  | descent 12.95, 13.35
+ .7:           descent 14.1, 13.45
+ .07:          sampled 6.65, 6.9
+ .024 (usual): descent 3.75, 3.55
+So the sampler was not worse in itself; the sharpness explains most of the gap. NOT tested: sampling at .024.
+1024 gates, .14: sampled 6.3, 5.95; descent .5: 11.7; usual (.049): 5.65.
+
+3) DATA 50, one seed, 4096 gates: usual 3.4%, .5 per vote 13.1%. Margins 254/292/402 against 20/26/52, both at loss 0. Same picture as data 7.
+
+4) A THIRD OF THE USUAL SHARPNESS, one seed each:
+ 4096 gates (.008): ends at 4.3% against 3.75/3.55. But at equal training loss it is slightly AHEAD: loss ~100 5.45 against 6.35/6.4; ~30 4.45 against 5.2/6.15; ~5 4.15 against 4.8/5.3. The usual one goes on improving after loss 0, the flat one ends behind.
+ 1024 gates (.016): does not fit within the 600 s (loss still 100) and ends at 7.85% against 5.65%.
+So the usual value is close to right for the final result; one seed does not place the optimum. A flat start that sharpens later is an idea this suggests, not a result.
+
+5) THE SENTENCE YOU ASKED FOR, now with two data sets, two sizes and sampled circuits:
+"Between circuits of equal training loss (.5 to 600 nats, within 15%), the sharpness mixture's nats on new curves order them by test error in every pair where the errors differ by 1 point or more: 291 of 291."
+Among them: descent usual against .5 on data 50 16/16; descent against sampled at 4096 gates 72/72 (all sharpnesses but .024 for the sampler); usual against a third of usual 18/18. Where the difference is under 1 point it is weak: descent .5 against .7 only 19 of 35 over all pairs, which is chance.
+Limits as before: 12 runs give these pairs (all seed-1 only outside data 7 at 4096), so they are far from independent, and nats and test error use the same 2000 new curves.
+
+No commits, pushes or posts.
