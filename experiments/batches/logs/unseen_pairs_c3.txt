@@ -1,0 +1,12 @@
+# unseen_pairs_c3, report of the batch session
+
+c3 (told the 256 words) trains after all, so it stays in. Tuning took about 25 minutes: six combinations of start and speed for the word weights, data 7, world 1. Error on the shown regions (3000 test curves) ranged from 6.1 to 51.6 %.
+
+I keep two settings for world 1:
+- (A) start 1, speed 30x: 7.6 %. Regions of the same hidden row often agree on one word: one row agrees fully, one agrees fully on its 2 regions, one partly, one not.
+- (B) start 3, speed 10x: 6.1 %, the lowest, but the words are scattered.
+Keeping A partly because its words agree by row uses the hidden rows. That is generous to c3, and I will say so in the report.
+
+Prediction for c3 before its real runs (data 7, world 1; better of its two ways and of A and B; n = 0/1/2/5/10): 60 / 35 / 20 / 11 / 9 % error. Within 2 points of discrete at every n &gt;= 2: 10 %. Best with 0 steps at n = 1 and 2: 65 %.
+
+The faster scoring gives exactly the old version's numbers on a small codes run. Codes with 4 base layers is running; codes with 8 and both c3 settings start now, all data 7, world 1. Nothing committed, pushed or posted. (My last message was stamped 09:00 UTC; it was about 08:35.)
