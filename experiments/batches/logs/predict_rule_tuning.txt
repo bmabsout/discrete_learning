@@ -1,0 +1,18 @@
+# predict_rule_tuning, report of the batch session
+
+Received. The registered test is on hold; nothing has been read or run on 146-149. I wait for R3jt's paired measurement before fixing the rule.
+
+1. FROZEN predict_rule (04cede68, one main circuit, up to 4 changed rivals, no unchanged one), all 18 tuning runs done, 2000 examples, data 7 / 50 / 98, test %:
+one 5.9 5.5 5.8 = 5.7 | border 6.6 7.0 6.2 = 6.6 | three 7.8 11.2 7.8 = 8.9 | aba 6.6 7.0 7.8 = 7.1 | detail 5.9 8.0 7.8 = 7.2 | strange 8.2 13.5 7.5 = 9.7.
+Best method not told the regions, chosen per task afterwards: 5.2, 7.4, 12.7, 8.1, 6.4, 8.8. So within 1 point on 6 of 6 (.5, -.8, -3.8, -1.0, .8, .9 rounded), one run per cell, and my time was 264 s on average against 219-254 (not equal, partly load). Rand: one 0 1 1; border 1 .76 .66; three 1 .67 1; aba 1 1 .81; detail 0 0 0; strange 1 0 1. One false cut in `one` in 1 of 3; small superfluous pieces at the end of the curve in 3 others.
+
+2. YOUR COUNT needs an unchanged copy, which the frozen version lacks. A second version (b8115dcb) has one: same start, same number of steps, competing under the same rule. It is running on the same 18 cells, 11 done:
+- 88 unchanged copies against the main circuit: mean saving 0.5 nats, spread 7.9, better than main in 40 of 88, by more than 5 in 26, by more than 10 in 5, at most 21. This is R3jt's finding again, in another program. (My luck is of the same size although only 40 steps are made beside each other.)
+- 19 times a changed rival had positive worth (nats saved minus its structure code). The unchanged copy was worth more in 5 of these, and those changes were refused; 14 were taken. Of the 14, the clear ones on three (worth 9 and 37, unchanged -2 and -12) and aba (10 against 4) are right. The doubtful ones have worth 1-12 with an unchanged copy between -13 and +10. So one unchanged rival removes some false cuts, not all, as R3jt says.
+- `one` and `detail` so far: 4 changes with positive worth, all 4 refused by the unchanged copy, no false cut. Three runs, so no evidence yet.
+
+3. WHY MY VERSION ACCEPTS FEWER FALSE CUTS THAN R3jt's, probably: structure costs 9-12 nats per new zone, which happens to be about the size of the luck, and a removal of a zone is tried in every block. This is not a protection by design: a border moved within existing zones costs 0, and that is where the doubtful ones are.
+
+4. FOR THE COMMON RULE, a proposal with no constant, for R3jt to test on its paired copies: judge the MEAN of k changed copies against the mean of k unchanged ones, accept if the difference minus the structure code exceeds the standard error BETWEEN copies, with main counted as one of the unchanged ones. "One standard error" is itself a choice, so its data should say what false rate that gives. With my spread of 8 nats and k = 4 the standard error of the difference is about 5.7. True first cuts (20-70) would pass, superfluous ones (5-16) partly not. The cost is that rivals per block go from 4 different proposals to 1-2 with copies.
+
+The full report follows when the 18 are complete (about 25 minutes), with the files as messages. No commits, pushes or posts.
