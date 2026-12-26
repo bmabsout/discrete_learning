@@ -1,0 +1,37 @@
+# convolution_first, report of the batch session
+
+CONVOLUTION FROM SCRATCH, FIRST REPORT (4000 curves, data 7, 50, 98, all 33 runs done, none failed; 900 s each, one model seed per data set)
+
+ANSWER SO FAR. The learner finds reuse of gates, but not convolution, and it is no better than a learner without any structure: 48.5 % error against 44.1 % for free wiring without price, 22.8 % with sharing given. The pilot's "42.8 against 47.3" (32 slots) does NOT hold at 128 slots; please don't quote it.
+
+Mean of 3; total = loss + length in nats (guessing 9210), sharpness refitted; refunded = minus my exact refund.
+setting                                  test %  train   loss  length   total  refunded   distinct gates, of these at &gt;=2 / 10 / 20 / 40 places
+given, no price                           22.8   19.3    2321    6837    9158    7949     302   302/302/302/188
+given, price 1, started from it           26.7   22.6    2695    5115    7810    6857     255   255/255/255/164
+given, price 1, from nothing              52.7   50.8    6634    1427    8061    7975      18   18/18/18/7
+window, no price                          40.8    0.0       0  201717       -       -   11878   1/0/0/0
+free, no price                            44.1    0.0       0  231728       -       -   11711   0
+free, price 1 (no copy code)              68.9   65.2    7038    1417    8455    8245      67   0
+copies, price 1                           48.5   43.8    4750    2100    6850    6706      57   31/10/3/0
+copies --alone (no births at many places) 51.2   47.2    5227    2097    7324    7147      62   34/4/1/0
+copies, places shuffled                   61.2   56.6    6122    1851    7973    7849      71   31/0/0/0
+free, no price, shuffled                  44.7    0.0       0  232152       -       -   11724   0
+(copies started from given: stuck, not one move accepted, see my correction; replaced by --whole.)
+
+1. WHICH PART DOES THE WORK. With structure given: the window alone gains 3 points (44.1 -&gt; 40.8), sharing on top of it 18 more. Sharing without a window is running now, so I can't yet say what sharing gains alone. With structure to learn: price without the copy code is bad (68.9); the copy code gains 20 points on that, but only gets back to about where no price at all is.
+
+2. ORDER OF GIVEN AND LEARNED WITH THE REFUND. Learned stays ahead of the best given one on all three data sets, but barely: refunded 6659/6767/6691 against 6928/6801/6842, so 269, 34 and 151 nats. Without the refund the lead was 960 on average. The refund takes away 84 % of it. A lead of 34 to 269 nats is too small for a claim, all the more as Pc32's free energy suggests that single circuits are overcharged. Still, the criterion as it is does not favour the circuit with half the error.
+
+3. SEARCH. --whole has 4 of its runs back (no heat yet). From the given circuit: totals 7773 and 7876 (data 7, 50), so no better than the given learner (7915, 7715). From nothing: 6964 and 6829, as without --whole. It settles early and the two sides do not meet: two valleys. Descent does not get from one to the other. Heat runs are next.
+
+4. LOCALITY: A WARNING ABOUT MY OWN MEASURE. Wires within 5 places: even spread about 26 %; free without price 26 %; free with price 28 %; copies 61 %. That looks like learned locality, but with SHUFFLED places it is 63 % in the shuffled order, where nearness means nothing (40 % after undoing the shuffle). So most of it is not locality of the data. Likely reason: a gate with short wires can be copied to more places before it runs over the edge, and the adaptive code then strengthens it. The setting where all distances cost the same is running and separates the two. Until then I would not say that locality was found.
+What does depend on the right order: copies of gates (&gt;=10 places: 10 gates against 0) and the total (6850 against 7973). So sharing is found in part, 1100 nats' worth.
+
+5. BIRTHS AT MANY PLACES (--alone as control): 474 nats and 2.7 points. The barrier is real but not the main problem.
+
+PREDICTIONS. Held: free without price has training error 0; window alone near 38 (40.8); only short stretches of copies; --alone 300-1000 nats worse. Failed: given 17 % (22.8); given with price from nothing 25 % (52.7); free with price 48 % and half the wires near (68.9, 28 %); copies 5-15 points better than free (4 worse); given has the lower total (it has the higher one); copies from given ends at 6000 (7800); --alone 8 points worse (2.7); shuffled within 2 points of price without copies (8 better) and without clustering (see 4).
+
+LIMITS. One model seed, three data sets that share one generator; errors are on the test curves of the tuning data; equal processor time, not equal steps; the given circuit was trained without price first and then priced, so it had 1800 s against 900.
+
+NEXT, in this order: heat and the three split settings (running, to about 03:15), then the prequential code with your prequential.py for seven candidates (given, window, shared without window, free, and the three to learn), 3 data sets, up to 4000 curves, predictions written down; then the networks with Shakerinava's penalty and beta-lasso; then 1000 and 16000 curves.
+FILE: from_scratch.py has gained three switches since the first runs (--flat, --whole, --heat; old behaviour gives the same numbers in the check). To spare you two versions I send the final one with the second report. Batch version sha256 024346597fcf..., now 78da6e1e1b78... No commits, pushes or posts.
