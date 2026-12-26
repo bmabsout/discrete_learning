@@ -1,0 +1,45 @@
+# shared_known_design, report of the batch session
+
+STAGE 3, PART B (a world with a known answer): design to register. No scored run yet. Part A is running on 224-229 since your registration, no failures so far.
+
+THE WORLD (known to me, not told to the learner). 14x14 pixels, one object in each quarter, drawn one pixel wide, .5% of pixels flipped.
+- Two corners, in any of four directions, arms 2 or 3 pixels long beyond the corner: LL = both arms long, LS = one, SS = none.
+- Two others: a bar of 4 lying or standing, a crossing, or nothing.
+- World "matched": the corners are LL+SS or LS+LS, half each. By construction every 3x3 window is equally frequent in both cases, so no count of 3x3 functions can tell them apart. Check on 12,000 images: largest |z| over 52 windows is 1.96. One layer is therefore blind to LL.
+- World "free": each arm is long or short by itself, so one layer gets a hint.
+- Task: a #LL + b #lying + c #standing &gt;= t, a in 1..3, b and c in -2..2. Only tasks where the best answer not knowing #LL is wrong at least 15% of the time: 63 tasks. 40 to learn from, 16 new ones to test.
+- Known answer: g1 = (row of 3 at the edge of the window and nothing else; the same for columns); g2 = first left or right AND second above or below. Without noise its count equals #LL in 4000 of 4000 images, in both worlds.
+Only corners, no "ends": I dropped that part to keep one clear answer.
+
+GIVEN TO THE LEARNER: the wiring (3x3, then the nine "cross" taps, 5x5 without its corners), two outputs per layer, and that F_t is a COUNT over all places: whole weights -6..6 and a threshold. FOUND: all table entries, weights, thresholds. F_t is new here, not the place votes of the image study. Exact effects checked against brute force: 4e-13.
+
+ARMS (tables learned as before: 40 rounds, votes on 60 images, g judged on the others; 16,000 images in total). Best of 4 starts, chosen on spare images of the learning tasks; all starts are saved and reported.
+known: g1 and g2 given (upper line) | g1given: known g1 alone | true: known g1, g2 learned | learned: g1 then g2 learned | random: random g1, g2 learned | one: one 3x3 table, 4 outputs | wide: one table over all 21 pixels (2^21 entries, unseen windows = off), 2 outputs | binary, real: two shared layers trained together, 16 hidden units per layer, 1500 steps, learning rates .03 and .01
+Two diagnostics on the known g1:
+kept: g2 starts at the known answer | votes given: while g2 is learned, F_t is fitted to the counts of the known g2
+Number of tasks: true and learned also with 20, 10, 5 tasks, same total of images.
+New tasks: 10/30/100/300 per side, 400 per side to test. Probe "is there an LL?", 1500 images: this measures whether g2 IS the part. Known answer: about 4% error; blind: 50%.
+
+TUNING, seed 7, matched world, single starts (error on new tasks | LL probe):
+known 10.6 | 4. One table 33-37 | 49-52. Networks 33-36 | 48-53. Random g1 29-36 | 28-49. Learned both 19-39 | 21-50. On the known g1 13-31 | 7-37. Wide 18-26 | 9-16. Kept 11 | 3. Votes given 11 | 3-4 (both starts).
+So the start decides nearly everything. The first layer starts half on, the second 10% on (chosen here): an empty table never moved.
+The seed-7 results suggest that neither the update rule nor the images are the limit, but that g2 and F_t must find each other: with the right votes g2 becomes the corner from almost nothing. B5 tests exactly that.
+
+CRITERIA (matched world, 40 tasks, mean error at 30/100/300, counting reader, linear reader for the real network; at least 5 of 6 seeds unless stated) and my probability:
+B1 learned at least 3 points better than one table: .8
+B2 learned better than random g1: .6
+B3 true: g2 becomes the part (LL error &lt;= 10%) in at least 4 of 6: .7
+B4 learned: g2 becomes the part, at least 4 of 6: .1
+B5 votes given (best of 2 starts) AND kept: LL error &lt;= 10%: .85
+B6 learned better than both networks: .8
+B7 wide better than learned: .5
+B8 learned with 40 tasks better than with 5: .5
+B9 free world, learned better than one table: .75
+B10 free world, real network better than learned: .5
+Your question "does it become a corner": B3/B4. "Does it need the layer it was given": B2 with B3. "The update rule or F_t": B5; if B5 is met and B4 not, the limit is F_t and g learning at the same time.
+
+RUNS: 6 seeds, 230-235 unless you say they are taken; 516 pieces, about an hour, after part A finishes.
+KNOWN WEAKNESSES: the matched world is built so that one layer must fail, so B1 says that composition can work here, not that it pays on real images. Tasks of one seed share image pools. Learning tasks and new tasks come from the same family of 63 and use the same part, so "new" is weaker than in the image study. The networks got only light tuning (two rates, 500 and 1500 steps); a better-trained network might do more.
+
+sha256: figures.py 4212365457dff5339d23dbbeac48f88a2e4de531adeee6cad5e1d4bf7defc342; compose.py 69ed64b1ce92b22f19714c6552f9fc187052698c4124ed31930ed3da86dd284f; nets_b.py 52eade7c21e188135772d009c92a5ef2ea61402a1e502ce6f83f2288f1d834b4; scored_b.py fe61a0ae7103f465475c567cfb93b98e63cb0ec1d0c19a5d9631edde791d908f; judge_b.py 7ae6853aa6bf709465c3c3782945656c504873b3930afb232cbecfcda0b6e703; list of runs b_all ee7fd7fd179ce2e02509a78c431fc78e26a5b24c0f341fc0452daf94e0c6b30e.
+Smoke pieces on seed 7: every arm ran, all exit 0. If I hear nothing by 20:57 UTC, I start once part A is done and will say so.
