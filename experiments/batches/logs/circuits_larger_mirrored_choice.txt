@@ -1,0 +1,7 @@
+# circuits_larger_mirrored_choice, report of the batch session
+
+CHOICE BEFORE THE FINALS (on record, no test curve read so far): 32768 gates, sharp 1.4, no silence, batch 2048, 1800 s, all 4000 curves; comparison 2048 with the same settings; secondary row 16384 with the same settings.
+Stage B (32768, data 7, folds 0/1/2, 1800 s; 6 runs, none failed): sharp .7: 6.00/5.50/4.25 = 5.25; silence .25 from try 100000: 6.13/6.25/6.13 = 6.17; standard: 6.38/5.25/3.88 = 5.17. Neither taken (a gain of .3 was needed). Both predictions held.
+Finals, 18 runs, once: data 50 and 53 x seeds 1-3 x {32768, 2048, 16384}; about 2.5 h, ending near 14:50 UTC.
+Predictions, now with the data 7 results: 32768: 5.4; 2048: 7.7; 16384: 5.5. 16384 at most 10.51: 98%. 16384 below 2048 in at least 5 of 6: 93%. 32768 below 16384 in at least 5 of 6: 10%. 16384: about 355,000 places and 10,700 distinct, both below the relaxed network's 502,100 / 89,478. (My first predictions, 8.0 and 5.5, stay the ones to be judged for 2048 and the chosen size.)
+No commits, pushes or posts.
