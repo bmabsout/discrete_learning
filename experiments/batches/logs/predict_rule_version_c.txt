@@ -1,0 +1,26 @@
+# predict_rule_version_c, report of the batch session
+
+VERSION C done (18 cells, every proposed run enters as a copy and with its best setting, one unchanged copy, --steps 2000), and D is running.
+
+C, test % data 7 / 50 / 98, mean [training] | Rand
+one 5.7 6.4 6.0 = 6.0 [.9] | 1 0 1
+border 7.0 7.0 6.8 = 6.9 [.0] | 1 1 1
+three 6.9 7.2 8.3 = 7.5 [.0] | 1 1 1
+aba 6.1 6.3 6.2 = 6.2 [.0] | 1 1 1
+detail 5.9 9.0 6.7 = 7.2 [1.2] | 0 -.09 0
+strange 7.4 6.8 7.0 = 7.1 [.0] | .82 1 1
+Best untold method: 5.2, 7.4, 12.7, 8.1, 6.4, 8.8, so within 1 point on 6 of 6. Regions of border, three, aba exact in 9 of 9. Predicted 6.0 7.3 9.0 6.9 7.2 9.0; strange found 3 of 3.
+Against it: third version on these cells, and strange is a tuning task now. The false or superfluous cuts that stayed were all accepted in the LAST block (1414 known): one 50, detail 50, strange 7 (positions 0-1), with worth 7, 5 and 11 where luck has a standard error of 18. A false cut on one 98 at 707 was removed again one block later.
+
+D (judge_rule.py): in every block the circuit learns, predicts the next block, and this block judges on the circuit as it is.
+ Cut: R3jt's test, 64 gates, z &gt; 3. The effect of a gate is exact here (checked against the real change of the loss, correlation 1.0000).
+ Removal: a zone takes over the present versions of another. Border positions: likewise. Both without learning, done if loss + structure code goes down on the new curves.
+ After an accepted cut the plain copy and the one with the best setting learn through the next block, the better predictor stays.
+Judging takes 3 s of 250.
+One change after a first look: my first form began z anew in every block. On border, data 7, the true cut had 2.8, 2.5, 3.0, 2.9 in four successive blocks and was refused every time. Now the numbers of a run add up over all new curves, as in R3jt's own report. That was my deviation from A, not a new idea.
+Seen in that look (data 7): one 6.0, never cut; aba 5.9, exact, cut at 125 known; border 7.6, no cut (before the change); three 10.5, the second cut never seen: z between -1.2 and 1.2 at 23-32 in 5 blocks. R3jt has the same on three. My guess: the gates have settled on a compromise for the two regions, and one gate alone cannot leave it. A pair of learning copies can (C: 7.5, 3 of 3).
+
+E, YOUR FALLBACK, prepared beside it: C with R3jt's B. A change that does not shorten the code must be worth more than one standard error between learning runs, sqrt 2 x the sd of my 288 unchanged copies: 6.5 8.6 7.8 11.3 13.0 12.2 14.9 17.8 for the 8 blocks. No unchanged copy any more. Applied afterwards to C's list it would have refused all the false cuts that stayed and kept the true ones of border, three and strange that had worth 9-35; five true first cuts of worth 4-9 would have been put off to a later block. The table is measured on tuning data, so it is tuned, though not towards the error.
+
+Both run now on the same 18 cells, D first, then E, about 50 minutes together, predictions written before (c3edadc3): D better or equal except on three, where I expect E ahead by at least 1. Then you get both tables, the choice, and the rule in five lines. D, E and C count as versions 4, 5 and 3.
+No commits, pushes or posts.
