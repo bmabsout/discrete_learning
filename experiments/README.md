@@ -1,0 +1,56 @@
+# Experiments: where everything is
+
+The original project (BOLD, the note `deep_boolean.typ`, the Coq proofs `bool_diff.v`) lies one folder up.
+Everything here was added in December 2026. Most programs explain themselves in their first lines, and those with a
+`check` argument test themselves (`python NAME.py check`).
+
+| Place | What it holds |
+|---|---|
+| `*.py`, `*.c` | the programs; they import each other, so they stay in one folder |
+| `claims/` | the Dialectic store: claims, predictions written before runs, outcomes |
+| `batches/*.txt` | lists of runs; `batches/run.py` works through them, `batches/setup.sh` prepares a machine |
+| `batches/logs/` | designs, frozen settings, raw results and reports, one text file each; corrections stand at the end of a file |
+| `batches/through_test/` | the programs of the test with a chain of two blocks |
+| `circuits/`, `saved/` | saved circuits (`saved/` is not in git) |
+| `RELATED.md` | related work, and what is known already |
+
+## The present line: one learner for bits and structure
+
+| Program | What it does |
+|---|---|
+| `fast_place.py` | learns one circuit shared by all positions; the main learner for curves |
+| `structure_learner.py` | one learner for every kind of structure change: copies are tried on new data, the better one goes on |
+| `predict_rule.py` | the version for regions, tested on fresh data; `structure_learner.py` reproduces it |
+| `free_by_trial.py` | keeps a proposed sharing map, or forgets it |
+| `discover_sharing.py`, `big.py` | gates start shared and split off where it pays; large circuits |
+| `joint.py` | option: judges the best changes of a gate exactly; faster early, the same error at the end |
+
+## Composition: blocks that call each other
+
+| Program | What it does |
+|---|---|
+| `compose.py` | circuits made of definitions that call each other |
+| `through.py` | the signal that passes through a known block to the blocks beneath it |
+| `read_sums.py` | reads two curves and learns to add from sums alone |
+| `read_loop.py` | reads sequences of any length; finds which steps share a rule |
+| `ask_curves.py` | the learner asks for the sums that would decide between its own explanations |
+| `adder_calls.py` | whole calls as proposals (`arguments.py` beside it is a stand-in for a longer file) |
+
+## Foundations, in the order they were made
+
+- Exact effects of flips: `exact_flips.py`, `exact_flips_jax.py`, `flip_signals.py`, `try_flips.py`
+- Floating point numbers and the optimizer as gates: `float_gates.py`, `float_bit_descent.py`, `optimizer_gates.py`
+- Small circuits and any length: `minimal_circuits.py`, `guided_gates.py`, `repeating_block.py`,
+  `discover_repetition.py`, `own_blocks.py`, `reuse_descent.py`, `population_descent.py`, `state_machines.py`
+- Square root and products, with independent checks: `root_*.py`, `*_descent.py`, `check_*.py`
+- Scaling on MNIST-1D: `scaling.py`, `shared_scaling.py`, `input_bits.py`, `stacked.py`, `counting.py`, `images*.py`
+- Regions and other hidden structure: `known_structure.py`, `many_regions.py`, `strange*.py`, `zones_*.py`, `relays*.py`,
+  `frames.py`, `from_scratch.py`, `image_shifts.py`
+- Opponents (networks, trees, relaxed gates): `baselines.py`, `real_net.py`, `anneal.py`, `edge.py`, `bpac/`
+- ARC-AGI: `arc_tasks.py` fixes which tasks count as simple and which may be looked at
+
+## Not here yet
+
+Programs still being worked on in other sessions arrive when their test is done: the learner for an unknown block, the
+loop whose structure changes while it learns, the ARC learner, the stricter rule for accepting changes in `structure_learner.py`.
+Several helper scripts exist only as text inside a report in `batches/logs/`.

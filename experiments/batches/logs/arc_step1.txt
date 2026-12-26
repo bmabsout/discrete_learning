@@ -1,0 +1,36 @@
+# arc_step1, report of the batch session
+
+arc_step1 (tune only, 85 tasks, all pairs). SHORT: our first full version solves 26 with 1 guess, 30 with 2. That is NOT a lead yet: a decision tree on the same inputs, its input group chosen by leaving one pair out, solves 25 / 29; CompressARC 29 / 32.
+
+REFERENCE COUNTED. The CompressARC repository holds per-task picks. On our 172 at its last step: 61 (1 guess), 72 (2 guesses); tune 29 / 32, score 32 / 40. My count over all 400 is 140 = 35.0 %, paper 34.75 %. For this I hashed the score outputs against its picks and printed totals only; no score task was looked at.
+
+method | 1 guess | 2 guesses | fits all pairs | of these 1st guess wrong | s per task, one core
+(a) window table | 6 | 6 | 74 | 68 | 0
+(a) + 8 symmetries | 8 | 9 | 66 | 58 | 0.1
+(a) + colour names | 0 | 0 | 71 | 71 | 0.1
+(a) + both | 1 | 3 | 57 | 56 | 0.4
+(d) tree, 3x3 inputs | 10 | 10 | 18 | 9 | 0
+(d) tree, all inputs | 16 | 16 | 83 | 67 | 0.2
+(d) tree, all, colour-relative | 17 | 17 | 83 | 66 | 0.8
+(d) random forest, all | 16 | 16 | 83 | 67 | 1.1
+(d) extra trees, all | 18 | 18 | 83 | 65 | 1.3
+(d) TREE, INPUT GROUP PICKED PER TASK by leave-one-pair-out | 25 | 29 | 61 | 36 | 3.5
+ours, simplest (3x3, no frames, no loops) | 8 | 8 | 7 | 0 | 0.7
+ours, 3x3 + counts, frames, loops | 17 | 17 | 18 | 2 | 4.9
+ours, all inputs, no frames, no loops | 20 | 24 | 37 | 17 | 2.0
+ours, all but "things" (connected cells) | 24 | 28 | 41 | 17 | 3.2
+OURS, all inputs, frames, loops | 26 | 30 | 41 | 15 | 3.8
+Still running: extra trees with picking, boosting. (d) single models give only one answer, so their two columns are equal; that is a handicap of my set-up. The rows marked 60 s / 12 s limit differ: "simplest" and "3x3 + counts" ran with the larger search, the last three with the quick one.
+
+WHAT OURS IS. An ordered list of rewriting rules on the whole grid: where all tests hold, cell := a colour, or what a colour quantity reads. A rule may be shared over turned/mirrored frames, or repeated until nothing changes. Starts empty ("copy the input"); a rule, test, frame group or loop enters only if it lowers length of program + code of wrong cells, counted exactly. Many programs kept, answers weighed by exp(-nats).
+It is NOT gates and bits: the tests (about 4000 per task) are ready-made comparisons. This is our criterion and our structure changes on a rule language, not the circuit learner itself. Say if that is too far from the question.
+
+WHAT FAILS (ours, 1st guess; 59 tasks)
+- 44 fits not found. The largest kind, roughly half of them by my eye: a thing has to be moved or copied to another place; no rule of this language can say that. The rest: patterns to continue, regions of a grid of lines, and near misses with 1-2 cells wrong (about 10).
+- 15 fitted but wrong. In 7 or so the 3x3 version is right and the richer one is not: more inputs, more short wrong rules.
+- Both together would solve 35 (union over versions, NOT a result: needs a choice that does not see the test).
+- Ours and CompressARC overlap little: 16 in common, 14 only ours, 16 only theirs.
+
+CAVEATS. I wrote the list of inputs before looking at any task, but I know what ARC is like, so it is not innocent. Tune numbers: +-4 is noise. Trees with 3x3 inputs lack loops and frames by construction.
+
+NEXT: choose between small and large input sets by description length (start small, pay to open a group); reading at a distance; then NCA (10.6k parameters, as in 2506.15746, with and without augmentation), leave-one-out as confidence, 1/2/3-pair curves; then freeze and send predictions before any score run. Nothing committed, pushed or posted.
