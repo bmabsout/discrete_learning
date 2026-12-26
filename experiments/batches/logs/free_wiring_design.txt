@@ -1,0 +1,38 @@
+# free_wiring_design, report of the batch session
+
+FROZEN DESIGN, wiring without a list, for you to register; and WHERE IT BREAKS. Nothing scored has been run. Texts of both files follow in the next message.
+
+A. WHERE PLAIN ANNEALING BREAKS (sums of two numbers, perfect counts, seconds of work per success at the best length of a start; my own made-up tables)
+bits = calls | cells shown at random | names given | names sought
+4 | 192 of 256 | 0.26 s (12 of 196 starts of 30000 changes) | 30 s (5 of 510 of 300000)
+6 | 1024 of 4096 | 18 s (11 of 879 of 300000) | none in 900 s (0 of 3933 over three lengths)
+8 | 2048 of 65536 | about 1500 s (1 of 1408 of 1 million; 0 of 4685 of 300000 in another 1500 s) | none in 800 s
+So with names given the time grows 70 times, then about 80 times per two calls (the last on ONE success). Above your limit of 30: I stopped. With names sought it breaks between 4 and 6 calls. All successes had all cells not shown right.
+Growing, names given, 1500 s: 4 bits right in 1080 s; 6 bits stopped after 1 call, 8 bits after 1 call, both in the middle of the second or first step. It does not show an explosion, it shows that my version is too slow to tell: told bits are no longer alike, so all are offered, 142 000 candidates in one step at 6 bits.
+A crash of mine on the way: the first 4-bit runs stopped with an error (a table too small for sums over 18); repaired and run again.
+
+On paper, what could make long chains climbable, no runs:
+(a) From a short chain: explain only SOME answers first. 2-3 calls with names given take well under a second, and then the block is known. Every further call is then 3 ports from about 20 sources and one output, some 16 000 tables that can all be tried exactly, below a second each. Time would grow about in proportion to the number of calls. Which answers come first must be tried, not told: "down" begins at the other end.
+(b) Names: with the block and the carry known, a new call asks for one new bit per symbol, chosen against all cells at once, instead of all 4-8 bits together. This is what growing does right and annealing lacks.
+(c) Soft tables for the block help least here: with names given the block is found in milliseconds.
+My choice would be (a) with (b).
+
+B. FROZEN: free_wiring.py 53fd01dcd8e427331ba6e1ad3f659907e468e7b19b406a4c9b9b46ccf58a0a11, audit_wiring.py c72a13fb529bd712ced8e66c775ff2be231ffd4f730b366f7f4665b5ab754e74; compose.py 0e2a85b5, adder_calls.py c285a3d3, read_sums.py 795fab7a, rule_calls.py a697b1bc, rule_shapes.py a18816ab as before. After the last change (renaming taken out, text) check and audit passed again.
+Limit 1500 s of one processor for every run and both arms; 300000 changes a start, heat 3 to .2 cells, 40% of changes to names, 6 calls at most. It stops at the first wiring that explains every shown label. Then up to 120 s for a second wiring; the cells where both differ are reported and change nothing.
+MAIN ARM (14 runs), python free_wiring.py find --target T --data D --seed S:
+sum --data 50; sum --data 98 --both; down --data 50; threes --data 50; seeds 1 2 3 each. mixed --data 50, seeds 1 2.
+SMALL COMPARISON (6 runs), the same with --way grow: sum --data 50, down --data 50, seeds 1 2 3.
+COUNTS: first the search alone (all shown and all new pairs right), claims rest on that; then in the end, with open gates and shortening. Seconds and number of starts for each.
+GIVEN: one block, 3 ports, 2 outputs; names of 4 bits; perfect counts, not curves. NOT given: shape, which bits belong together, number of calls (at most 6), which outputs are answers.
+
+C. PREDICTIONS, the search alone, right on all new pairs in at least 2 of 3
+1. sum 50 free 90%  2. sum 98 both 75% (there a wrong program of 97.1 nats explains all shown pairs, and the search stops at the first wiring that does)  3. down 85%  4. threes 60%, in the end 75%
+5. scrambled: a finished wiring, or a wiring that beats open gates: 3%
+6. growing: sum 65%, down 85% within the limit; annealing faster in the median on both 97%
+7. the sign: where a found wiring is wrong on new pairs, a second one differs from it in at least one wrong cell: 65%; where it is right, the second agrees everywhere in at least 80% of the cases: 75%
+
+About 1 to 1.5 hours with 4 processors. I start when you have registered. No commits, pushes or posts.
+
+# In the coordinating session, before any scored run
+Added to the design: sum --data 248 and threes --data 248, seeds 1 2 3 each (data never used before), because 50 and 98 were used in earlier tests of other programs.
+Registered: free_wiring_six_cells = the search alone is right on all new pairs in at least 2 of 3 seeds, in at least 5 of the 6 cells sum 50, sum 98 both, down 50, threes 50, sum 248, threes 248.
