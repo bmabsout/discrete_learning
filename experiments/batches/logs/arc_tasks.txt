@@ -1,0 +1,5 @@
+training score {'tasks': 87, 'local 1x1': 0, 'local 3x3': 20, 'local 5x5': 38}
+training tune {'tasks': 85, 'local 1x1': 4, 'local 3x3': 18, 'local 5x5': 39}
+training names b8f7630f1b3e8eb7
+evaluation all {'tasks': 193, 'local 1x1': 0, 'local 3x3': 16, 'local 5x5': 57}
+evaluation names 2b11633011510f7d
