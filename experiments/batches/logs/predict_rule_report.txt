@@ -1,0 +1,38 @@
+# predict_rule_report, report of the batch session
+
+REPORT, structure judged by prediction (predict_rule.py), 2 x 18 tuning runs, none failed. Without an unchanged copy it is within 1 point of the best method not told the regions on 6 of 6 tasks; with one unchanged copy on 5 of 6 (strange fails: 12.1 against 8.8). Neither version accepts only true structure. The registered test has not been started, and 146-149 have not been read.
+
+TEST ERROR %, data 7 / 50 / 98 (seeds 1/2/3), mean [training], 2000 examples, 1024 gates
+task | A: frozen, no unchanged copy | B: one unchanged copy | best not told (chosen afterwards) | told
+one | 5.9 5.5 5.8 = 5.7 [.5] | 6.5 5.5 5.8 = 5.9 [1.0] | 5.2 learned | 5.5
+border | 6.6 7.0 6.2 = 6.6 [.2] | 7.1 7.9 7.7 = 7.6 [.1] | 7.4 zones .1 | 7.8
+three | 7.8 11.2 7.8 = 8.9 [.1] | 7.6 8.3 11.0 = 9.0 [.1] | 12.7 zones .1 | 9.5
+aba | 6.6 7.0 7.8 = 7.1 [.0] | 6.5 7.3 6.1 = 6.6 [.1] | 8.1 zones .1 | 8.7
+detail | 5.9 8.0 7.8 = 7.2 [1.7] | 5.7 7.8 8.4 = 7.3 [.7] | 6.4 fixed | 7.0
+strange | 8.2 13.5 7.5 = 9.7 [1.4] | 8.3 14.1 14.0 = 12.1 [3.3] | 8.8 zones .1 | 7.7
+One run per cell. A and B differ by up to 6.5 points in a single cell, so differences of about 1 point in a mean say nothing.
+
+RAND A | B: one 0 1 1 | 1 1 1. border 1 .76 .66 | 1 .66 .76. three 1 .67 1 | 1 1 .63. aba 1 1 .81 | 1 1 1. detail 0 0 0 | 0 0 -.08. strange 1 0 1 | 0 0 0.
+`one` divided at the end: A 1 of 3, B 0 of 3. The errors on border are always the same: the last 2-3 positions go to zone A.
+
+TIME: A 264 s mean wall time, B 237 s. The others: fixed 222, told 182, zones .1 254, learned 219. Not equal and under changing load.
+
+THE UNCHANGED COPY (B, 8 blocks x 18 runs = 144)
+Its saving against the main circuit: mean 1.1, spread 8.8, better than main in 68, by more than 5 in 42, by more than 10 in 14, at most 32. The spread is 5-9 nats up to 1000 curves and 14 at the last block. It was taken 64 times.
+29 times a changed rival had positive worth (nats saved minus growth of the structure code); 9 of them were refused because the unchanged copy was worth more, 20 were taken. For the 20 taken, worth / what the unchanged copy saved in the same block:
+border 1/-13, 3/2, 10/3, 21/12, 8/-12, 6/-2, 21/2, 12/3 | three 9/-2, 12/10, 2/-6, 37/-12, 5/-8, 3/-7, 29/8, 13/-1 | aba 10/4, 6/0, 19/3 | detail 7/0.
+- First true divisions on border, three and aba have worth only 1-19 here, because just 52 new curves (125 known) judge them. They are NOT separated from luck by size; they were lucky to pass. In later blocks removing a true zone costs hundreds of nats, so a wrong refusal would be made good later if it is proposed again.
+- Refused changes: 4 on one and detail 7 (rightly for one), border 7 and 98, aba 98, detail 98, and one wrongly: strange 50, copy of 10-28, true region 10-32, saved 22 against 23 for the unchanged copy.
+
+WHY STRANGE FAILS, and this is not the acceptance rule: Evidence finds the place almost exactly in nearly every block (10-27, 10-28, 0-9), but proposes it with one of the 8 settings, which cannot say this rule and lose 20-190 nats. A plain copy of the same run was proposed only 1, 1 and 2 times in 8 blocks (data 7, 50, 98 in B). When it was, it saved 7-22 nats in 40 steps. In A it was proposed 1, 1 and 2 times too and accepted where found (25 and 18). A repair without a constant: every proposed run enters twice, as a copy and with its best setting. I have not made it, because strange would then no longer be a held-out task. Your decision; if yes, a new held-out rule is needed.
+
+PREDICTIONS for A: one 6.0 (5.7), border 7.5 (6.6), three 9.5 (8.9), aba 7.5 (7.1), detail 7.0 (7.2), strange 9.0 (9.7): held within 1. At least 2 better than zones .1 on three: held (3.8). Within 1 of zones .1 on the others: held. Exact regions: border 3/3 said, 1/3 found: FAILED; aba 3/3 said, 2/3: FAILED; three 2/3 held; one 2/3 held; detail held; strange 2/3 held. For B I had written none.
+
+AGAINST IT: tuning data; data 7 seed 1 served for development on five tasks (not strange); the best opponent is chosen afterwards, which is against me, but I also ran two versions; the 8 settings contain the rules of border, three and aba.
+
+8000 EXAMPLES, one_rule, stopped as you asked, 13 of 90 done. one, data 7 and 98: paid 12.7 12.8 (39.9 mean at 2000), first free 6.3 4.8, fixed 4.5 4.5, told 5.1 5.0, zones .1 5.3 4.3. border, data 7: paid 11.3, free 7.6, fixed 7.7. So the collapse is partly lack of data, but paid stays 8 behind on one, and first free 1 behind.
+
+REGISTERED LIST, prepared, rule left open. 120 lines: 6 tasks x data 146-149 (seed = data) x predict_rule, fixed, told .1, zones .1, learned .3. Equal processor time by steps fixed beforehand from measured processor time with four runs at once: 3000 steps take 218, 180, 253, 216 s (fixed, told, zones, learned), mean of one, three, strange on data 50. B takes 240 s in all. For that target the steps are about 3300, 4000, 2850, 3330. The final numbers follow once the rule is fixed, since copies change my time. Every run prints its processor time. Verdict as you wrote it: mean over the 4 data sets within 1 point of the best method not told the regions on at least 5 of 6 tasks.
+QUESTION on that rule: "best method" is the best of three means, chosen afterwards. That makes it stricter by perhaps .3 points. I would keep it so.
+
+FILES follow as four messages: predict_rule.py (version B), strange_predict.py + strange.py, one_rule.py in two parts. Version A is 04cede68e8d2f9634cfe10e57ad8ad34c5f24aeafd5bde8800e6a9d2355a6283; it is B without the unchanged copy (also --same 0). Logs: predict.log 41ad02c8, same.log 9a8d38e1. No commits, pushes or posts.
