@@ -1,0 +1,24 @@
+# call_arguments_design, report of the batch session
+
+DESIGN, finding the arguments of a call. Written before any code, sha256 d3c19c2073485ab056c1957ae474d98ae9fe9efdcfd87dfac90c0eabe1db573a. I go on without waiting; I don't touch compose.py and will contact Rhv4 once there is something to connect.
+
+KNOWN. Boolean matching for technology mapping (survey Benini, De Micheli 1997): the wanted function and its inputs are known, only order and signs are open; cofactor counts prune. Resubstitution (Lee, Riener, Mishchenko et al. 2020): simulation signatures filter candidate signals. Learning juntas (Mossel, O'Donnell, Servedio 2004): which k of N inputs matter, by low-degree Fourier coefficients or, if all are zero, linear algebra. I carry over cofactor counts (now on examples) and low-degree coefficients. Different here: the function is known, its k signals among N are not, examples are few, and the wanted output has gaps and errors. (Read from abstracts and search results, not the full papers.)
+
+LEARNER arguments.py. Input: the block as a truth table (k ports, m outputs), N candidate signals on E examples, and for each output and example what is gained if it is 1 instead of 0 (0: does not matter). Optional: how often each port pattern occurs where the block is used already.
+Seeds at the lowest degree r at which an output has a Fourier coefficient: all sets of r candidates by correlation with the wanted output. Then a beam, one port at a time, all candidates, both signs. Score of a partial assignment: likelihood of the wants under the cofactor means of the block. 40 proposals come out, then the exact loss decides.
+OPPONENTS: random choices (probability counted), move_fit, move_call.
+MEASURE: is a call that equals the right one on 4000 other examples among the first 1, 10, 40?
+
+TESTS. 1. One missing call, wants = its outputs: exclusive or of 3, full adder, adder 2+2, adder 4+4, nested middle block, slice B; N 20-1000; E 50-1000; then 10 and 25% of the wants wrong, and gaps on half the examples. 2. compose's programs with one call taken out; wants only from the effect of flips on the answers. 3. Ports by statistics alone: blocks cut from a curve reader, at a window with renamed bits. 4. From an empty main with the library given.
+
+PREDICTIONS
+1 E=300, exact wants: full adder, adder 2+2, middle block in the first 10 in &gt;=90% up to N=1000 (80%).
+2 Adder 4+4: &gt;=90% at N=100, E=300 (65%); below 70% at N=1000 (55%).
+3 Exclusive or of 3: right first at N=1000 with E=50 already if wants are exact (75%).
+4 E=50: full adder &gt;=80% at N=100 (65%), adder 4+4 &lt;30% (65%).
+5 25% wrong wants cost a factor of 4 in examples (70%).
+6 Test 2, first 40: &gt;=80% of the calls of add4, nested, pairs_B (65%), sum3 and sum4 (50%), mul4 (40%). Failures: calls whose outputs are only wanted together, not calls with many ports.
+7 Statistics alone: chance for fair bits (99%). Curves: &gt;=70% of blocks with &gt;=4 ports, &lt;40% with 2 ports (60%).
+8 Empty main: add4 and nested in seconds in &gt;=90% of seeds; sum3, sum4, mul4, pairs_B not at all, because no answer shows the output of the first call (80%).
+9 move_fit finds nothing where the wanted signal has no cone in the program (95%); random draws need about 10^6 choices for the full adder at N=100.
+WHERE IT SHOULD END: with lowest degree r, time grows as N^r and examples as r ln N / c^2 (c: the coefficient). Exact exclusive or of any width falls to linear algebra over two values once E &gt; N; with errors in the wants it is parity with noise, for which no fast way is known.
