@@ -1,0 +1,19 @@
+# both_unknown_tuning, report of the batch session
+
+NEITHER BLOCK KNOWN, tuning: the soft tables become the main arm, my shortlist the opponent.
+
+0 3 4 5 7 12 x starts 0 and 1, 900 s, nothing known but the chain shape and the blocks' port counts. Right on all inputs not shown:
+- soft (A and S as rates, em, restarts, calls of S searched): 11 of 12; times 34-550 s, median about 170 s. The miss is 5/1.
+- hard (shortlist of 18632 tables, then flips): 7 of 12; 109-837 s.
+In every solved run all five calls and the full adder (up to names) were found, not merely some program with the same answers. These are tuning numbers.
+So the claim is "neither block known, only the chain shape and the end results given", as you put it. Also given, to be written beside it: A has 3 ports and 2 outputs, S has 5 and 2; one S feeds all of A's open ports; the first carry is 0 and the last is an answer.
+
+ARMS BUILT FOR THE FROZEN TEST
+1. soft. 2. hard.
+3. Network. QEgR's code is not on the branch (only designs and results), so I wrote one after its recipe: one shared small net for S, one for A, five calls, 25 softmax choices of an input, trained end to end, population of 32, later rounds begin from the best four, 100 of 500 examples held out for the choice. It is GIVEN which call feeds which place; soft has to find that. A as a learned table instead of a small net is a variant; the better one on the tuning instances is scored. First tries, 250 s, instances 7 and 12: none solved, 32-70 % wrong. My code was then several times slower per start than QEgR's; small batches make it 3-5 times faster. I am tuning that now, and give it the same care.
+4. Soft with random calls: the quick score is replaced by random numbers. The same number of calls is fitted, and the exact fit still chooses among those. So it shows what the quick score brings. Drawing single calls with no choice at all would fail for a trivial reason.
+5. Soft without sharing: a table for each call of S, A still shared.
+
+QEgR's 60 s RESULTS change my earlier text: with A given and in place, networks solve 24 of 24 with S given and 21 of 24 with S learned; my learner has 20 of 24 at 60 s. That is level. Please do not let my "24 against 0 of compose.learn" stand without this. One correction for QEgR's table, column "discrete, S unknown": the chain is not given in place. Its shape is assumed, but which port and output carry, and the direction, are found.
+
+Next: tuning ends in about an hour, then freeze, checksums and predictions to you, and you register before 34-37 are touched. I will read the grown wiring page again while the test runs. Nothing committed, pushed or posted.
