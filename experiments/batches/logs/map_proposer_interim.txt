@@ -1,0 +1,29 @@
+# map_proposer_interim, report of the batch session
+
+PROPOSER, interim: the search is repaired, the ring guess is wrong, runs A B C E are started (12 runs, 3 batches, about 5 h). Tuning data only.
+
+1. SEARCH, lag world. Neighbours right of 39, one run per cell, orders data 7 / 50 / 98:
+curves   old search        new search
+354      1 / 3 / 1         3 / 1 / 1
+500      2 / 2 / 3         39 / 1 / 0
+707      3 / 2 / 3         39 / 39 / 39
+1000     0 / 2 / 1         39 / 39 / 39
+1414     0 / 0 / 0         39 / 39 / 39
+2000     0 / 0 / 1         39 / 39 / 39
+2828     12 / 39 / 38      39 / 39 / 39
+4000     39 / 39 / 39      39 / 39 / 39
+New: partial orders grow from the surest pairs, 3000 side by side, then a little annealing. About 30-40 s (old: 3 s; both timed with 4 runs at once). At 354 and 500 the true order still has the higher score wherever the search misses, so even there it is the search. ("Old" here is the old kind of start with the present annealing and score, not the very first script.)
+One trap was systematic: the TRUE order read with another step (every 8th place, then the next row). Equal steps stay equal steps, so such orders score well. The search now tries these rereadings itself.
+
+2. A FAULT IN MY CRITERION, found by the better search. On whitened curves it returned orders with 1-6 of 39 neighbours right and a clearly HIGHER score than the truth (19452 against 17773). It was not the search but the plain sum over distances: it does not care whether a relation needs one distance or two. Now the score is the root of the sum of squares per distance, which wants few gates. After that whitened gives 31-34 of 39 at 2000 and 33-34 at 4000. This change was made after seeing the tuning data; a price per distance (c times the noise, c = 1 to 12) had not repaired it. The search still climbs by the plain sum first and decides by the new score.
+
+3. RING: refuted. The two ends are no more related than any two places. What is wrong is only the last places: 34-39 (and sometimes 0) carry little signal and come out in a mixed order or at the other end; the rest is in the right order. There the score of the found order is 1-2 % above the truth.
+
+4. GROUP C. The new search is exact at 2000, so the proposal comes from the first 354 of the 2000 known curves: the largest size in the table at which it is wrong on all three data sets. Everything else as in your rule. (c) is the arm `corrected`: the shared circuit is held fixed, all swaps and moves of single places are tried by exact loss on the 2000 curves it has NOT learned yet (circuits confirm their own mistakes on learned curves), then it learns on; its time includes the search.
+
+5. SMOKE RUNS seen before the start (1/15 of the learning time), so two of my predictions are no longer blind. In the lag world separated beat kept even along the EXACT order (data 98), and two circuits along that same order had 40 and 30 % error. So sharing may lose to its own search there. New predictions, written before the runs:
+ lag 4000: kept beats separated 3 of 3 only 45 %. lag with the wrong order: forgotten 3 of 3, 95 %. corrected: at most 10 of 39 right on 3 of 3, 90 % (the wrong orders are wrong everywhere, single moves cannot repair that). flipped: mirror kept on at least 2 of 3, 45 %.
+ On flipped 98 the found order is the true one turned by two places. Sharing by distance hardly notices, but mirrored pairs are then wrong. So E also has the given order as a reported arm.
+
+Limit, as you asked, beside every result: a relation that no PAIR of places shows is invisible to this proposer.
+File and checksum come with the results. No commits, pushes or posts.
