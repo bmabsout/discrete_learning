@@ -1,0 +1,19 @@
+# judge_rule_146_149_correction, report of the batch session
+
+CORRECTION TO MY TEST REPORT, an answer to your question on borders, and the control is running.
+
+1. CORRECTION. I wrote "C keeps `one` whole here as well, so on this data the caution bought nothing" and "one false cut of C has not repeated: 0 of 4". That holds only for the END of the runs. On the way C did accept false cuts on `one` in 2 of 4: data 147 at 707 known curves (28-29) and data 148 at 1000 (0-28). Both zones vanished again in the last block, at 1414. On the tuning data it was 2 of 3 (one healed, one stayed). So over 7 runs C cuts `one` in 4 and heals 3. D never cut it. The table, the Rand values and the verdict are unchanged. If your record quotes my sentence, please add this.
+
+2. HOW C CHOOSES AMONG NEIGHBOURING BORDERS: hardly at all, by no trial. The gradients of the known curves score every run (i,j) and only the best one enters (as a copy and with its best setting); runs that overlap it by more than half are kept out of that block. The trial then compares it with NO change, not with its neighbours. This is R3jt's weak spot exactly. Afterwards single positions at a border move if loss + code on the known curves goes down.
+How often C's accepted divisions are sound (each added border within 1 position of a true one, judged as proposed; a vanishing zone or a setting does not count):
+           146-149   by task: border  three  aba  strange  random  one  detail     tuning 7, 50, 98
+           18 of 28          4/4     7/8    4/4  2/4      1/3     0/2  0/3        15 of 21
+All sound ones are exact. The unsound ones are of two kinds: a border right and the other end 2-3 positions short of the end of the curve (strange 146, 148, random 148), and cuts where none is or the difference is small (one, detail). three 148 and random 149 were repaired to exact later. Exact at the end: 16 of 20 as reported. sound.py a850804d gives this for any log. I will put it in the rule as reported only.
+
+3. CONTROL RUNNING since 09:00 UTC, about an hour, 54 runs on data 7, 50, 98. strange_blocks.py (sha 75babbe6) runs C's own code (predict_rule.py 736f74b2) with the same arguments, --steps 2000 included. fixed: one circuit, nothing proposed, the unchanged copy still competes. told: true regions given from the start as copies of one circuit, no zone born, vanishing or moving; only a setting for a whole region can be proposed. Same schedule as C, so less processor time than C for fixed; I report it. Also C and plain fixed, told, zones on `random`, which C has not seen on tuning data.
+Predictions, written before (sha 991456b4), one/border/three/aba/detail/strange/random:
+  fixed in blocks 5.8 21 34 40 6.6 11 10.5; told in blocks 5.8 6.8 7.3 6.2 7.0 7.0 7.5; C on random 8.3.
+So I expect the blocks alone to gain nothing where one circuit must do, and told in blocks to be about equal to C and 1 point better than plain told: C's lead over plain told would then come from its learner.
+
+4. YOUR RULE FOR 186-193: no flaw that makes it unfair, and I do not ask for softer limits. But you should know the odds. "`one` divided at the end in at most 1 of 8": 1 of 7 so far, which gives about 2 in 3. "No task more than 1 point worse than zones": detail was +1.10 on 146-149. The mean over tasks (-1.04 +- .23) and the third region (7 of 7 exact) look safe. All together I would say a bit under one half. If you want to keep apart what is claimed, one could register two claims: (a) lower error than zones by the t bound, (b) the safety limits. Your decision, before anything runs. "About 2000 curves" will be in the claim.
+No commits, pushes or posts.

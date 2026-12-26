@@ -46,3 +46,5 @@ WHAT MAY BE CLAIMED: D, fixed beforehand, is within 1 point of the best untold m
 
 MY PROPOSAL: go on from C, not from D. It already is what the pair test pointed to: copies that learn and are judged on new curves. First a control on tuning data (7, 50, 98): `fixed` and `told` with C's growing blocks, to separate the blocks from the structure. Then register C unchanged on new data. Longer copies, or D's cheap test only to choose which cuts get a copy, come after that. 146-149 are used up now and must not serve for tuning.
 I start nothing before your answer. No commits, pushes or posts.
+
+# CORRECTION (26 Dec, 09:00 UTC): C keeps `one` whole only at the END of the runs. On the way it accepted false cuts in 2 of 4 runs, both healed. See judge_rule_146_149_correction.txt.
