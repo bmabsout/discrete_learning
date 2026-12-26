@@ -83,3 +83,8 @@ CAVEATS
 7. The per-task controls ran on the first 6 tasks in stage 1.
 
 Number-of-functions test: running since 20:50. No commits, pushes or posts.
+
+# In the coordinating session
+shared_function.py (aa4e2c1f) and shared_fold.py (759b6dd1) pass their checks. Six scored runs repeated, all equal to the list of runs:
+stage 1 T=20 E=100 worlds 206001 (right, -337.3 nats) and 208005 (right, -362.3); one kind of reader 206001 (24 of 32 rows, -371.4);
+T=40 E=25 206002 (right, -77.8); stage 2 Q=3 T=20 E=30 worlds 206001 (not right, 4.2 / 3.3 %) and 207001 (right, 6.4 / 9.0 %).
