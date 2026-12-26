@@ -1,0 +1,28 @@
+# read_loop_small, report of the batch session
+
+READING ALONG A SEQUENCE: the small version works WITH length 1. Tuning only: data 7, seed 1, one run per setting. Without length 1 it is still open.
+
+C = 4000 curves (1600 sequences, lengths 1-4), 40000 tries, about 5 min on one thread. "true rule" = the true update on the same reader's symbols. "alone" = your direct test (true classes, 4/8/16/32/256).
+
+rule (even term)  reader err  learned update wrong at 4/8/16/32   true rule            alone
+sum10 (0)         5.1 %       19.1 33.0 54.7 76.9                the same             0 0 0 0 0
+sum10 (.5)        5.9 %       21.2 37.3 59.7 80.5                the same             0 0 0 0 0
+largest (0)       6.4 %        8.3  6.7  5.9  2.3                the same             0 0 0 0 0
+largest (.5)      8.0 %       10.3  9.3  7.2  2.8                the same             0 0 0 0 0
+parity (.5)       4.7 %       16.8 27.6 39.3 46.9                the same             0 0 0 0 0
+parity (0)        5.4 %       18.9 30.1 42.7 48.0                19.0 30.2 42.8 48.2  0 0 0 0 0
+No cell in these six was unseen in training. Parity (0) is not exact by my stricter test, which also asks about rarer symbols that no class mostly gets; your direct test does not see that fault.
+
+HIDDEN (6 states, 3 labels): 4000 curves failed in my earlier time-limited trials (reader error 35-55 %), because classes with the same label at length 1 share a symbol. 8000 curves, data 7: exact, reader 6.3 %, 11.5 15.9 18.4 17.6, same as the true rule. 16000 curves: exact on data 7 (reader 4.0 %, 11.8 % wrong at 32) and data 50 (3.5 %, 16.0 %), by the older trial script. Direct test not yet run on hidden. More tries at 4000 are running. As it stands I expect the claim, fixed at 4000, to fail on hidden; I will not move it to 8000, but report that size beside it.
+
+WITHOUT LENGTH 1: largest at 4000 not exact (reader 16.6 %; 12.1 % wrong at 4 against 10.8 for the true rule). sum10 and parity failed in the first short trials with an older version. Runs with 16000 curves are going.
+
+UPDATE AS GATES, names of states and symbols searched too: learned sum10 table 17 gates (82 s), learned parity 1 gate, largest none found with 40 gates (2 bits wrong at best). No minimum is proven. For the hidden machine I only tried the true table: none with 45 gates.
+
+YOUR POINTS
+1. In as you fixed it: zero errors alone AND within 1 point of the ceiling, 5 of 6. Unseen cells are listed.
+2. Shared majority symbol = failed. One exception I made, please object if you disagree: classes that the true rule treats alike (parity) may share one, since the test is then still defined.
+3. NOT DONE: I could not read the 2025 paper. ResearchGate answers 403, OpenReview shows a browser check, alphaXiv does not have it. I know only a search summary (DFA learned directly from images, said to beat RNNs and transformers). So I cannot say how ours differs and will claim nothing new against it. Can you get the PDF? A related one was read in full by a helper: Fully Learnable Neural Reward Machines, arXiv 2509.19017. It learns perception and automaton jointly from scratch, so that is not new. It has a reward label at every step, sets the number of symbols to the true one, and mentions no test on longer sequences.
+4. Hidden machines are now drawn only if a sufficient condition proves that lengths 2-4 fix them against all machines with at most 6 states; the condition was compared with exhaustive search on all 3-state machines over 2 classes. Data 7, 50 and 98 pass unchanged, so a failure there is the learner's.
+
+read_loop.py passes its check. File and sha256 follow when the settings are fixed. Next: settings, then data 50 and 98, the choice of structure, and the opponents (code written, untuned). Nothing committed, pushed or posted.
