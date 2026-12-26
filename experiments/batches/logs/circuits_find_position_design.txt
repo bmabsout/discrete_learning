@@ -1,0 +1,29 @@
+# circuits_find_position_design, report of the batch session
+
+DESIGN (a): circuits that find the position themselves. Tuning of the number of steps started 14:52 UTC.
+The 12 position-free runs are cut to 4 (seed 1), running now on two cores, about 1 h; numbers without a reading.
+
+COST, known already: 16384 gates take about .6 s per step on one thread (timed today; the old --place runs give the same, 6,060-6,160 s for 10,000 steps); 2048 about .1-.15 s. So 10,000 steps are 1.7 h, 20,000 are 3.4 h per run at 16384. Whether one run exceeds your 2 hours depends on the steps needed, which the tuning decides. If it does, I send the cost and wait for your word before the finals.
+
+PROGRAM: split.py (scratchpad) calls discover_sharing.learn unchanged with the settings of the quoted runs (price .3, starts together, free pattern, pick 8, sharp 1.4, inputs .5, single, windows of 8), no position bits. New: folds as before, errors on the way, unfinished runs continue. The sharpness is constant, so a longer run passes through the state of a 5000-step run. That gives a check: the test error of the finals at 5000 steps, 2048 gates, should be 11.8/12.3/11.8 | 10.9/11.6/11.5. It is read for this check only.
+
+STEPS: data 7, fold 0, seed 1, each size, up to 20,000 steps, held-out error every 1000. Rule for each size: T = the first of 5000, 10000, 15000 for which the mean held-out error of the five marks after T is not at least .5 lower than that of the five marks up to T; otherwise 20,000. (800 held-out curves have a standard error of about 1.1 points, hence means of five marks. One fold only, as you asked.) 20,000 is a cap for reasons of cost; if a size reaches it, I say so.
+
+FINALS: 2 sizes x data 50, 53 x seeds 1-3, all 4000 curves, test error at the end, no choice on them.
+
+READING, FIXED
+- "Circuits that find the position themselves beat it too": 16384 below 10.51 on the mean AND below the relaxed network in at least 5 of 6 pairs. Relaxed: 11.20/10.55/10.95 | 10.70/9.50/10.15.
+- The same two numbers for 2048, and 16384 against 2048 (pairs lower, mean difference), stated without a claim attached.
+- Per data seed as well.
+- Gates counted as before: places and distinct, each also for tables that need both inputs, and how many places have split off.
+
+PREDICTIONS
+- Steps by the rule: 2048: 10,000; 16384: 5000 or 10,000 (75 %).
+- Test error: 2048 at its T: 10.8 (11.65 at 5000). 16384: 8.8.
+- 16384 on the mean below 10.51: 82 %. Below the relaxed network in at least 5 of 6: 75 %. Both: 73 %.
+- 2048 on the mean below 10.51: 35 %.
+- 16384 below 2048 in at least 5 of 6: 85 %.
+- 16384 uses about 370,000 places, 11,500 distinct; fewer than 1 % of places split off.
+- The 5000-step check at 2048 reproduces the quoted six errors exactly: 85 %.
+Basis: at 8000 examples more gates helped somewhat (6.0/6.6 at 4096 against 6.7/7.1 at 2048, with fewer steps), and with the position given they helped a lot. The risk: splits are paid for one place at a time, and with 8 times the gates each single gate matters less, so splitting may pay less often.
+No commits, pushes or posts.
