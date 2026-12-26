@@ -65,3 +65,7 @@ Dialectic: composed_part_230 failed (0 of 6), votes_given_230 held (6 of 6). The
 the given votes did not bring the second layer to the corner (exploratory, after the run). So the reading fixed beforehand, "B5 held and B4 failed means the limit is
 readers and function learning at the same time", is wrong or at most half right; learning the first layer alone and freezing it is the larger fault.
 Next: both layers learned together, soft and hard, and a first layer with more output symbols. Networks (B6) still to come, with 2 starts against the tables' 4.
+Correction by the session: a learned first layer beats a random one by 2.5 points on average (22.9 against 25.3), not 3.
+Code: figures.py 42123654, compose.py 69ed64b1, scored_b.py fe61a0ae, judge_b.py 7ae6853a, nets_b2.py 0ec5f3dc, nets_long.py ea48c741, post_b.py 476ec5c4, look_net.py 9ab832da, all with matching
+checksums; both self-tests pass. Repeated here, 18 starts of the matched world: learned 230 (23.9 | 28.8) and 232 (18.4 | 16.1), true 232 (16.3 | 13.9), random 231 (27.1 | 22.1), all best of 4,
+and known 230 (11.4 | 3.3): equal to the reported table. nets_long.py runs (100 steps only); post_b.py and look_net.py not run here.

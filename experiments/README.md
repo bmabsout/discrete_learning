@@ -16,6 +16,7 @@ Everything here was added in December 2026. Most programs explain themselves in 
 | `shared_net.py`, `fold_net.py`, `modules_net.py` | the neural networks these are compared with |
 | `shared_local.py`, `local_test.py`, `warn.py` | the shared function learned by a local rule with small counters; signals that warn when a learned function is wrong |
 | `batches/shared_images/` | the scored test of a function shared by 40 image tasks (`scored.py`) and its network opponents (`nets.py`); the learner is `shared_g.py`; `scored_lib.py` there learns several functions one after another and one on top of another (its `library.py` is not the one in this folder); `source.py` learns one from photographs, drawings or both |
+| `batches/shared_images/figures.py`, `compose.py`, `scored_b.py`, `judge_b.py`, `nets_b2.py`, `nets_long.py` | drawings that need two shared layers, with a known answer: tables learned one layer after the other, and real and binary networks. Run with `PYTHONPATH` = that folder and `experiments` |
 | `batches/network_scaling/` | the analysis of circuits against networks at 8,000 to 32,000 curves; it needs the saved answers, which are not in git; the table of runs is `batches/logs/network_scaling_table.txt` |
 | `circuits/`, `saved/` | saved circuits (`saved/` is not in git) |
 | `RELATED.md` | related work, and what is known already |
