@@ -1,0 +1,39 @@
+# through_a_block_step1, report of the batch session
+
+STEP 1: there is a path in all 8 instances, once A stands at the answers and its unseen inputs are averaged out. The first right call alone gains 107-206 nats and beats all 200 wrong calls. So "wiring is the obstacle" means that the search does not see this gain, not that it is missing.
+
+I must take back a reason I gave you: "a sum bit is an exclusive or of two unseen signals, so no single correct call makes any answer better" is WRONG. The top answers are carries, which lean to their inputs, and the calls share inputs. Please don't put it in the text. Your guess (gain only where S is unbalanced) fails for the same reason: 0, 5, 13 and 16 have S exactly balanced and still have a path.
+
+Method: after, 500 examples, start 0. Absent outputs are independent coins with learned rates, summed out exactly for the six answers of an example together, plus one learned rate of flipped answers; checked against the sum over all 1024 cases (same to 12 digits). Code included: program length and 1/2 ln 500 per rate. S and A given free, as in the arm `given`.
+
+Averaged, S and A given. Order names the S calls: 0 -&gt; a0 a1, 1 -&gt; a2 a3, 2 -&gt; a4 b0, 3 -&gt; b1 b2, 4 -&gt; b3 b4.
+inst | mean of S's two outputs | orders of 120 where every step gains | greedy order and gains
+0 | .50 .50 | 60 | 4 1 3 2 0: 171 274 351 417 671
+3 | .62 .44 | 90 | 4 1 3 0 2: 160 266 378 376 643
+4 | .50 .38 | 96 | 4 1 3 0 2: 143 303 352 399 661
+5 | .50 .50 | 66 | 4 2 0 1 3: 206 287 349 405 675
+7 | .50 .62 | 54 | 4 1 3 2 0: 173 267 347 374 659
+12 | .50 .62 | 66 | 4 2 0 1 3: 174 263 356 420 657
+13 | .50 .50 | 30 | 4 2 0 1 3: 140 256 364 369 676
+16 | .50 .50 | 20 | 2 0 3 1 4: 117 311 347 324 677
+Taking the best right call each time gains at every step in 8 of 8. Instance 5 has the largest first gain of the four old ones, as you guessed. If S's definition must be paid by the first call (~100 nats) a path still exists in 8 of 8 (12-48 orders).
+
+First right call at its best place, loss only, against 200 calls of S with other arguments at the same place:
+0: 205 / best wrong -12; 3: 195 / 15; 4: 177 / -7; 5: 239 / 42; 7: 198 / 73; 12: 208 / -20; 13: 173 / 8; 16: 152 / -11
+But not at every place: the calls that feed only low positions gain little, and there up to 157 of 200 wrong ones are better (instance 16, call 0). The order matters, from the top down.
+
+Absent outputs as a constant instead (what the present learner can express): with S and A given, 7 of 8 instances still have an order that always gains, but the first steps are small (8-92 nats) and only 0-44 orders work, none in instance 3. If S must be paid: 1 of 8.
+
+Without A in place, outputs of a right call used directly as copies of answers: best right 46-186, best wrong 28-74. So the first call is visible even without A, but as a copy, which does not lead to the chain. That may be the trap the `given` runs sit in; not tested.
+
+Limits: only 200 of 95040 argument lists were tried as wrong ones; one data set per instance; the chain of A was put in place by me. Predictions: 58 right, 59 wrong (given) / right (paid), 60, 61, 62 right, 63 wrong.
+
+STEP 2, design (saved before writing the code): "through".
+a) Chain: calls of one given block, one output handed to a port of the next, another output is the answer; all choices of block, ports, outputs and direction; the best averaged likelihood plus code stands at the answers. So the chain is found, not given.
+b) For each open input i and example e: D[i,e] = ln likelihood with the input 1 minus with 0, all else averaged. A signal s there is worth sum s_e D[i,e] + constant, so ALL 95040 calls of S x 2 outputs are scored from one table. The best 50 exactly, also with the second output on another open input. Best kept, rates learned again, next. Beam 3.
+c) The program gets the rest of the 60 s in compose.learn from heat 1.
+Opponent: `given`, same time, side by side. Tuning only on after 7 and 12. Scored: 0 3 4 5 (seen in step 1) and four FRESH instances (next seeds from 17, paper gap &gt;= 15, walked gap &gt;= 8), 6 starts each.
+Predictions: 64 right with two blocks in &gt;= 20 of 24 on the old four (60 %); 65 &gt;= 18 of 24 on the fresh ones (55 %), given &lt;= 2 (85 %); 66 the right chain in &gt;= 20 of 24 fresh (55 %); 67 failures come from the chain, not from a call (60 %).
+A limit to keep in mind: trying all argument lists works here because S has 5 ports and main 12 inputs; it does not scale to wider blocks as it is.
+
+The old tables are still running (13 of 20 jobs started). Step 2's runs come after them. Nothing committed, pushed or posted.

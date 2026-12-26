@@ -37,3 +37,5 @@ For the text: "the learner finds and uses two different blocks when each explain
 Running now: the old tables with the repaired argument search (up to 2 h). I report only cells that change by more than 2 runs. Nothing committed, pushed or posted.
 
 # CORRECTION by the author (26 Dec, 14:36 UTC): of the 22 instances walked, one definition ended shorter or equal in 6 (not 5), and the gap was 8 nats or more in 10 (not 12); the other 6 lie between 0.6 and 7.3. The scored instances and all results stay.
+
+# TAKEN BACK by the author (26 Dec, 14:41 UTC): "a sum bit is an exclusive or of two unseen signals, so no single correct call makes any answer better" is wrong; see through_a_block_step1.txt. The first right call gains 107-206 nats once the unseen inputs are averaged out.
