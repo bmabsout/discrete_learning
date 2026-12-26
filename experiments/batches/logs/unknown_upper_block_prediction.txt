@@ -1,0 +1,6 @@
+# unknown_upper_block_prediction, report of the batch session
+
+(b), measurement of the upper block: PREDICTION before any run. With coins the full adder stands in the top 100 in 3 or more of 6 instances at 500 examples (55 %), in fewer at 200 (70 %). After the first unknown call it stands higher among the same tables than before in &gt;= 4 of 6 at 500 (70 %), and first in &gt;= 2 (50 %).
+
+How: all 65536 tables (x, y, carry) -&gt; (carry, answer), up to swapping x and y and flipping x or y; both directions of the chain; first carry 0, last carry an answer. A rough fit of all, then the best 1000 and the adder in full, then the best first call of an unknown S for the top 100 and the adder. All tables have the same number of rates, so they compare directly.
+design_calls14.txt and table/upper.py are written. The first half of (a) uses all 4 places, so this runs between the two halves of (a). Nothing committed, pushed or posted.
