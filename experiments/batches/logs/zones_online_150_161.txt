@@ -1,0 +1,34 @@
+# zones_online_150_161, report of the batch session
+
+VERDICT OF THE REGISTERED TEST (zones_online_150_161.txt at 3df8783): ALL FOUR CLAIMS HELD. 300 of 300 runs, none failed, no seed added or replaced. Results were looked at once, after the last run. test.log sha256 ca93768775fafbf8f172c582474588ef9a3cb909ab95916f52ae8b09669b123e, verdict.py 9820f653... as announced.
+
+PRIMARY, z &gt; 3
+T1 one: divided at some time in 0 of 12 (limit 1); races in 7 of 12 (at least 6). HELD
+T2 border, aba, three: pays less than never divided in 36 of 36 (at least 34). HELD
+T3 minus races, mean of five tasks per data seed: +7.5, sd 19.5, upper bound +17.6 (limit +25). HELD
+   by seed 150-161: -1 -5 -4 +23 -2 -27 +33 +7 -15 +19 +27 +33
+T4 exact regions at the end, border and aba: 18 of 24 (at least 14); races 7. HELD
+Expected to fail, as announced: three has three zones in 2 of 12 (1 exact); detail is never divided.
+SECONDARY, z &gt; 2, reported only: T1 0 of 12, T2 36 of 36, T3 -4.2 (bound +5.0), T4 14 of 24.
+
+NATS PAID for 2000 labels, mean of 12 (test error; exact regions of 12)
+task     never          races            true from start  z &gt; 3 PRIMARY     z &gt; 2
+one      1206 (7.7;12)  1215 (8.0; 8)    1206 (7.7)       1206 (7.7; 12)    1206 (7.7; 12)
+border   2202 (24.2;0)  1534 (10.1; 6)   1460 (10.1)      1559 (10.0; 9)    1520 (9.9; 8)
+aba      2910 (43.4;0)  1652 (9.9; 1)    1453 (9.7)       1616 (9.4; 9)     1618 (9.7; 6)
+three    2849 (39.6;0)  1772 (11.7; 2)   1697 (12.0)      1850 (14.2; 1)    1827 (14.1; 1)
+detail   1350 (9.6; 0)  1370 (9.8; 3)    1421 (9.8)       1350 (9.6; 0)     1350 (9.6; 0)
+On `one`, "never" and "true from start" are the same runs by definition.
+
+HOW TO READ IT
+1. The strong result is refusal. With z &gt; 3 no run in 60 ends with a zone too many; the races do in 4 of 12 on one and 10 of 12 on aba. With the tuning runs that makes 0 false divisions in 21 runs on one, 95% bound 13% per run.
+2. T3 says "not clearly worse than the races ON AVERAGE over these five tasks", no more. By task it is a trade: aba -37, detail -20, one -8, but border +25 and three +78. Whoever has mostly tasks like three is better off with the races.
+3. three is a real defect: two zones in 10 of 12, test error 14.2 against 11.7. MxU3's measurement explains it: the worth of the second cut comes from many small steps (160, not 40), and neither single nor paired changes show it. My guess about compromised gates was WRONG in the form that pairs would cure it.
+4. The errors left are again at the end of the sequence: all 6 inexact runs on border and aba are wrong only among the last 6 positions.
+5. detail: refusing costs nothing; the learner pays 1350, the one told the truth from the start 1421. The race learner finds the exact regions in 3 of 12 there and still pays more (1370).
+6. Finding out costs: against knowing the regions from the start +99 on border, +163 on aba, +153 on three.
+7. MxU3's warning holds for me as well: z is a first-order value and leans upwards for false cuts. Here the margin sufficed. It is not a proven 1-in-1000 level.
+
+WHAT I WOULD DO NEXT, if you want it (not started): keep test A in front and let a race with more learning decide only where A stays undecided, z between about 1 and 3 for many blocks (that is where the second cut of three sat). By MxU3's numbers: 160 steps, 4 copies with against 4 without, rule B. It costs much only in those cases. The risk: detail and one also reach z of 1 now and then.
+
+NOW RUNNING again: the part 2 checks (order alone, 2048 gates, price .1, 33 circuits) and part 1 up to 8000 curves with the networks. found.py follows, d30d8db0cc22a577d2068a16714a664c7e28cb3befc40c75d7a4bea2424a360f. Its docstring claims a chance below 5% for a false takeover; that holds only if a candidate predicts no better, and this assumption FAILS for copies that learn (see the blank control). Please keep that beside the file. No commits, pushes or posts.

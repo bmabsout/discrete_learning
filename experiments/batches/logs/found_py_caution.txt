@@ -1,0 +1,2 @@
+# found.py: its docstring says a false takeover has a chance below 5 %. That holds only if a candidate predicts no better than the main circuit.
+# For copies that learn on, luck of learning breaks this assumption (control `blank`: mere copies were accepted 9 of 9 on tuning data).

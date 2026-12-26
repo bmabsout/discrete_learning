@@ -1,0 +1,11 @@
+# Data 150, seed 4, repeated in the coordinating session with zones_online.py f1e4c6a3 and found.py d30d8db0: mean paid minus races -0.6, reported -1
+aba found data 150 seed 4 block 100 steps 300+60 gates 1024 | paid 1607 test 9.7 zones 3 agree 0.88 | true AAAAAAAABBBBBBBBBBBBBBBAAAAAAAAAA end AAAAAAAABBBBBBBBBBBBBBBAAAAAAAACC 
+aba zones_online data 150 seed 4 block 100 steps 300+60 gates 1024 sure 3 many 256 wires 128 | paid 1579 test 9.6 zones 2 agree 0.76 late 388 | true AAAAAAAABBBBBBBBBBBBBBBAAAAAAAAAA end AAAAAAAABBBBBBBBBBBBBBBAAAAAAAABB 
+border found data 150 seed 4 block 100 steps 300+60 gates 1024 | paid 1601 test 10.7 zones 2 agree 0.76 | true AAAAAAAAABBBBBBBBBBBBBBBBBBBBBBBB end AAAAAAAAABBBBBBBBBBBBBBBBBBBBBBAA 
+border zones_online data 150 seed 4 block 100 steps 300+60 gates 1024 sure 3 many 256 wires 128 | paid 1565 test 10.1 zones 2 agree 0.88 late 396 | true AAAAAAAAABBBBBBBBBBBBBBBBBBBBBBBB end AAAAAAAAABBBBBBBBBBBBBBBBBBBBBBAB 
+detail found data 150 seed 4 block 100 steps 300+60 gates 1024 | paid 1397 test 10.2 zones 1 agree 0.00 | true AAAAAAAAABBBBBBBBBBBBBBBBBBBBBBBB end AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA 
+detail zones_online data 150 seed 4 block 100 steps 300+60 gates 1024 sure 3 many 256 wires 128 | paid 1378 test 10.1 zones 1 agree 0.00 late 377 | true AAAAAAAAABBBBBBBBBBBBBBBBBBBBBBBB end AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA 
+one found data 150 seed 4 block 100 steps 300+60 gates 1024 | paid 1174 test 7.6 zones 2 agree 0.00 | true AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA end AAAAAAAAAAAAAAAAAAAAAAAAABBBBBABB 
+one zones_online data 150 seed 4 block 100 steps 300+60 gates 1024 sure 3 many 256 wires 128 | paid 1160 test 7.8 zones 1 agree 1.00 late 265 | true AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA end AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA 
+three found data 150 seed 4 block 100 steps 300+60 gates 1024 | paid 1773 test 11.8 zones 3 agree 0.75 | true AAAAAAAABBBBBBBBBBBBBBBCCCCCCCCCC end AAAAAAAABBBBBBBBBBBBBBBCCCCCCABCB 
+three zones_online data 150 seed 4 block 100 steps 300+60 gates 1024 sure 3 many 256 wires 128 | paid 1867 test 12.2 zones 2 agree 0.58 late 520 | true AAAAAAAABBBBBBBBBBBBBBBCCCCCCCCCC end AAAAAAAABBBBBBBBBBBBBBBAAAAAAAABB 
