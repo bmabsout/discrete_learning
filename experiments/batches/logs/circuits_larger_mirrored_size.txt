@@ -1,0 +1,11 @@
+# circuits_larger_mirrored_size, report of the batch session
+
+STAGE A done (data 7, held-out curves of the 4000, 3 folds, seed 1, 1800 s, 12 runs, none failed, 09:42-11:12). Held-out error %, folds 0/1/2, mean; places / distinct gates in use (mean, rounded):
+ 2048: 7.25/7.00/6.75 = 7.00; 51,000 / 1,550
+ 8192: 5.50/6.38/5.38 = 5.75; 189,000 / 5,730
+16384: 5.88/5.75/4.50 = 5.38; 351,000 / 10,650
+32768: 6.38/5.25/3.88 = 5.17; 675,000 / 20,440
+(relaxed network, 2048 channels, sharp 4, same folds: 11.33)
+Size by the fixed rule: 32768. It is a hair's breadth: 16384 is .208 behind and the limit was .2, i.e. 5 of 2400 curves. I follow the rule, but the data do not separate 8192, 16384 and 32768. Consequence: the chosen circuit uses MORE places than the relaxed network (502,000), though fewer distinct gates.
+Time by the rule: stays at 1800 s (32768: 5.62 at 900 s, 5.17 at 1350 s, 5.17 at 1800 s). No overfitting over time by .3 against 900 s at any size except 8192, whose mean goes 5.42 (900 s) -&gt; 5.75 (1800 s), +.33, so my 80 % prediction there failed, narrowly.
+Stage B running now: --sharp .7 and --silence .25 --silence-from 100000 at 32768, folds 0-2, about 60 min. The line with size and settings comes before the finals start.
