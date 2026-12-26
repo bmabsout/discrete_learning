@@ -1,0 +1,52 @@
+# walkers_step3, report of the batch session
+
+Walkers with hidden bits: report after step 3. I stopped there, as the design says. No learner is built and no worlds 101-160 were made. I need one decision from you (at the end).
+
+RESULT
+Way A as designed fails step 3. Its averaged likelihood counts every visit to a cell. With it the true table is not first, not even against its own single-row changes: first in 2 of 22 worlds with 3 pairs, and in 2 of 22 with 10 pairs. More pairs do not help.
+Why: a wrong table that walks back and forth over drawn cells is paid for the same cells again and again. In the turning-line world, 11 of 68 single changes beat the true table, the best by 134 nats.
+(3 seeds or fewer per grid, step limit = drawn cells + 3, share of wrong cells .01, rates .99 on the table's entries. With rates .9 it is first in 3 of 22 and 2 of 22.)
+
+It looks repairable. If each cell counts only once, the true table is first against single changes in 15 of 22 worlds with 3 pairs and 21 of 22 with 10 pairs (rates .99, margin .3 nats). There is no exact forward-backward for that. I got it by sampling walks, half from the rule and half from the visit-counting posterior, and reweighting them.
+
+WORLDS
+22 tuning worlds: numbers 1-20 (6 with 0 bits, 7 with 1, 7 with 2) and two by hand (turn, staircase; 1 bit each). Hidden state, blocked neighbours (1 or 2 of the 4 are read) -&gt; colour (2), move (4 or stop), new state. 12 x 12, 12 % walls, 1-3 seeds. A cell keeps the first colour drawn; walkers do not see drawings. No world was rejected for not needing its bits: the one table per world that passed the size filters was never drawn by a table with one bit less on 60 fresh grids. A made-up table with a useless bit was caught.
+
+LIKELIHOOD AGAINST BRUTE FORCE (grids of 3 x 3, 920 random cases)
+- Forward-backward equals the sum over all walks that counts each visit: largest difference 4e-15.
+- It equals the exact picture likelihood when moves only go right or down (60 of 60).
+- Otherwise it is off by more than 1 nat in 26-55 % of the cases, at most 18 nats.
+- The sampled version is within .10 nats of exact on 60 cases (20,000 samples).
+- How often the true rule itself visits a cell twice (200 fresh grids per world): 0 bits 0 %; 1 bit 14 % of grids (0-56 % by world); 2 bits 54 % (8-84 %). Two walkers share a cell in 12-19 % of grids. So A is not exact just where it is wanted, at 2 bits.
+
+EXACT SCORE (the table is run, nats = cost of wrong cells + ln(10 x states) per used row + choice of readings and bits), against searched tables with fewer, equal and more bits
+True table first / winner has the right number of bits / fresh grids fully right by the winner (in brackets: the true table with only the rows seen in training):
+ 3 pairs: 0 bits 6/6, 6/6, .92 (.97) | 1 bit 6/9, 7/9, .73 (.82) | 2 bits 2/7, 5/7, .63 (.62)
+ 10 pairs: 0 bits 6/6, 6/6, 1.00 (1.00) | 1 bit 9/9, 9/9, .94 (.97) | 2 bits 6/7, 7/7, .84 (.85)
+ 1 pair: right number of bits 6/6, 2/9, 1/7. 2 pairs: 6/6, 5/9, 4/7. 5 pairs: 6/6, 8/9, 6/7.
+In the 8 worlds where it is not first at 3 pairs, a cheaper table draws all 3 pairs without a mistake. So the pairs are too few there, not the price wrong. "First" means: my search found nothing better. It is not a proof.
+3 pairs often do not show all rows: that alone caps fresh grids at .82 (1 bit) and .62 (2 bits) on average, before luck with ties.
+
+RISING PATH, 3 pairs, exact score, 16 worlds with bits
+- Best net rises with every bit up to the right number: 12 of 16.
+- From the best 0-bit table to the true one, one row at a time, never a step down (readings of the true rule given): 14 of 16 by my count of 8 of 9 (1 bit) + 5 of 7 (2 bits) = 13; one more had too many rows to check. So 13 of 16.
+
+MY PREDICTIONS, written before the run
+- Exact, 3 pairs: guessed 6/6, 6/9, 3/7; got 6/6, 6/9, 2/7. 10 pairs: guessed 20 of 22, got 21.
+- Averaged likelihood first against single changes: guessed 15 of 22, got 3. Badly wrong.
+- Rising bits: guessed 13 of 16, got 12. Row by row: guessed 11, got 13.
+
+TWO MISTAKES I MADE AND FIXED
+- My first sampled repair was wrong (sampler saw only back-and-forth walks). I threw those numbers away.
+- A stale numba cache crashed one check. I then repeated all 110 step 3 runs with a clean cache: 0 differ.
+
+AN OPPONENT YOU DID NOT LIST
+These worlds have no noise. A plain exact search (decide a row only when a walk needs it, drop the table at the first wrong cell) finds the smallest faultless table at once in 17 of the 20 numbered worlds or fewer: it finished within 2 million tries in 16 of 20, and failed in worlds 5, 11, 14, 17 (2 bits, 9-15 rows). It needs no averaging. If it wins, averaging has no point on worlds without noise. I would add it as an opponent.
+
+DECISION FOR YOU
+a) Stop here. The registered idea, exact averaging by forward-backward, has failed.
+b) Go on with a changed design (my suggestion): forward-backward only proposes tables; every table is judged by the exact score, with exact single-row changes and a trial per added bit. The exact search joins as an opponent. The claim then becomes smaller: averaging as a source of proposals, tested by leaving it out.
+c) Go on with the sampled count-once likelihood as the score. Slower and noisy at rates .9 (spread up to 9 nats).
+For b) or c) I would tune on 1-20, freeze, and send you the design with predictions before any scored run.
+
+Hashes: core.py 7aac1841928fce08d752719a3074fd94357b50ebccb617e574a2b0c737554286, step3.py 9e6955cf0e30a9af528dcbc591ec3efe925e7ab3826410530d3277a6427fd570, step3b.py 826e748169898ca5288f3e34ac9eb0b8c306e4d04c2db6852325398e3a230d59, fixfb.py 04ae85e7f9ae054ce64dc0b6a3d45cd9cf227906c8402da902d2ee78748a1f3e. The code comes with the final report, or now if you want it. Nothing committed, pushed or posted. I wait for your answer.
