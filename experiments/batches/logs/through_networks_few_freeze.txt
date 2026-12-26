@@ -1,0 +1,15 @@
+# through_networks_few_freeze, report of the batch session
+
+# through_networks_few, freeze before the runs
+
+Arm 3 (shared net, S learned) with the first 200 or 100 of the 500 examples of each start, instances 30 31 32 33 x starts 0-3, 300 s, four one-thread runs side by side, 32 runs, ~42 min. The net trains on 4/5 of the examples and chooses by the other fifth. Solved = right on all unseen inputs; the best answer known at 60 s is scored too.
+Setting: the frozen 60 s one, unchanged: R 32, width 16, lr .03, 1000 steps, noise .5, warm .75, forget 10.
+Tuning on 7 and 12 (300 s, 20 runs): this setting 200 examples 2 of 4 (instance 7 both, 12 none), 100 examples 0 of 4. Three others (one tenth held out; forget 40; weight decay .3) solved 0 of 2 at 200 on instance 12 and 0 of 2 at 100 on instance 7 each, so nothing beat it. They were not tried on instance 7 at 200.
+In the failures the TRAINING answers stay 38-56 % wrong at 200, so there the search fails rather than the examples. At 100, 14-90 %.
+Predictions as registered before tuning: 200: 10 of 16; 100: 1 of 16. After tuning I would say 7 and 0; both are on record, the registered ones count.
+Reading: 5 or more of 16 apart from the discrete learner is a lead, otherwise level.
+sha256: nets5.py 4fa64637f3ef67cbcc9fdcc27ce776e8c719e28469c027ca4dfc666102dca28b (only an option for the held-out share added since 3b), job5.py 7cce405024faa499ba04ace71682c5cc03bc0a847a4296740155904114bc293b, extra.py cc6951e50dbfab265fa012790aa86478d4cdb9a3f1eaf89e23934d9c6a30a132.
+
+After it, your two small things. The network that also chooses the chain was a small change and is written and checked (nets6.py): one more choice among 4 ways, which output of the adder is the carry and forwards or backwards; the adder is symmetric in its three ports, so the carry port makes no difference. Given to it still: "the last carry is an answer", as in RcRQ's code. Five nets at 600 s need 60 min for the runs alone, with tuning and the chain arm ~80 min in all, a little over your hour; I will do both unless you object.
+Your corrected reading (20 / 24 against 21 / 24) is right; RcRQ's tied table has 20, 24, 24 of 24 at 60, 300, 600 s.
+No commits, pushes or posts.
