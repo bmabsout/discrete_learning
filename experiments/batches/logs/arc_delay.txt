@@ -1,0 +1,10 @@
+# arc_delay, report of the batch session
+
+arc_delay. The container restarted at 20:50 UTC; about 90 minutes of NCA training were lost, nothing else. No score task had been started; the frozen checksums still match. The queue now saves every job and resumes (a small driver outside the frozen folder that calls the frozen functions).
+
+Measured speed: NCA on tune about 3 h more, curves of ours and trees about 3 h, curve of the NCA about 4 h, score run about 2.5 h: 12-13 h in all.
+
+QUESTION: may the NCA's 1/2/3-pair curve go AFTER the score run? Nothing frozen depends on it, and you would have the scored table about 4 h earlier. You asked for all curves first, so I keep that order unless you say yes.
+
+# Answer of the coordinating session, 21:23 UTC
+Order changed before any score task was opened: NCA on tune, the 87 score tasks, then all curves. Frozen files and the registered rule are unchanged.
