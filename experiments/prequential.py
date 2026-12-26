@@ -10,7 +10,9 @@ Tasks and learner are those of known_structure.py. The structures compared for t
   each      a circuit for every position
   net, cnn  networks on the same bits
   windows   a network that reads the same windows as the circuit and adds up its votes over the positions
-Calibration: a mixture over 24 scales of the counts (0 = guessing), whose weights only know labels already paid for.
+Calibration: a mixture over 24 scales of the counts (0 = guessing), whose weights only know labels already paid for. Their
+steps are a factor 1.37: a circuit whose best scale lies between two of them pays up to about 16 nats per 2000 labels more
+(images, votes_to_nats.py). --finer 8 puts 8 steps where one was. The default stays 1: older results were paid with it.
 
   python prequential.py check
   python prequential.py run --task aba --structure told --data 7 --order 1 --examples 2000
@@ -33,6 +35,20 @@ P, J = ks.P, 10
 SCALES = np.concatenate([[0.], np.geomspace(.02, 20, 23)])  # times the usual unit of the counts
 
 
+def finer_scales(finer):
+    """SCALES with every step cut into so many equal ones; the old scales stay among them"""
+    return SCALES if finer == 1 else np.concatenate([[0.], np.geomspace(.02, 20, 22 * finer + 1)])
+
+
+def difference(one, two):
+    """
+    Nats of the same labels under two codes, one minus two, and the standard error of that sum over labels. Beyond 2 of them
+    is a decision about these two circuits; how much circuits of one kind differ among each other is not in it
+    """
+    d = np.asarray(one, float) - np.asarray(two, float)
+    return float(d.sum()), float(d.std(ddof=1) * len(d) ** .5)
+
+
 def ends(examples, first=20, factor=2.):
     """Where blocks end: 20, 40, ... and always 2000, 4000, 8000, so that runs with more examples contain those with fewer"""
     out, n = [], float(first)
@@ -50,18 +66,19 @@ def ends(examples, first=20, factor=2.):
 class Mixture:
     """Bayes over the scales. A block starts from half uniform, half the weights at the end of the last one"""
 
-    def __init__(self):
-        self.w = np.full(len(SCALES), 1 / len(SCALES))
+    def __init__(self, finer=1):
+        self.finer, self.scales = finer, finer_scales(finer)
+        self.w = np.full(len(self.scales), 1 / len(self.scales))
 
     def table(self, Z, y):
         """ln p of the true class (scales, examples) for the counts Z (classes, examples), already in their unit"""
-        L = SCALES[:, None, None] * Z[None]
+        L = self.scales[:, None, None] * Z[None]
         L = L - L.max(1, keepdims=True)
         return np.take_along_axis(L, y[None, None], 1)[:, 0] - np.log(np.exp(L).sum(1))
 
     def pay(self, Z, y):
         """Nats for the labels y in turn, each scale weighted by what it said about the labels before"""
-        start = np.log(.5 * self.w + .5 / len(SCALES))
+        start = np.log(.5 * self.w + .5 / len(self.scales))
         L = self.table(Z, y)
         total = np.concatenate([start[:, None], start[:, None] + np.cumsum(L, 1)], 1)
         top = total.max(0)
@@ -74,7 +91,7 @@ class Mixture:
         """Mean nats on other curves, paid as blocks of this size that all start from the present weights"""
         size, out = min(size, len(y)), []
         for i in range(0, len(y) - size + 1, size):
-            other = Mixture()
+            other = Mixture(self.finer)
             other.w = self.w
             out.append(other.pay(Z[:, i:i + size], y[i:i + size]).mean())
         return float(np.mean(out))
@@ -276,7 +293,7 @@ def run(a):
         order = np.random.default_rng([a.data, a.order, 1]).permutation(8000)[:a.examples]
         B, Bt = (np.concatenate([np.pad(g.astype(np.float32), ((0, 0), (0, 0), (0, 40 - g.shape[2]))) for g in groups]).transpose(1, 0, 2) for groups in encode(ks.ENCODING, x, (x, xt)))
         B = B[order]
-    mix, lines, total, expected, start = Mixture(), [], 0., 0., 0
+    mix, lines, total, expected, start = Mixture(a.finer), [], 0., 0., 0
     for k, end in enumerate(ends(a.examples, a.first, a.factor)):
         begun = time.perf_counter()
         if not k:
@@ -298,7 +315,7 @@ def run(a):
         expected += test * (end - start)
         lines.append(f'{start}-{end}: {nats.sum():.1f} total {total:.1f} per {nats.mean():.3f} test {test:.3f} wrong {here:.1f} test {error:.1f} expected {expected:.1f}{facts} {time.perf_counter() - begun:.0f}s')
         start = end
-    print(f'{a.task} {a.structure} data {a.data} order {a.order} seed {a.seed} ' + (f'width {a.width} decay {a.decay:g} steps {a.net_steps}' if net else f'price {a.price:g} steps {a.steps} gates {a.gates}'), *lines, sep=' | ', flush=True)
+    print(f'{a.task} {a.structure} data {a.data} order {a.order} seed {a.seed} ' + (f'width {a.width} decay {a.decay:g} steps {a.net_steps}' if net else f'price {a.price:g} steps {a.steps} gates {a.gates}') + ('' if a.finer == 1 else f' finer {a.finer}'), *lines, sep=' | ', flush=True)
 
 
 def whole(a):
@@ -331,6 +348,21 @@ def check():
     assert a1.sum() <= -Mixture().table(Z, y).sum(1).max() + np.log(48)
     # the length expected on other curves: a block that is the whole set costs what paying for it costs
     assert abs(Mixture().expect(Z, y, 200) - a1.mean()) < 1e-12 and abs(Mixture().expect(Z, y, 100) - (Mixture().pay(Z[:, :100], y[:100]).mean() + Mixture().pay(Z[:, 100:], y[100:]).mean()) / 2) < 1e-12
+    # finer scales: a code as well, the old scales are among them, never much worse, and better where the best scale lies between two
+    fine = Mixture(8)
+    assert fine.scales.size == 178 and np.allclose(fine.scales[1::8], SCALES[1:]) and np.array_equal(Mixture(1).scales, SCALES)
+    s = sum(np.exp(-Mixture(8).pay(Z[:, :2], np.array(l)).sum()) for l in np.ndindex(J, J))
+    assert abs(s - 1) < 1e-9 and abs(fine.expect(Z, y, 200) - Mixture(8).pay(Z, y).mean()) < 1e-12
+    U = rng.normal(size=(J, 20000)) * 6
+    for scale, least, most in ((SCALES[12], -1e9, 3.), ((SCALES[12] * SCALES[13]) ** .5, 10., 1e9)):
+        p = np.exp(scale * U) / np.exp(scale * U).sum(0)
+        v = np.minimum((p.cumsum(0) < rng.random(20000)).sum(0), J - 1)
+        gain = (Mixture().pay(U, v) - Mixture(8).pay(U, v)).sum()
+        assert least < gain < most and gain > -np.log(178 / 24) - 1, (scale, gain)
+    # the difference of two codes: a plain sum, and its standard error is the spread that new labels give
+    u, v = rng.normal(size=(2, 2000, 400))
+    each = [difference(u[k] + .1, v[k]) for k in range(2000)]
+    assert abs(each[0][0] - sum(u[0] + .1 - v[0])) < 1e-9 and abs(np.std([d for d, _ in each]) / np.mean([e for _, e in each]) - 1) < .06
     assert ends(2000) == [20, 40, 80, 160, 320, 640, 1280, 2000] and ends(8000)[-3:] == [2000, 4000, 8000]
     X = rng.integers(0, 2, (608, 60, P)).astype(np.uint8)
     y = rng.integers(0, J, 60)
@@ -371,6 +403,7 @@ if __name__ == '__main__':
     p.add_argument('--examples', type=int, default=2000)
     p.add_argument('--first', type=int, default=20)
     p.add_argument('--factor', type=float, default=2., help='growth of the blocks')
+    p.add_argument('--finer', type=int, default=1, help='steps of the scales where one was')
     p.add_argument('--gates', type=int, default=1024)
     p.add_argument('--steps', type=int, default=1000)
     p.add_argument('--pick', type=int, default=8)

@@ -1,0 +1,2 @@
+# Coordinating session: both checksums equal; checks of prequential, votes_to_nats, judge_rule and zones_online pass with the new prequential.py.
+# Fashion, random places, seed 1 repeated: shared minus separate -104.7 +-29.5 (present scales), -73.6 +-29.0 (finer), errors +2 +-18 of 3980, as reported.

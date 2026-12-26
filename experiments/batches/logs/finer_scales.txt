@@ -1,0 +1,160 @@
+# finer_scales, report of the batch session
+
+FINER GRID, STANDARD ERRORS, TABLE 1 AGAIN. 48 runs, none failed. With the present scales all 48 totals equal the old ones to the nat, so only the way of paying differs.
+
+ANSWER. 12 of 24 choices are decisions (beyond 2 standard errors). The errors on the same labels point the same way in 10 of the 12. The other two are Fashion with random places, seeds 1 and 2: nats say shared, errors lean to separate by only +2 and +5 of 3980 (+-18), so they are undecided rather than against it. No decided choice is contradicted by a decided error. The grid turned no sign in 24; it only took one decision away (13 before, 12 now).
+
+(2) SHARED MINUS SEPARATE, 4000 labels, 8 times finer (minus = shared better). Seeds 1 2 3 4, * = beyond 2 standard errors over labels
+                nats, finer                 +- each  errors (count of 3980)   +- each
+Digits given    -82* -69* -42 -71*          32       -29 -20 -2 -27            15
+Digits found    -89* -14 +17 -98*           32-35    -45* -22 +15 -32*         15-16
+Digits random   +244* +201* +243* +201*     30-32    +70* +68* +80* +64*       16-17
+Fashion given   +28 -23 +35 -9              35       +50* +50* +50* +35        20-21
+Fashion found   +18 +74* +7 +45             34-36    +31 +57* +54* +31         20
+Fashion random  -74* -67* -19 -26           29       +2 +5 +17 +36             18
+Mean of the 4 seeds: present scales | finer | errors, with +- over labels
+Digits given    -72 +-27 | -66 +-26* | -20 +-11
+Digits found    -51 +-27 | -46 +-26  | -21 +-11
+Digits random  +206 +-19 | +222 +-19* | +71 +-9*
+Fashion given    +9 +-28 | +8 +-28   | +46 +-14*
+Fashion found   +36 +-27 | +36 +-27  | +43 +-13*
+Fashion random  -77 +-19 | -46 +-19* | +15 +-10
+What the finer grid saves in 4000 labels: Fashion random separate 28-34 nats, digits random separate 14-18, digits given and found separate 3-6, everything else -2 to 4.
+
+What this changes in my first report
+- "Separate on Fashion, found places 4/4" was one decision and three leanings. With given places nats decide nothing. On digits, shared is decided in 5 of 8 with a true layout.
+- "The code does not reject sharing along random places on Fashion" stays, but smaller: -46, not -77. Half the seeds decide it.
+- Nats are the WEAKER judge on Fashion: with given places the errors decide for separate in 3 of 4 seeds and in the mean, while nats see +8 +-28. So nats and errors don't contradict each other, but nats can miss a difference in errors that is there. Reporting both is more than cheap insurance here.
+
+PREDICTIONS. Right: 9-14 decided (70%) | digits random 4/4 (90%) | digits given &gt;=3/4 (65%) | Fashion given &lt;=1/4 (80%) | Fashion random &lt;=2/4 (65%) | Fashion random mean between -60 and -25 (75%) | no sign changes on digits (80%). Wrong: all decided choices but at most one have the lower error (75%): it is two.
+
+(3) WHICH EARLIER RESULTS COULD THE GRID HAVE TURNED. Yardstick: 16 nats per 2000 labels, scaled to the labels of each comparison. From the reports only, nothing rerun.
+One line: a few close picks, none of the main results.
+- prequential_picks_structure: border, told against separate, the miss by 8 nats (the one by 55 not). Detail, the picks by the LAST block (told in 7 of 9): 720 labels, yardstick 6 nats; the margins aren't in the report, so check them. The totals there (-114 mean) and all other means (51 and more) are safe.
+- prequential_switch: the counts for detail and the close pairs told/separate, for the same reason. That is where switch, last block and last half differ.
+- predict_rule_*: some acceptances against an unchanged copy. Blocks have 52 to 586 new labels, so the yardstick is 0.4 to 4.7 nats. At most 5 of the 20 changes taken in B had so small a margin over the better of nothing and the unchanged copy: border 1/-13 and 3/2; three 12/10, 2/-6, 5/-8 or 3/-7 can't be sorted without their block sizes, so take this as "look there". Also the refusal strange 50 (22 against 23), and in C the false cut worth 5. The choice of D was made by errors, not nats.
+- common_rule_data: detail from 1000 curves (0 0 0 +6) and detail from 400 (-4 -3 -8 -9; only the first, the third and the fourth exceed the yardstick, barely). Border and the false cuts after 4 and 8 blocks are safe. The z test (proposal A) should be untouched if it doesn't pay through Mixture; I haven't checked its code.
+- convolution_second: none. The closest pairs differ by 75 or more in 4000 labels (yardstick 32).
+Two reservations. 16 nats is about the worst I measured, on images, for a scale midway between two steps. And copies of ONE circuit have nearly the same sharpness, so for predict_rule and common_rule the real effect should be far smaller than the yardstick.
+
+LIMITS. The +- is over labels for these two circuits; the 4 seeds share the same images in the same order. Labels within a block also share a mixture, so they aren't fully independent. 24 tests at 2 standard errors: about one false decision is expected by chance alone if nothing differed.
+
+(1) prequential.py, sha256 of the result b4f0047ec1ddd1892868ae6b898bdffa13955f62775ec8f5f882ca631dc3ae74 (415 lines, 21876 bytes), from c588a44d... Default finer=1 uses the very same SCALES array, and the printed line is unchanged. New: Mixture(finer=1), finer_scales, difference(one, two) -&gt; (sum, standard error), --finer for run. `whole` still uses the present scales. The check passes; it now also tests that finer scales are a code, contain the old ones, and gain only where the best scale lies between two. Unchanged lines in the diff begin with one space.
+-----BEGIN DIFF-----
+--- prequential.py
++++ prequential.py
+@@ -10,7 +10,9 @@
+   each      a circuit for every position
+   net, cnn  networks on the same bits
+   windows   a network that reads the same windows as the circuit and adds up its votes over the positions
+-Calibration: a mixture over 24 scales of the counts (0 = guessing), whose weights only know labels already paid for.
++Calibration: a mixture over 24 scales of the counts (0 = guessing), whose weights only know labels already paid for. Their
++steps are a factor 1.37: a circuit whose best scale lies between two of them pays up to about 16 nats per 2000 labels more
++(images, votes_to_nats.py). --finer 8 puts 8 steps where one was. The default stays 1: older results were paid with it.
+ 
+   python prequential.py check
+   python prequential.py run --task aba --structure told --data 7 --order 1 --examples 2000
+@@ -33,6 +35,20 @@
+ SCALES = np.concatenate([[0.], np.geomspace(.02, 20, 23)])  # times the usual unit of the counts
+ 
+ 
++def finer_scales(finer):
++    """SCALES with every step cut into so many equal ones; the old scales stay among them"""
++    return SCALES if finer == 1 else np.concatenate([[0.], np.geomspace(.02, 20, 22 * finer + 1)])
++
++
++def difference(one, two):
++    """
++    Nats of the same labels under two codes, one minus two, and the standard error of that sum over labels. Beyond 2 of them
++    is a decision about these two circuits; how much circuits of one kind differ among each other is not in it
++    """
++    d = np.asarray(one, float) - np.asarray(two, float)
++    return float(d.sum()), float(d.std(ddof=1) * len(d) ** .5)
++
++
+ def ends(examples, first=20, factor=2.):
+     """Where blocks end: 20, 40, ... and always 2000, 4000, 8000, so that runs with more examples contain those with fewer"""
+     out, n = [], float(first)
+@@ -50,18 +66,19 @@
+ class Mixture:
+     """Bayes over the scales. A block starts from half uniform, half the weights at the end of the last one"""
+ 
+-    def __init__(self):
+-        self.w = np.full(len(SCALES), 1 / len(SCALES))
++    def __init__(self, finer=1):
++        self.finer, self.scales = finer, finer_scales(finer)
++        self.w = np.full(len(self.scales), 1 / len(self.scales))
+ 
+     def table(self, Z, y):
+         """ln p of the true class (scales, examples) for the counts Z (classes, examples), already in their unit"""
+-        L = SCALES[:, None, None] * Z[None]
++        L = self.scales[:, None, None] * Z[None]
+         L = L - L.max(1, keepdims=True)
+         return np.take_along_axis(L, y[None, None], 1)[:, 0] - np.log(np.exp(L).sum(1))
+ 
+     def pay(self, Z, y):
+         """Nats for the labels y in turn, each scale weighted by what it said about the labels before"""
+-        start = np.log(.5 * self.w + .5 / len(SCALES))
++        start = np.log(.5 * self.w + .5 / len(self.scales))
+         L = self.table(Z, y)
+         total = np.concatenate([start[:, None], start[:, None] + np.cumsum(L, 1)], 1)
+         top = total.max(0)
+@@ -74,7 +91,7 @@
+         """Mean nats on other curves, paid as blocks of this size that all start from the present weights"""
+         size, out = min(size, len(y)), []
+         for i in range(0, len(y) - size + 1, size):
+-            other = Mixture()
++            other = Mixture(self.finer)
+             other.w = self.w
+             out.append(other.pay(Z[:, i:i + size], y[i:i + size]).mean())
+         return float(np.mean(out))
+@@ -276,7 +293,7 @@
+         order = np.random.default_rng([a.data, a.order, 1]).permutation(8000)[:a.examples]
+         B, Bt = (np.concatenate([np.pad(g.astype(np.float32), ((0, 0), (0, 0), (0, 40 - g.shape[2]))) for g in groups]).transpose(1, 0, 2) for groups in encode(ks.ENCODING, x, (x, xt)))
+         B = B[order]
+-    mix, lines, total, expected, start = Mixture(), [], 0., 0., 0
++    mix, lines, total, expected, start = Mixture(a.finer), [], 0., 0., 0
+     for k, end in enumerate(ends(a.examples, a.first, a.factor)):
+         begun = time.perf_counter()
+         if not k:
+@@ -298,7 +315,7 @@
+         expected += test * (end - start)
+         lines.append(f'{start}-{end}: {nats.sum():.1f} total {total:.1f} per {nats.mean():.3f} test {test:.3f} wrong {here:.1f} test {error:.1f} expected {expected:.1f}{facts} {time.perf_counter() - begun:.0f}s')
+         start = end
+-    print(f'{a.task} {a.structure} data {a.data} order {a.order} seed {a.seed} ' + (f'width {a.width} decay {a.decay:g} steps {a.net_steps}' if net else f'price {a.price:g} steps {a.steps} gates {a.gates}'), *lines, sep=' | ', flush=True)
++    print(f'{a.task} {a.structure} data {a.data} order {a.order} seed {a.seed} ' + (f'width {a.width} decay {a.decay:g} steps {a.net_steps}' if net else f'price {a.price:g} steps {a.steps} gates {a.gates}') + ('' if a.finer == 1 else f' finer {a.finer}'), *lines, sep=' | ', flush=True)
+ 
+ 
+ def whole(a):
+@@ -331,6 +348,21 @@
+     assert a1.sum() &lt;= -Mixture().table(Z, y).sum(1).max() + np.log(48)
+     # the length expected on other curves: a block that is the whole set costs what paying for it costs
+     assert abs(Mixture().expect(Z, y, 200) - a1.mean()) &lt; 1e-12 and abs(Mixture().expect(Z, y, 100) - (Mixture().pay(Z[:, :100], y[:100]).mean() + Mixture().pay(Z[:, 100:], y[100:]).mean()) / 2) &lt; 1e-12
++    # finer scales: a code as well, the old scales are among them, never much worse, and better where the best scale lies between two
++    fine = Mixture(8)
++    assert fine.scales.size == 178 and np.allclose(fine.scales[1::8], SCALES[1:]) and np.array_equal(Mixture(1).scales, SCALES)
++    s = sum(np.exp(-Mixture(8).pay(Z[:, :2], np.array(l)).sum()) for l in np.ndindex(J, J))
++    assert abs(s - 1) &lt; 1e-9 and abs(fine.expect(Z, y, 200) - Mixture(8).pay(Z, y).mean()) &lt; 1e-12
++    U = rng.normal(size=(J, 20000)) * 6
++    for scale, least, most in ((SCALES[12], -1e9, 3.), ((SCALES[12] * SCALES[13]) ** .5, 10., 1e9)):
++        p = np.exp(scale * U) / np.exp(scale * U).sum(0)
++        v = np.minimum((p.cumsum(0) &lt; rng.random(20000)).sum(0), J - 1)
++        gain = (Mixture().pay(U, v) - Mixture(8).pay(U, v)).sum()
++        assert least &lt; gain &lt; most and gain &gt; -np.log(178 / 24) - 1, (scale, gain)
++    # the difference of two codes: a plain sum, and its standard error is the spread that new labels give
++    u, v = rng.normal(size=(2, 2000, 400))
++    each = [difference(u[k] + .1, v[k]) for k in range(2000)]
++    assert abs(each[0][0] - sum(u[0] + .1 - v[0])) &lt; 1e-9 and abs(np.std([d for d, _ in each]) / np.mean([e for _, e in each]) - 1) &lt; .06
+     assert ends(2000) == [20, 40, 80, 160, 320, 640, 1280, 2000] and ends(8000)[-3:] == [2000, 4000, 8000]
+     X = rng.integers(0, 2, (608, 60, P)).astype(np.uint8)
+     y = rng.integers(0, J, 60)
+@@ -371,6 +403,7 @@
+     p.add_argument('--examples', type=int, default=2000)
+     p.add_argument('--first', type=int, default=20)
+     p.add_argument('--factor', type=float, default=2., help='growth of the blocks')
++    p.add_argument('--finer', type=int, default=1, help='steps of the scales where one was')
+     p.add_argument('--gates', type=int, default=1024)
+     p.add_argument('--steps', type=int, default=1000)
+     p.add_argument('--pick', type=int, default=8)
+-----END DIFF-----
+votes_to_nats.py follows. Nothing is running. No commits, pushes or posts.
