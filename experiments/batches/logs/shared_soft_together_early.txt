@@ -1,0 +1,24 @@
+# shared_soft_together_early, report of the batch session
+
+STAGE 3, NEXT STEP: early sign on seed 7. Soft tables with both layers trained together find the part from nothing, and survive the cut. One finished start, so not a claim yet.
+
+HOW. Every entry of g1 and g2 is a rate between 0 and 1. The expected counts are computed exactly for independent places: a sum over all tap values, no sampling. One linear reader per task; Adam at a constant rate, all images at every step. In the last third all logits are multiplied up to 10x. Then each rate is cut to 0 or 1 and the readers are refitted. Same wiring and same table sizes as the scored tables (g1: 2 x 512, g2: 2 x 512), same 16,000 images, matched world.
+Check: with hard tables the program gives exactly the counts of compose.py, and the known answer scores held-out 10.1 | LL 3.3.
+
+Held-out error | "is there an LL" error:
+start 0, soft:                    500 steps 11.1 | 9.6;  1000 steps 7.0 | 3.1;  3000 steps 7.1 | 3.2
+start 0, cut, linear reader:      11.9 | 8.6
+start 0, cut, COUNTING reader:    12.9 | 8.4   (B4's mark is 10; the flip learner reached it in 0 of 96 starts)
+start 1, soft, still running:     500 steps 5.9 | 1.8
+Time: 6.4 minutes for 3000 steps on a shared CPU, and 1000 may be enough. The real network took 12000-24000 steps, 7-16 minutes, to get below LL 10.
+
+ONE FAILURE: g1 with 4 symbols (g2 then has 4^5 = 1024 entries per output; g1 costs 2 bits per window, the same 1024 bits as now). Start 0 soft 12.4 | 9.5, but after the cut 27.0 | 31.9. Two of the commonest windows were still undecided, about 73:27. I now sharpen to 100x.
+
+RUNNING NOW, 1500 steps, 100x: together, 8 starts; g1 trained alone, cut and frozen, then g2 (your control that separates "soft" from "together"), 4 starts; 4 symbols, 4 starts; 8 symbols, 1 start (3 bits per window; g2 has 32768 entries per output). After that the hard control (b), g1 still updated through g2, and the cell with 40 tasks at 800 images each.
+
+NETWORK, doubling, rate .03: longer is not better at a constant rate.
+start 0: 24000 steps 11.0 | 6.5, 36000 steps 14.0 | 12.9
+start 1: 24000 steps 21.4 | 20.2, 36000 steps 33.4 | 46.5, so it fell back to blind
+Rate .01, start 0: 24000 steps 9.5 | 4.9.
+So "the steps at which the error stops falling" must be a snapshot chosen on the held-out images of the learning tasks, not the last step. Probably at rate .01; its other starts still have to run. I send the frozen line with my B6 numbers before any scored network run.
+I dropped the remaining long runs of the binary network at rate .01 (start 0: 34.1 | 48.7 at 12000). It still gets 48000 steps at .03.
