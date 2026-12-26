@@ -30,6 +30,7 @@ integer arithmetic. Net builds such comparisons from two-input gates and counts 
 
 --held 2000 keeps that many further examples out of the training set and measures on them instead of the test curves.
 --pool 16000 --rest measures on the 12000 drawn but unused curves and the 2000 test curves; what is learned stays the same.
+With --held 2000 as well: on the 12000 and the 2000 held ones, not on the test curves.
 --batch, --price: learn on a changing part of the examples; charge for gates and free units in use.
 
 A network as teacher. `window --exact` reads exactly the input bits of the circuit's window (without it the filters of
@@ -73,10 +74,10 @@ def curves(examples, seed, pool=0, tests=2000):
 def load(a, world=lambda z: z):
     """Training curves, classes, and the curves and classes to measure on: the test curves, or with --held others from the training part. world: a change of all curves"""
     x, y, xt, yt = curves(max(a.examples, a.pool) + a.held, a.data)
-    if a.held:
+    if getattr(a, "rest", False):  # the held ones are the last of x
+        xt, yt = (x[a.examples:], y[a.examples:]) if a.held else (np.concatenate([x[a.examples:], xt]), np.concatenate([y[a.examples:], yt]))
+    elif a.held:
         xt, yt = x[-a.held:], y[-a.held:]
-    elif getattr(a, "rest", False):
-        xt, yt = np.concatenate([x[a.examples:], xt]), np.concatenate([y[a.examples:], yt])
     x, y, xt = world(x[:a.examples]), y[:a.examples], world(xt)
     if a.round:
         lo, hi = np.quantile(x, [.001, .999])
@@ -910,7 +911,7 @@ if __name__ == '__main__':
     p.add_argument('--keep', default='', help='file for the free units in use; --encoding kept:FILE reads them')
     p.add_argument('--held', type=int, default=0, help='measure on so many examples kept out of the training part, not on the test curves')
     p.add_argument('--pool', type=int, default=0, help='draw so many training examples and use the first --examples: the same held ones for all sizes')
-    p.add_argument('--rest', action='store_true', help='measure on the examples of --pool that are not learned from as well: they come first, then the test curves')
+    p.add_argument('--rest', action='store_true', help='measure on the examples of --pool that are not learned from as well: they come first, then the test curves or those of --held')
     p.add_argument('--round', type=int, default=0, help='bits per number, 0: real numbers')
     p.add_argument('--grid', type=int, default=0, help='free units are comparisons of whole numbers with thresholds on this grid')
     p.add_argument('--batch', type=int, default=0, help='learn on so many examples at a time, 0: all')

@@ -1,0 +1,129 @@
+# teacher_round10, report of the batch session
+
+REPORT round 10: the two parts of C, and fairness to labels. All 26 lines finished 04:16 UTC, no run failed.
+
+**In short:** each part of C alone gives about two thirds of its gain over labels, and they overlap. Together they are a little better than either alone. Twice the steps with half the pick does not help labels. C with 4096 gates still beats labels at 8192 on the mean, using about a third fewer gates.
+
+## (a) Results: all TUNING data, nothing here is a final test
+Data 7 and 94, circuit seeds 1-2, 6 settings, each run once per seed. Error in % on 14,000 curves (12,000 pool curves never learned from + the 2000 held ones; no test curve). Single seeds in brackets.
+
+| setting (8192 gates, 1000 steps, pick 64 unless noted) | data 7 | data 94 | mean | 2 circuits added | gates in use | r | seconds |
+|---|---|---|---|---|---|---|---|
+| L: labels | 2.70 (2.56 2.84) | 3.05 (3.00 3.11) | 2.88 | 2.59 | 4257-4405 | - | 8350-8850 |
+| L32: labels, pick 32, 2000 steps | 2.70 (2.69 2.71) | 3.05 (3.01 3.09) | 2.88 | 2.60 | 4160-4211 | - | 9190-9280 |
+| K: per-curve loss on teachers' probabilities only | 2.49 (2.35 2.64) | 2.72 (2.54 2.89) | 2.61 | 2.39 | 4361-4398 | .79-.81 | 9040-9640 |
+| V: votes per position only | 2.41 (2.30 2.53) | 2.85 (2.77 2.92) | 2.63 | 2.55 | 5380-5445 | .975-.977 | 660-700 |
+| Q: C with 4096 gates | 2.59 (2.59 2.60) | 2.86 (2.86 2.87) | 2.73 | 2.62 | 2790-2807 | .956-.959 | 2240-2510 |
+| C: both parts | 2.31 (2.34 2.27) | 2.67 (2.67 2.67) | 2.49 | 2.45 | 5284-5337 | .973 | 4120-4390 |
+| teacher networks | 1.94 | 2.30 | 2.12 | 2.11 | - | - | - |
+
+Differences (95% range: bootstrap over the curves, circuits held fixed):
+
+| | data 7 | data 94 | mean |
+|---|---|---|---|
+| L - C | 0.40 (0.20 to 0.59) | 0.38 (0.19 to 0.58) | 0.39 (0.25 to 0.53) |
+| L - K | 0.21 (0.06 to 0.36) | 0.34 (0.17 to 0.49) | 0.27 (0.16 to 0.38) |
+| L - V | 0.29 (0.10 to 0.48) | 0.21 (0.00 to 0.40) | 0.25 (0.11 to 0.38) |
+| K - C | 0.19 (0.01 to 0.36) | 0.05 (-0.12 to 0.21) | 0.12 (-0.01 to 0.24) |
+| V - C | 0.11 (-0.01 to 0.23) | 0.18 (0.05 to 0.30) | 0.14 (0.06 to 0.23) |
+| V - K | -0.08 (-0.25 to 0.10) | 0.13 (-0.05 to 0.31) | 0.03 (-0.10 to 0.15) |
+| L - L32 | 0.00 (-0.15 to 0.16) | 0.00 (-0.16 to 0.16) | 0.00 (-0.11 to 0.11) |
+| L32 - C | 0.40 (0.20 to 0.59) | 0.38 (0.18 to 0.58) | 0.39 (0.25 to 0.53) |
+| L - Q | 0.11 (-0.08 to 0.31) | 0.19 (-0.01 to 0.38) | 0.15 (0.01 to 0.29) |
+| C - teachers | 0.37 (0.24 to 0.51) | 0.37 (0.22 to 0.53) | 0.37 (0.27 to 0.48) |
+
+L and L32 have exactly equal means by coincidence, not by a mistake. They get 359+398 against 377+380 curves wrong on data 7, and 420+435 against 422+433 on data 94, and they choose different classes on about 280 curves per seed.
+
+On the 2000 held curves alone, which these ranges include: L 2.65, L32 2.71, K 2.33, V 2.33, Q 2.36, C 2.10. L - C is 0.55 there. On the 14,000 it is 0.39.
+
+Predictions against results:
+
+| | predicted | result |
+|---|---|---|
+| L, K, V, C | 2.8, 2.6, 2.6, 2.3 | 2.88, 2.61, 2.63, 2.49 |
+| L32, Q, teachers | 2.75, 2.55, 1.9 | 2.88, 2.73, 2.12 |
+| L - C | 0.5 | 0.39 |
+| L - K and L - V above 0 on both data seeds | 60% | yes |
+| each part's share of L - C | about 40% | 70% and 64% |
+| C better than K and V on the mean | 85% | yes, but the range for K - C just includes 0 |
+| L32 - C above 0 on both | 90% | yes |
+| Q better than L on the mean with fewer gates | 85% | yes |
+| r of V and K | .970, .6 | .976, .80 |
+
+I was wrong about the shares: I expected the parts to nearly add up. Their gains add up to 0.52 against 0.39 for C, an overlap of 0.13 (-0.01 to 0.27).
+
+## (b) Conclusions, and what speaks against them
+1. **Both parts work alone, and about equally well.** V - K is 0.03 and its sign differs between the data seeds, so I can't say which is better.
+2. **Having both is probably slightly better:** 0.12 over K and 0.14 over V. That is small, and not clear for K.
+3. **V is by far the cheapest:** about 670 s against 4100 to 4400 s for C and about 8500 s for labels, plus about 350 s for the two teachers. It gets about two thirds of the gain.
+4. **Fairness, setting:** the alternative setting for labels changes nothing. This is one alternative, not a search. Other settings (sharpness, batch size, --price, stopping early) are untested, so the caveat is weaker but not gone.
+5. **Fairness, gates:** more gates in use do not explain C's whole gain. Q uses about 2800 against about 4300 for labels and is still better by 0.15 on the mean. But that is less than half of C's gain, the range on each data seed includes 0, and the added votes show no advantage (L - Q = -0.04). K uses about as many gates as labels (about 4380 against 4320) and is 0.27 better, which is the cleaner comparison at equal gates. I did not run labels with more gates.
+
+Against all of this:
+- **With two circuits added, much of the gain goes away here:** L - C 0.14 (-0.02 to 0.30), and exactly 0.00 on data 94. L - V is 0.04 (-0.12 to 0.19), L - K 0.19 (0.06 to 0.32). Circuits taught by position are more alike, so adding them helps less. In the final test L - C with added votes was 0.33 (0.22 to 0.45), so the size of this is uncertain.
+- Only 2 data seeds and 2 circuit seeds. The ranges leave out the variation from learning again and from new data. Seeds of K differ by up to 0.35, more than most differences between settings.
+- Several comparisons were made on the same curves, without correction.
+- Setting and data are the ones C was tuned on. The final test on 107-110 covers C against labels only, not V, K, L32 or Q.
+- **Correction to my last report:** I wrote that the tuning estimate (0.55) did not shrink in the final test (0.54). The 0.55 came from 2000 curves. On 14,000 curves the tuning data give 0.39 (0.25 to 0.53). The final result stands, but the match was partly luck.
+- V teaches one circuit to copy votes position by position; why K, with r only .80, does equally well is not explained. So a high r is not needed for a low error.
+
+If you want to follow one thing up, I suggest a registered test of V or K against labels on new data seeds, since V costs so little. I would need data seeds from you.
+
+## (c) Files
+**Diff of experiments/input_bits.py**, on top of the --rest version you applied.
+sha256 before: 2a4a318238d25cbb32809415a5cd3e2d15cab9c9b8dc7237e947d67fe2a1be38
+sha256 after:  afffec759a4dc943f750ba913b1f68a817657ada4a57b6f3e2196afe43db8a85 (used for all 26 runs)
+
+```diff
+--- a/experiments/input_bits.py
++++ b/experiments/input_bits.py
+@@ -30,6 +30,7 @@ integer arithmetic. Net builds such comparisons from two-input gates and counts
+ 
+ --held 2000 keeps that many further examples out of the training set and measures on them instead of the test curves.
+ --pool 16000 --rest measures on the 12000 drawn but unused curves and the 2000 test curves; what is learned stays the same.
++With --held 2000 as well: on the 12000 and the 2000 held ones, not on the test curves.
+ --batch, --price: learn on a changing part of the examples; charge for gates and free units in use.
+ 
+ A network as teacher. `window --exact` reads exactly the input bits of the circuit's window (without it the filters of
+@@ -75,10 +76,10 @@ def curves(examples, seed):
+ def load(a, world=lambda z: z):
+     """Training curves, classes, and the curves and classes to measure on: the test curves, or with --held others from the training part. world: a change of all curves"""
+     x, y, xt, yt = curves(max(a.examples, a.pool) + a.held, a.data)
+-    if a.held:
++    if a.rest:  # the held ones are the last of x
++        xt, yt = (x[a.examples:], y[a.examples:]) if a.held else (np.concatenate([x[a.examples:], xt]), np.concatenate([y[a.examples:], yt]))
++    elif a.held:
+         xt, yt = x[-a.held:], y[-a.held:]
+-    elif a.rest:
+-        xt, yt = np.concatenate([x[a.examples:], xt]), np.concatenate([y[a.examples:], yt])
+     x, y, xt = world(x[:a.examples]), y[:a.examples], world(xt)
+     if a.round:
+         lo, hi = np.quantile(x, [.001, .999])
+@@ -912,7 +913,7 @@ if __name__ == '__main__':
+     p.add_argument('--keep', default='', help='file for the free units in use; --encoding kept:FILE reads them')
+     p.add_argument('--held', type=int, default=0, help='measure on so many examples kept out of the training part, not on the test curves')
+     p.add_argument('--pool', type=int, default=0, help='draw so many training examples and use the first --examples: the same held ones for all sizes')
+-    p.add_argument('--rest', action='store_true', help='measure on the examples of --pool that are not learned from as well: they come first, then the test curves')
++    p.add_argument('--rest', action='store_true', help='measure on the examples of --pool that are not learned from as well: they come first, then the test curves or those of --held')
+     p.add_argument('--round', type=int, default=0, help='bits per number, 0: real numbers')
+     p.add_argument('--grid', type=int, default=0, help='free units are comparisons of whole numbers with thresholds on this grid')
+     p.add_argument('--batch', type=int, default=0, help='learn on so many examples at a time, 0: all')
+```
+
+Checks: `input_bits.py check` passes. The reruns of L and C (both data seeds), Q (data 7) and the teachers equal the earlier runs exactly on the last 2000 columns, and the teacher weights are identical. No test curve is among the measured ones (checked for data 7).
+
+**The list** (26 lines; not a file in the repository). Every line is built from these pieces; D is 7 or 94, s is 1 or 2, FOLDER is a scratchpad folder:
+```
+teachers: input_bits.py window --data D --held 2000 --pool 16000 --rest --round 6 --encoding whole:4+pairs:2:1,2,3,4 --stride 1 --exact --width 512 --rate 1e-3 --decay 1 --window 8 --epochs 100 --seeds 1 2 --save FOLDER/tD --votes FOLDER/tD
+circuits: input_bits.py circuit --data D --held 2000 --pool 16000 --rest --round 6 --encoding whole:4+pairs:2:1,2,3,4 --window 8 --stride 1 --inputs .5 --single --batch 2000 --sharp0 1.4 --sharp 1.4 SETTING --votes FOLDER/NAME --seeds s
+SETTING, with TEACH = --teacher FOLDER/tD.1.npz,FOLDER/tD.2.npz
+  L    --gates 8192 --steps 1000 --pick 64
+  L32  --gates 8192 --steps 2000 --pick 32
+  K    --gates 8192 --steps 1000 --pick 64 TEACH
+  V    --gates 8192 --steps 1000 --pick 64 TEACH --local 1 --pooled 0
+  C    --gates 8192 --steps 1000 --pick 64 TEACH --local 1
+  Q    --gates 4096 --steps 1000 --pick 64 TEACH --local 1
+```
+The circuits read the teachers of the earlier rounds, which have the same weights as the ones made by the first line.
+
+How it ran: three at a time with KEEP_STATE. The 2-hour limit stopped it six times, and it continued from the saved states. I looked at error rates only after all 26 lines were done. Nothing was committed, pushed or posted.
