@@ -1,0 +1,61 @@
+# zones_online_scale_final, report of the batch session
+
+FINAL: zones at scale. 96 of 96 runs, no failures (42 of the first list, 54 added: three with seeds 2 3 4 to 8000 curves, border and one with seeds 2 3 4 to 2000). Data 7 and 50 only.
+
+ANSWER. `one` is never cut (24 of 24). Border: exact in 19 of 24 at 2000 curves, 6 of 6 at 8000. Three: exact in 4 of 24 at 2000, 18 of 24 at 8000. Data bring the third region, gates do not. The remaining defect does not go away with data: of the 6 inexact runs, 5 carry a wrong division and none was repaired by 8000 curves; 1 never got its third zone.
+
+THREE, found, 8000 curves. exact at 2000/4000/8000 | curve at which first exact | agree | nats | test
+d50 s1: 1024 0/1/1 2600 1.00 3071 3.8 | 4096 0/0/1 4700 1.00 2667 3.6 | 8192 0/0/1 7300 1.00 2727 2.6
+d50 s2: 1024 0/1/1 2900 1.00 3129 3.8 | 4096 1/1/1 2000 1.00 2591 3.5 | 8192 0/1/1 2200 1.00 2612 3.2
+d50 s3: 1024 0/0/0 2800, lost at 2900 .92 3163 5.2 | 4096 0/0/0 1300, lost at 1400 .82 2754 3.9 | 8192 1/1/1 1900 1.00 2592 3.0
+d50 s4: 1024 0/1/1 2800 1.00 3162 4.9 | 4096 0/1/1 2400 1.00 2471 3.0 | 8192 0/0/0 never .90 2492 3.1
+d7 s1: 1024 0/0/0 never .89 3345 5.9 | 4096 0/0/1 4300 1.00 2755 3.5 | 8192 0/0/0 never .91 2677 3.1
+d7 s2: 1024 0/1/1 3200 1.00 3196 5.0 | 4096 0/1/1 3600 1.00 2830 3.9 | 8192 0/1/1 3900 1.00 2803 2.9
+d7 s3: 1024 0/1/1 3000 1.00 3196 4.6 | 4096 1/1/1 1100 1.00 2671 3.1 | 8192 1/1/1 1200 1.00 2546 3.0
+d7 s4: 1024 0/1/1 3700 1.00 3158 4.7 | 4096 0/0/0 never, two zones .69 2847 4.2 | 8192 0/0/1 6900 1.00 2841 3.2
+Exact at the end by gates: 7, 5, 6 of 8 (1024, 4096, 8192).
+
+FOUND / TOLD / NEVER, seed 1, 8000 curves: nats, (test)
+three d50: 1024 3071 / 2873 / 7967 (3.8 / 5.3 / 29.5) | 4096 2667 / 2441 / 7044 (3.6 / 3.7 / 21.4) | 8192 2727 / 2360 / 6803 (2.6 / 3.3 / 21.4)
+three d7: 1024 3345 / 3067 / 8486 (5.9 / 5.2 / 29.2) | 4096 2755 / 2547 / 6987 (3.5 / 3.9 / 22.7) | 8192 2677 / 2456 / 6738 (3.1 / 3.5 / 21.8)
+border d50: 1024 2425 / 2478 / 2936 (3.9 / 4.8 / 5.9) | 4096 2194 / 1964 / 2413 (2.8 / 2.9 / 3.9) | 8192 2029 / 1985 / 2309 (2.8 / 2.6 / 3.5)
+border d7: 1024 2570 / 2527 / 3138 (4.6 / 5.6 / 6.2) | 4096 2173 / 2073 / 2347 (3.0 / 3.2 / 4.6) | 8192 2047 / 1968 / 2303 (3.2 / 3.0 / 4.7)
+
+BORDER at 2000, seeds 1-4, both data: exact 6, 6, 7 of 8. The 5 others: 2 not yet cut (4096, seed 1), 3 cut muddled at 300-600 curves (positions 30-32 or 30-31 with the wrong side); none of these 3 was repaired by 2000. In 2 of them the join has z +4.0 at the end, so it is held apart, correctly, but the move of the wrong positions gets z at most 1.7 and 0.5.
+
+LEFTOVER DIVISIONS, your point (1). three at 8000, z of the missing step at the end [its best value since the last change; needed: join &lt; -3, move &gt; 3]:
+- d7 s1 1024, C in two zones: join +0.01 [-2.11]. The mistake is from the muddled first cut at 400.
+- d7 s1 8192, position 32 in the wrong zone since 700: best move of any position 0.59 [1.59].
+- d50 s3 1024, A cut in two at 2900 (z 3.52): join +7.17 [-0.04].
+- d50 s3 4096, true regions B and C joined at 1400 (z -3.12), muddled after: join of its two C zones +2.22 [+1.24], best move 0.42 [1.40].
+- d50 s4 8192, position 29 in the wrong zone since 500: best move 0.83 [1.13].
+- d7 s4 4096, third zone missing: z of the true cut 2.78, never over 3.
+So 5 of 24 with an unrepaired wrong division; repaired: 0.
+A SECOND FALSE JOIN, not in my correction: d50 s4 8192, zone C (without position 29) joined to A at 2200, z -3.2. It was cut again at 3900. This was 1500 curves after the last change, so my reading "only 100 curves of evidence" fits the two seed 3 cases but not this one. True regions joined: 2 of 24 runs; a true region cut by a direct cut: 1 of 24.
+
+THE JUDGE. z at the true cut, never divided, 256 gates judged, seed 1 (d50, d7):
+border at 2000: 1024 7.0, 6.0 | 4096 3.4, 3.2 | 8192 4.6, 4.5; at 8000: 13.3, 13.2 | 8.4, 7.1 | 8.0, 7.9.
+three, best true cut, at 2000: 15.2, 14.7 | 14.6, 12.4 | 13.4, 13.8; at 8000: 34.7, 37.2 | 30.0, 27.4 | 27.5, 26.8.
+So it grows about like the root of the curves and is lower in bigger circuits.
+Largest z at a false cut (proposals, halves and every second position of zones that hold one region): one 2.14 / 2.27 / 2.50 (1024 / 4096 / 8192), border 2.74 / 2.33 / 1.83, three 3.52 / 3.31 / 3.13. The 3.31 and 3.13 are cuts I only watched, not proposals of the rule. Told from the start: at most 1.11 anywhere. No growth with gates; on three the values over 3 all come after 2000 curves.
+--MANY: judging 1024 gates instead of 256 adds little on border at 8000: +1.1, +1.3 at 4096 and +0.1, +0.7 at 8192. --many need not grow with the gates; it was not tested as a rule that decides, only watched.
+
+TIME, your point (2). 8192 gates, 8000 curves, 3-4 runs side by side: found 1794-1924 s, never divided 1893-2039 s after taking off my extra looks (633-735 s). So finding costs no visible time against never; differences of this size are load on the machine. Judging's share, found, 1024 / 4096 / 8192: three 51 / 40 / 28 %, border 40 / 28 / 21 %, one 27 / 17 / 12 % (means over the two data sets, seed 1).
+
+PREDICTIONS AGAINST OUTCOMES
+1 one never cut: HELD.
+2 border exact at 2000 in 4 of 6: held, 4. But I also said cut in 6 of 6: WRONG, 4 of 6 (my interim said this prediction held; it held only for "exact"). At 8000 5 of 6: 6. 8192 at least as often exact as 1024: held.
+3 three (seed 1): third zone at 2000 at most 1 of 6: 0. At 8000 4 (3-6): 6. Exact 2 (0-4): 4. Data more than gates: held.
+4 z at the true cut on border about 4 at 2000 (2.5-6): one of six outside (7.0). About 7 at 8000 (4-11): both 1024 values outside (13). "Slower than the root": WRONG for 4096, not clear for the others. 8192 against 1024 .6-1.0: about .65-.75 at 2000, .60 at 8000, at the edge. 1024 judged gates add 1.0-1.5 at 8192: WRONG, +0.1 and +0.7.
+5 false z below 3 everywhere: WRONG (3.52 decided, 3.31 and 3.13 watched). No growth with gates: held.
+6 --many 256 enough on border at 8192: held.
+7 judging's share: right for three at 1024, too low for three at 4096 and 8192, too high for one.
+8 found below never 12 of 12: HELD. Found minus told on border +50 to +300: only 3 of 6 inside (-53, 230, 44, 43, 100, 79). On three +150 to +700: held (198-367). More gates pay less: held except three d50 found, 8192 (2727) against 4096 (2667).
+Added seeds (written before they ran): third region separated at 8000 in 16 of 18 (13-18): 17, one of them only partly. At 2000 in 2 (0-5): 4 exact, 5 with the muddled one. Exact at the end 11 (7-15): 14. No order by gates in the curve of the third cut, medians within a factor 1.5: held, about 2850 / 3000 / 3600. Border exact at 2000 12 of 18 (8-16): 15. one 0 cuts: held.
+
+CAUTIONS. Seed 1 of data 7 at the defaults was known before the predictions. The 2000 and 4000 columns are earlier readings of the same runs. --steps 60 and --pick 8 are fixed, so a gate in a bigger circuit is changed less often. Seeds change the regions as well as the learning. Never and told have seed 1 only. Data 7 and 50 are tuning data.
+Setup: 4 CPUs, 14.0 GB limit, --block not scaled, scratch copy that decides the same, runs continued from saved states after three 2-hour stops. Nothing committed, pushed or posted. The raw lines of all 96 runs are here if you want them.
+
+NEXT: your 18 runs with predict_rule.py and structure_learner.py --last 1. In both files --seed sets the regions AND the learning, so I start them through a small wrapper outside the repository that keeps the regions of seed 3 (or 2) and varies only the learning; with equal seeds it gives the same end as the files themselves (checked on a small run each). I am timing them now; predictions and the learning time per block follow before the batch.
+
+# NOTE by the coordinating session: counted from the table above, exact at the end is 6, 6, 6 of 8 (1024, 4096, 8192), not 7, 5, 6; the sum 18 of 24 is right.
