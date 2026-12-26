@@ -1,0 +1,48 @@
+# judge_rule_146_149_verdict, report of the batch session
+
+REGISTERED TEST DONE: THE VERDICT IS HELD, D 7 OF 7 (6 needed). But D beats `zones` only within the noise, and the secondary method C has the clearly lower mean (7.65 against 8.43). 168 of 168 runs finished, none failed or repeated, the lines equal the registered list, no result read before all were done. registered.log sha256 7b98056264be16fc114b62c1a92f4bbe4bf79eb1a2cebbf574467f9e39fd19aa (553 KB, stays here).
+
+TEST ERROR %, mean (data 146 147 148 149)
+        D                        C                      fixed                       told                     zones                     learned
+one      6.10 (6.2 6.5 6.2 5.5)   6.13 (7.2 5.1 6.4 5.8)  6.15 (7.0 5.9 5.9 5.8)      5.73 (6.6 5.8 4.8 5.7)   5.93 (6.7 6.0 5.2 5.8)    5.95 (7.2 5.6 5.2 5.8)
+border   7.45 (8.3 6.7 7.9 6.9)   7.43 (7.4 7.8 7.3 7.2) 19.73 (21.6 14.8 18.2 24.3)  8.25 (8.5 7.8 8.1 8.6)   8.48 (8.5 8.9 8.6 7.9)   13.93 (12.2 12.2 16.6 14.7)
+three   11.58 (12.2 12.1 10.6 11.4) 8.33 (8.9 7.2 8.6 8.6) 35.70 (35.9 33.6 39.1 34.2) 10.03 (10.7 9.2 9.4 10.8) 12.93 (12.3 13.1 12.3 14.0) 17.90 (17.8 18.1 18.9 16.8)
+aba      7.48 (8.5 7.0 7.1 7.3)   7.10 (7.1 7.0 7.8 6.5) 40.58 (41.9 35.6 41.6 43.2)  8.50 (9.9 7.4 8.4 8.3)   8.13 (8.2 7.2 8.8 8.3)   14.50 (15.3 13.7 15.8 13.2)
+detail   7.70 (8.6 7.0 7.1 8.1)   8.25 (8.7 6.9 8.6 8.8)  7.93 (8.5 7.4 7.4 8.4)      7.38 (7.5 7.4 7.2 7.4)   7.15 (6.8 7.0 7.0 7.8)    7.50 (8.2 7.5 7.3 7.0)
+strange  9.40 (13.8 8.2 7.8 7.8)  8.00 (8.3 8.2 8.5 7.0) 11.68 (12.8 9.8 12.2 11.9)   8.90 (9.1 8.7 9.0 8.8)   9.33 (8.9 9.4 9.1 9.9)   12.00 (14.2 9.7 11.5 12.6)
+random   9.30 (6.9 10.5 12.0 7.8) 8.30 (7.8 10.5 7.8 7.1) 10.28 (10.3 10.0 10.5 10.3) 8.63 (8.9 7.7 9.4 8.5)   8.85 (8.7 7.8 9.7 9.2)   10.35 (10.0 8.9 10.9 11.6)
+mean     8.43                     7.65                   18.86                        8.20                     8.68                     11.73
+
+VERDICT, D minus the best untold mean (that was `zones` on all 7): one +.175, border -1.025, three -1.350, aba -.650, detail +.550, strange +.075, random +.450. All within 1.0.
+Leaving out one data set at a time gives 6, 7, 7, 6 of 7, so it does not hang on one data set. By the same rule C would have 6 of 7 (misses detail by +1.10). Reported only.
+
+DIFFERENCES over all 28 cells, +- standard error over the 4 data sets
+D - zones -.25 +- .36   C - zones -1.04 +- .23   C - D -.78 +- .18   D - told +.23 +- .24   C - told -.55 +- .22
+C - D by task: three -3.25, strange -1.40, random -1.00, aba -.38, border -.03, one +.02, detail +.55. In single cells C is better in 14, worse in 11, equal in 3: its lead is a few large gaps.
+
+REGIONS, adjusted Rand (146 147 148 149)
+        D                C                zones
+one      1 1 1 1          1 1 1 1          1 1 0 1
+border   .65 1 .66 1      1 1 1 1          .88 1 1 .88
+three    .61 .52 .59 .61  1 1 1 1          .61 .49 .59 .55
+aba      1 1 1 1          1 1 1 1          1 .76 .88 .88
+detail   0 .25 0 0        0 0 .46 -.1      0 .54 0 0
+strange  0 1 1 .66        .66 1 .76 1      .66 .88 1 .76
+random   1 0 0 .47        1 0 .66 1        1 1 .88 .66
+Exact on the 20 cells of border, three, aba, strange, random: D 9, C 16, zones 6. `one` divided at the end: D 0 of 4, C 0 of 4, zones 1 of 4. D accepted no cut on one at any time.
+
+PROCESSOR TIME, mean s per run: D 241, C 271, fixed 281, told 263, zones 277, learned 255. The others had 6-17% more than D, slightly outside the 10% I announced, and in their favour.
+
+WHAT SPEAKS AGAINST D
+1. It never found the division in 3 of the 8 cells with an unknown rule, and those are its bad errors: strange 146 (13.8%), random 147 (10.5), random 148 (12.0). In two of them z was still growing when the curves ran out: 2.6 and 2.8 against the threshold 3. In random 148 it was .8 at the end and the true run was not among the four best shown. Zones found something in all three. C missed random 147 too.
+2. Third region of three: 0 of 4, as on the tuning data. C 4 of 4.
+3. Late or wrong ends: border 148 divided only at 707 known curves and kept a wrong end of three positions. border 146 divided a true region again in the last two blocks (z 3.4 twice), a false cut that costs little.
+4. So the threshold that keeps `one` whole is paid for on the unknown rules. C keeps `one` whole here as well, so on this data the caution bought nothing. My reason for choosing D over C (one false cut of C in 3 tuning runs) has not repeated: 0 of 4. The rule chose the weaker method.
+5. The best method that is told the regions (8.20) is not a floor: C is below it. told runs at a price of .1 and does not learn in growing blocks, so part of C's lead may come from the blocks and not from the structure. Not tested.
+
+MY PREDICTIONS for D: too hopeful in every task, mean 7.4 against 8.43. (one 6.0/6.1, border 7.2/7.45, three 9.8/11.6, aba 6.8/7.5, detail 7.0/7.7, strange 7.6/9.4, random 7.6/9.3.) Right: verdict held, D divides one in 0-1 of 4, third region 0-1 of 4, C better on three by 1.5 or more. Wrong: C divides one in 1-2 of 4 (0), C exact on three 3 of 4 (4).
+
+WHAT MAY BE CLAIMED: D, fixed beforehand, is within 1 point of the best untold method on 7 of 7 tasks, one of them held out. NOT: that D is better than zones, nor that C has passed a test. C's lead is large and seen on fresh data, but C was secondary; as a claim it needs its own registration on new data.
+
+MY PROPOSAL: go on from C, not from D. It already is what the pair test pointed to: copies that learn and are judged on new curves. First a control on tuning data (7, 50, 98): `fixed` and `told` with C's growing blocks, to separate the blocks from the structure. Then register C unchanged on new data. Longer copies, or D's cheap test only to choose which cuts get a copy, come after that. 146-149 are used up now and must not serve for tuning.
+I start nothing before your answer. No commits, pushes or posts.
