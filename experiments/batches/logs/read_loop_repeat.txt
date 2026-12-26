@@ -1,0 +1,4 @@
+# read_loop.py (0f3f7725) in the coordinating session
+Correction: the message of commit da37020 says "two tuning runs repeated". That is wrong. `check` passed (exit 0), but both runs
+(learn --rule sum10 and --rule parity, --data 7 --curves 4000, 80000 tries) were stopped by a limit of 590 s without a result.
+They were started again with more time; their lines follow here when they are done.
