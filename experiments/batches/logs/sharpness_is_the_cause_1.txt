@@ -1,0 +1,26 @@
+# sharpness_is_the_cause_1, report of the batch session
+
+First full run of the reverse test (2): it comes out as you asked, so far with ONE seed. 4096 gates, 2000 curves, data 7; sharpness is per vote, everything judged at the circuit's own best sharpness.
+
+circuit | training loss | at work | margin 10% / median | test error
+descent, its own sharpness (.024) | 107 | 2570 | 54 / 136 | 6.3%
+descent driven at .5 | 123 | 2597 | 8 / 38 | 20.0%
+samples, beta 1 | 97 | 2500 | 8 / 34 | 18.7%
+
+Same learner, same gates, similar loss: only the sharpness that drives it differs, and it gives the margins and the error of the samples. So the low error is not something else in descent. Given time the sharp descent improves, but stays far behind: after 600 s loss 0.0, margins 26 / 54, 12.95%, against about 4.9% for the usual one after 300 s. Runs at .5 seed 2, .7 and the usual sharpness with 2 seeds are going.
+
+A MISTAKE OF MINE, found and corrected: my sampler divides the sharpness by sqrt(votes x positions), and I had passed it per vote. The first direct tests at small sharpness and both "prior mass of wide margins" runs therefore ran at a nearly flat softmax. They are void; you had not got numbers from them. The program now asserts the value. All numbers in the tables I sent are read from the circuits and are right.
+Short trial of the direct test (1) with the corrected value (1024 gates, sharpness .14, 1e6 steps for the first annealing, one seed, colder step by step):
+beta 1: loss 574, margins 0 / 20, 19.5% | beta 8: 72, 12 / 32, 10.5% | beta 128: 1.3, 18 / 40, 7.8%
+For comparison free sharpness gave 16.3% at loss 141, and the descent 6.7% at loss 77. So margins and error go the right way, but do not reach the descent in this short run. The full runs decide.
+
+COLLAPSE COUNT (1e6 proposals, 8 starts each, loss + code, guessing 4605): none of 32 collapsed.
+1024 gates: judged on all 3407-4021; on a quarter 3630-4208
+256 gates: 2010-2576; 2337-3131
+So neither the size nor judging on a quarter alone makes an EMPTY circuit. But at 1024 gates and 1e6 proposals the totals already lie near one_rule's 4036-4625, and with 1e7 proposals they fall to 2947-3605. That fits "too few changes" for one_rule rather than a collapse caused by the price. I leave it there, as you asked.
+
+SIMULATED LABELS, varied teacher, 256 gates, 3e7 steps: 1110 to 1566 (interval 456). Together with 350 at 1024 gates: my free energies are upper bounds that may be several hundred nats too high.
+
+CORRECTION to my last message: judging on a quarter costs 8 to 12 points at 1024 gates (not 8 to 13); 7 to 13 at 256.
+
+8000 and 16000 curves are dropped. Next: rest of the sharpness tests, luck with margins (running), averaged descents, the short rule for a single change, then the final report with the part on how to write a structure rule. No commits, pushes or posts.
