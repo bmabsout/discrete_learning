@@ -1,0 +1,7 @@
+# shapes_start, report of the batch session
+
+Short: the 12 registered runs with curves have started, none finished. Frozen file: rule_shapes.py sha256 a18816ab417eec0d7edb2fd398038aaeeff0ea18dc88d2b38bc931781f66445b, unchanged since the check on perfect counts. Trial with curves on data 7 seed 1 before that: both kinds of split right on all 25 new sums, chain up chosen in every round, 100.5 nats, new/shown error 11.8/10.2 (free) and 8.8/8.5 (both). 87-88 s a round with others beside it.
+
+One correction: the loop's mean error on new pairs over the 12 runs is 9.7%, not the 9.9% I wrote in prediction E. The rule "within 1 point of the loop's" stays; the limit is therefore 10.7%.
+
+The tree: "largest of 8 numbers" can't favour it, because a chain with a running maximum needs the same 7 calls, and the price does not see depth. A tree wins only where steps can't be folded into a chain. I test such a target now (full adders in a tree of threes); it needs a fifth way that the frozen four don't have, so it is apart from the 12 runs. Numbers with the report, also the 6th stopping run. Nothing committed or pushed.
