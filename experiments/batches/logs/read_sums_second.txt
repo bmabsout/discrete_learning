@@ -1,0 +1,32 @@
+# read_sums_second, report of the batch session
+
+read_sums, second interim report. Everything here is tuning data 7 unless said. No commits, pushes or posts.
+
+HOW FAR LENGTH SETTLES THE RULE (your point 2). Perfect reader, 10 symbols, the shown pairs only, 48 searches in the gate language per split (--both: both orders left out). "Fit" = right on all 75 shown pairs.
+split            fit   answers  shortest: nats, new wrong of 25   vote exp(-length)   even vote of the answers
+data 7 both      14    4        146, 0                             0                   0
+data 50 both     26    12       136, 4                             3                   1
+data 98 both     16    5        136, 6                             6                   4
+data 7           26    8        146, 1                             1                   0
+data 50          16    9        136, 2                             1                   1
+data 98          27    6        146, 0                             0                   0
+all 100 shown    21    1        156
+So the shortest right adder I found with all pairs shown costs 156 nats, and with 25 pairs left out programs of 136-146 nats fit all shown pairs and are wrong elsewhere. The new cells are therefore not settled by length in this language, however good the reader. The vote weighted by length hardly helps: 10 nats are a factor 22000. An even vote of the different answers helps, but it is not derived from length, and I saw it on data 50 and 98, so I will not add it to the main runs.
+"Answers" are those found by search, not a count of all programs. The loop language: 38 nats, one answer, 0 new wrong, on the 3 splits tried (it contains "repeat along the bits").
+
+FULL PIPELINE, 4000 pairs, wrong sums shown / new, free split
+given adder (1 seed)                8.2 / 9.6
+loop, 3 seeds                       9.0-11.5 / 11.0-13.6, 0 of 25 new cells wrong each time
+gates, 3 seeds                      9.2-10.4 / 17.8-19.3, 2 of 25 wrong each time
+two readers tied, loop (1 seed)     8.2 / 9.0, exact adder: step (c) works from nothing
+two readers tied, gates (1 seed)    9.1 / 14.9, 1 of 25 wrong
+Both orders out, 1 seed: loop 8.8 / 10.1, gates 8.4 / 17.2.
+Inverted control: tie refused in 2 of 2 (loss 1253 -&gt; 23237 given, 1629 -&gt; 7914 table).
+
+NETWORKS, best of 67 settings (9 of 76 not run), chosen by shown pairs: shared readers 5.6 / 99.9; joined 69.7 / 96.3; given adder 3.2 / 2.8. So your labels for the network are not needed: it reads well once tuned (5.6, better than the circuits) and has no idea of new pairs. Mirror shown or not makes no difference there: about 98-100 either way.
+
+TWO FAULTS OF MINE, fixed, affected runs being repeated
+1. With two readers NOT tied the program had one set of names for both sides, so it could not express two readers (38.8 / 53.4). Now each side has names. The tied runs are not affected.
+2. Gates at 1000 pairs gave up 11 of 75 shown cells: the price of a wrong bit was fixed. It now goes as 4000 / pairs, at most 5 nats. A tuned knob, chosen on data 7.
+
+MAIN BATCH after that, 58 circuit runs and 72 networks on data 50 and 98, both orders out as main test, 1000 / 4000 / 16000 pairs, about 6 hours. Prediction 3 for gates (exact on all pairs in half of the runs, 40 %) will probably fail; I leave it as written. Every run now also gives the nats per pair for a next block with all pairs in natural proportion (mixture over scales as in prequential.py): gates against table and one reader against two will be read from that. It is the price of one next block after n pairs, not the full prequential sum. The file follows with the report.
