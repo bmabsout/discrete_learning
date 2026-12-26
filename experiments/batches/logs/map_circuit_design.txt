@@ -1,0 +1,27 @@
+# map_circuit_design, report of the batch session
+
+DESIGN MapCircuit, the second kind. Written before any code or run. RSjk's control is in: with a WRONG map partial sharing brings nothing measurable (freed against started -17, 97, 32 nats, z 1.4 together), but starting from the shared circuit does (started against never shared 179, 216, 87, z 5.9). That makes the kind smaller than planned.
+
+WHAT CHANGES IN THE PLAN. One departure is the WHOLE map at once, not a gate at some places. So the rival "same new gate at ALL places" falls away for now: the unchanged and the main copy, which learn on with sharing, are exactly that rival. No `rivals` method until a kind needs it.
+
+THE CIRCUIT. 40 places, RSjk's from_scratch.py wrapped without a changed line (I have asked for it; it is not on the branch). State: a map from a given list, or none. It starts with full sharing along the first map.
+ changes()     with a map: FORGET it: every place keeps the shared gates as its own and changes them alone from now on.
+               without one: TAKE it up again: all places use the gates of the one place that costs least on the known curves. This is the healing that made C strong.
+ code()        ln(number of maps + 1), the same for every state: naming decides nothing here, new curves do
+ neighbours()  none
+The learner itself stays as it is. If it needs a change for this kind, the interface was wrong, and I will say so. One I foresee: --last recognises added structure by longer code, and forgetting has none. I would let the circuit say it itself (`adds(what)`).
+
+THE STREAM. 8000 curves, blocks from 500 known, x 1.41. In every block one changed and one unchanged copy learn beside the main circuit. Worth &gt; ln(tried), and in the last block &gt; 1 standard error.
+
+RUNS. Maps right, wrong, mirror x data 7, 50, 98 x three learners: this one; the map kept always; no map from the beginning. 27 runs. All get the same total learning, trials counted.
+
+PREDICTIONS
+1. right: the map is there at the end in 3 of 3; forgotten for a while in 0-1 of 3.
+2. wrong: forgotten for good in 3 of 3, first at 1400-2800 known curves.
+3. mirror: forgotten in 2 of 3 at the end; whether or not, the error is within 2 points of the better reference.
+4. Test error at 8000: right within 1.5 points of "kept", wrong within 1.5 points of "no map" or better (the shared start), and in every cell better than the worse of the two references by more than 5 points, mirror excepted.
+5. Nats paid over the stream with the wrong map: LESS than both references, because sharing helps early even when it is wrong. This is the one result that neither reference can have.
+What would refute the idea: the map goes and comes back several times, or "wrong" is noticed so late that the paid nats are no better than without a map.
+
+NOT IN IT: choosing the map (the learner is given one), maps that are right in part. Data 7, 50, 98 are tuning data; the registered test on fresh data then covers both kinds, as you said.
+I start when from_scratch.py is here, unless you object. No commits, pushes or posts.
