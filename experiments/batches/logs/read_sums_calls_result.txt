@@ -1,0 +1,35 @@
+# read_sums_calls_result, report of the batch session
+
+CALLS, BLOCKS FOUND: 22 of 22 runs done. 5 of 12 right on all 25 new sums; gates 3 of 12 on the same data and seeds. The prediction of theory (50 both right, 98 both wrong or a toss-up, both free splits right) does not hold, for a reason that is search and not price.
+
+RIGHT ON ALL 25, of 3 seeds (wrong new sums per seed)
+split | calls found | gates | loop (told)
+50 both | 1 (0, 2, 2) | 0 | 3
+98 both | 2 (0, 6, 0) | 0 | 3
+50 free | 0 (4, 3, 3) | 0 (4, 4, 3) | 3
+98 free | 2 (0, 0, 1) | 3 (0, 0, 0) | 3
+No shown sum wrong in any run.
+
+ERROR ON NEW PAIRS, seeds 1, 2, 3 (%)
+50 both: calls 13.9 20.7 19.6 | gates 24.7 23.0 26.6 | loop 14.1 13.3 12.8
+98 both: calls 7.5 27.9 8.6 | gates 14.3 12.7 15.1 | loop 7.3 5.3 7.6
+50 free: calls 24.0 21.0 21.5 | gates 24.4 26.2 20.7 | loop 9.7 9.0 10.4
+98 free: calls 8.1 8.8 12.6 | gates 8.4 9.3 7.8 | loop 9.4 8.9 8.2
+
+CAUSE, by your rule. In all 7 failures the right 99.9 adder, with refitted names under the run's own final counts, is shorter in total than the program chosen: 7 search, 0 price, 0 reading. It is also shorter than what was chosen in the 5 successes, so the search never reached the shortest program. Found lengths 103 to 145 nats.
+A one-bit adder as a definition: 2 of 12, the two right runs on 98 both. The other 3 right runs are right with other programs.
+Closest call: 98 both seed 2. In round 3 it had four calls of an adder at 113 nats, already with 6 wrong new sums as reported at the end or not, I can't tell (only final sums are logged); in round 4 it moved to a program without calls at 103.8, 6 wrong, 4 nats longer than the right one.
+
+PREDICTIONS (at least 2 of 3 right): 50 both (50%) FAILS 1/3 | 98 both (20%) HAPPENED 2/3 | 50 free (60%) FAILS 0/3 | 98 free (70%) HOLDS 2/3.
+q. more right than gates (80%): HOLDS, 5 to 3, but thin: calls win on "both", gates on 98 free.
+r. on 98 both at least one ends on a wrong f under 100 nats (45%): FAILS, none (the wrong one has 103.8).
+s. names rather than calls as cause (60%): open, a check with a perfect reader is running (not registered).
+t. where all sums are right, not worse than the loop by more than 2 points on average (75%): HOLDS, differences -0.2, +0.2, +1.0, -1.3, -0.1.
+u. twice the reader changes lower shown error by 1 point in both (60%): FAILS: 98: 6.3 &gt; 5.4 (new 6.8 &gt; 5.9); 50: 6.3 &gt; 5.7 (new 8.3 &gt; 7.1). Lower in both, by 0.9 and 0.6; one seed each. So the budget explains a part of the missing gain at 16000.
+
+TIME: 754-850 s a run, 83-102 s a round. Gates took 630-730 s: the calls runs had somewhat MORE time than promised (about 15-20%), partly from other runs beside them. The proposals work by the clock, so these runs don't repeat exactly.
+LIMITS: 2 splits x 2 kinds, 3 seeds; the 0.7 threshold was set on data 7.
+
+A WARNING ON THE STOPPING TEST, 2 of 4 runs in. On 98 seed 2 it passed 8 of 8 and the two wrong sums stayed. Not bad luck: 7+9 and 9+7 were NOT AMONG the 20 cells it could draw, so this test could never fail there. My "hardly ever came" frame, which I wrote to you had to be wide, is still too narrow. The exact chances I sent are only true for cells inside the frame. I am finding out why now; no change of rule before I report it. 50 seed 1 stayed right, 8 of 8 passed, on 15 questions.
+
+rule_calls.py a697b1bc..., rule_calls.log complete. ask_curves.py and its log follow as text. Nothing committed or pushed.
