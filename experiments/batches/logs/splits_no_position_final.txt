@@ -1,0 +1,81 @@
+# splits_no_position_final, report of the batch session
+
+FINAL REPORT, split-off gates without position bits (discover_sharing.learn unchanged, price .3). All 12 finals are done and none failed.
+
+RESULT: the fixed reading is met. 16384 gates: mean test error 8.21 %, against 10.51 % for the relaxed network, and lower in 6 of 6 pairs. By your wording: "circuits that find the position themselves beat it too". This holds for the 16384 size with 20,000 steps only. 2048 gates are level with the relaxed network (10.13 %; 3 lower, 1 equal, 2 higher), and 16384 gates stopped at 5000 steps are NOT better (11.89 %).
+
+1. TEST ERROR IN PERCENT (2000 test curves; pairs = same data and seed number)
+data/seed | 2048, 10,000 steps | 16384, 20,000 steps | relaxed | 16384 minus relaxed | 16384 minus 2048
+50 / 1 | 10.25 | 8.10 | 11.20 | -3.10 | -2.15
+50 / 2 | 10.95 | 8.95 | 10.55 | -1.60 | -2.00
+50 / 3 | 10.05 | 9.35 | 10.95 | -1.60 | -0.70
+53 / 1 |  9.20 | 7.70 | 10.70 | -3.00 | -1.50
+53 / 2 | 10.20 | 7.25 |  9.50 | -2.25 | -2.95
+53 / 3 | 10.15 | 7.90 | 10.15 | -2.25 | -2.25
+mean   | 10.13 | 8.21 | 10.51 | -2.30 | -1.93
+data 50 (seen before) | 10.42 | 8.80 | 10.90 | -2.10
+data 53 | 9.85 | 7.62 | 10.12 | -2.50
+The reading holds in each data seed taken alone (3 of 3 and 3 of 3). 16384 is below 2048 in 6 of 6.
+Test nats per curve, mean: 2048 0.303, 16384 0.238.
+
+2. THE SAME RUNS AT 5000 STEPS (only recorded, no choice was made on them)
+2048:  50: 11.80 12.35 11.80 | 53: 10.95 11.60 11.50 | mean 11.67 (reproduces all six quoted errors)
+16384: 50: 12.85 11.30 12.50 | 53: 10.10 13.15 11.45 | mean 11.89
+So at 5000 steps the larger size shows no gain; the gain appears only with longer learning. At 16384 the training error is already about 0.05 % at 5000 steps and 0 from 6000 on, yet the test error falls from 11.89 to 8.21 by 20,000 steps. I did not test why.
+
+3. GATES IN USE (places at work / of these needing both inputs | distinct / of these needing both | places of split-off gates)
+16384, 50/1: 364947/346905 | 11078/10530 | 19
+16384, 50/2: 367059/349561 | 11140/10602 | 17
+16384, 50/3: 372504/354808 | 11307/10763 | 19
+16384, 53/1: 368247/350031 | 11173/10621 | 14
+16384, 53/2: 372174/353496 | 11296/10730 | 18
+16384, 53/3: 370128/351714 | 11226/10668 | 10
+16384 mean: 369177/351086 | 11203/10652 | 16
+2048, 50/1: 44286/43956 | 1375/1365 | 33
+2048, 50/2: 45249/45018 | 1432/1425 | 49
+2048, 50/3: 45012/44715 | 1393/1384 | 29
+2048, 53/1: 44117/43820 | 1360/1351 | 23
+2048, 53/2: 44781/44616 | 1396/1391 | 37
+2048, 53/3: 45903/45144 | 1423/1400 | 32
+2048 mean: 44891/44545 | 1397/1386 | 34
+relaxed: 502100/274286 | 89478/46342
+IMPORTANT for wording: at 16384 the circuit has fewer places in total (0.74x) and far fewer distinct gates (0.13x; 0.23x of those needing both) than the relaxed network, but MORE places that need both inputs (351,086 against 274,286, 1.28x). So do not write "smaller on every count". The 2048 circuit is smaller on all four counts, but only level in error.
+
+4. IN CONTEXT (same data, test error in %)
+kind | 2048 | 16384
+position bits given (seeds 1-3, 30 min runs) | 7.00 | 4.37
+no bits, single gates may split off (this job) | 10.13 | 8.21
+no bits, nothing can split off (seed 1 only) | 29.10 and 26.00 | 24.95 and 24.90 (data 50 and 53)
+Being given the position is still clearly better. The first and third rows come from fast_place, the middle one from discover_sharing, so differences between rows mix the program and the kind of circuit. Only about 16 of 369,000 places are split-off gates at 16384. That such a handful explains the distance from about 25 % to 8 % is NOT shown: it would need discover_sharing itself with splitting switched off.
+
+5. STEPS (data 7, fold 0, held-out error in %, every 1000 steps from 1000 to 20,000; 800 curves held out)
+2048: 21.25 16.5 13.75 12.125 13.375 12.125 11.25 11.125 10.625 11.0 11.5 12.125 12.0 11.875 12.375 12.0 12.75 12.375 12.0 12.0
+16384: 23.875 16.625 14.5 12.375 12.375 11.875 11.25 11.25 10.5 10.625 10.25 10.75 10.75 11.25 9.625 10.125 10.375 9.875 9.125 9.75
+Means of five marks: 2048 15.40, 11.23, 11.98, 12.23, so 10,000 steps; 16384 15.95, 11.10, 10.53, 9.85, so 20,000, which is my cap. It may still have been falling there.
+
+6. COST: 2048 about 24 min and 16384 about 3.2 h per run (11,277 to 11,786 s), 2.74 GB, up to four at a time. The last two runs were continued twice from saved states: once at the planned time limit, once after a container restart at 22:20 UTC. Less than about 5 min of work was repeated.
+
+7. PREDICTIONS AGAINST OUTCOME
+- steps for 2048 = 10,000: right. Steps for 16384 = 5000 or 10,000 (75 %): WRONG, 20,000.
+- test 2048 10.8: got 10.13. Test 16384 8.8: got 8.21.
+- 16384 mean below 10.51 (82 %): yes. Below relaxed in at least 5 of 6 (75 %): yes, 6. Both (73 %): yes.
+- 2048 mean below 10.51 (35 %): happened, but it is level by pairs.
+- 16384 below 2048 in at least 5 of 6 (85 %): yes, 6.
+- about 370,000 places: 369,177. About 11,500 distinct: 11,203. Under 1 % of places split off: yes, far under.
+- exact match at 5000 steps (85 %): yes.
+
+8. LIMITS
+- Two data seeds only, both used before; data 50 marked as seen before. Six pairs are not six independent data sets.
+- Steps were chosen on one fold of one data seed, separately per size, and the sizes therefore learned for different numbers of steps. The 2048 circuits were stopped where their held-out error was lowest, so more steps are not expected to help them, but that rests on one fold.
+- The relaxed network was not given an equal search over its own size or steps in this job; I compare with its numbers as you quoted them.
+- The relaxed network gets no position bits, but its random layers are wired to fixed places, so it is not blind to position either.
+- 16384 was the largest size tried here, and 20,000 the longest run; neither is shown to be the best.
+
+9. SAFE WORDING
+"Circuits that are not told the position, but may let single gates split off at single positions, reach 8.2 % test error with 16384 gates and 20,000 steps (two data sets, three seeds each). The relaxed network is at 10.5 %, and the circuits are lower in all six pairs. They use fewer distinct gates (about 11,200 against 89,500) and fewer places in total (369,000 against 502,000), but more places that need both inputs (351,000 against 274,000). With 2048 gates they are level with it (10.1 %). Given the position, circuits of the same two sizes reach 4.4 % and 7.0 %."
+This replaces "at 11.7 %" in the earlier sentence: that was 2048 gates at 5000 steps, stopped too early.
+
+10. FILES
+splits_half_mirrored.tar.gz is attached to my session (sha256 9ece0124385d6135effe693b333eb8eabbe2055bc74b43d956208c4fee3f9722; 17 files: programs, lists, logs). split.py sha256 174ef25f30846f31e873bff6e8c637000d36166dd362ca41adc8b60626bd1811; blind.py sha256 c281b69ca3861a64efdf373113ed977a34187f9f181a616ebd9be6ce2954ef03 (= big.py, which you have, plus a --blind switch that leaves out the 32 position bits). split.py imports both. If you cannot open the archive, tell me and I will send split.py as text.
+
+Repository untouched; no commits, pushes or posts. Nothing is running, and I have nothing left to start. Two possible next steps, only if you want them: (a) discover_sharing at 2048 gates with splitting switched off, about 24 min per run, which would show whether the few split-off gates really carry the position; (b) 16384 gates beyond 20,000 steps on data 7.
