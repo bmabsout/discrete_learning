@@ -1,0 +1,70 @@
+# walkers_hidden_design, report of the batch session
+
+Walkers with hidden bits: tuning is over, the programs are frozen. Here are design, numbers and predictions for you to register. I wait for your go. Worlds 101-160 have not been made or looked at.
+
+FIRST: E DOES NOT WIN EVERYWHERE
+- Clean pairs: E is as good as the others with 3 pairs and best with 10. It usually needs well under a second and proves that no table is cheaper.
+- 10 pairs with 3 % wrong cells: E loses to random proposals by .118 (95 % interval .041 to .209). It runs out of time in 11 of 20 worlds.
+- Averaging over walks as a source of proposals is worth nothing I can measure. P without it is as good or slightly better.
+- With 3 pairs all good learners meet the same wall near .60. Even the true table, with unseen rows filled in, gets only .75. The data are short there, not the search.
+
+ROW-BY-ROW COUNT, one number: 13 of 16.
+
+LEARNERS (all judged by the same exact score; 20 s, one thread)
+ E      exact search in order of price; 0 to 3 bits, all 16 reading sets. A row is decided only when a walk needs it. A table is dropped when its rows and its sure wrong cells already cost more than allowed; the allowed price rises by 5 nats per round. Sure wrong cells include drawn patches that touch no seed (one each if their surroundings do not overlap). Agrees with full enumeration in 10 of 10 checks, each on 7 reading sets with 0 bits and on 1 bit without readings; 8 of them noisy.
+ Estrict  the same, no wrong cell allowed. Scored on clean pairs only: with noise it got .06 in tuning.
+ P      forward-backward (visit counting) proposes, exact row changes, a trial per added bit, restarts
+ Prand  the same without averaging: random rows
+ EP     my addition: E for 10 s; if it cannot prove its answer, Prand for the rest
+ Ebits, Pbits  told the right number of bits. P3free: P with always 3 bits, no price. E0: 0 bits only
+ NCA    16 hidden channels, 64 units, gated, 24 steps, Adam, 20 s; and 200 s on worlds 101-120 with 10 clean pairs
+Answers: all tables found within 3 nats of the best vote, weight exp(-price). Unseen rows copy the nearest seen row of the same state. Both apply to E and P alike. For E this matters: one arbitrary cheapest table gives .49 instead of .59 (3 clean pairs).
+Settings tried on worlds 1-20: E 9 (7 before the patch bound, more after it), P 8, Prand 7, NCA 8.
+
+TUNING WORLDS 1-20, share of 200 fresh grids fully right (true = true table, unseen rows filled in)
+              true   E    EP    P    Prand Ebits Pbits P3free E0   NCA
+ 3 pairs  0 % .751  .591   -   .613  .608  .591  .597  .513  .381   -
+ 3 pairs  1 % .751  .592   -   .588  .608  .592  .590  .431  .381  .050
+ 3 pairs  3 % .751  .525  .592 .587  .583  .525  .580  .353  .381   -
+10 pairs  0 % .914  .875   -   .822  .863  .875  .837  .804  .415   -
+10 pairs  1 % .914  .837   -   .827  .85*  .837  .842  .765  .413  .069
+10 pairs  3 % .914  .736  .851 .831  .85*  .756  .806  .600  .412   -
+Grids that use only rows seen in training: .708 with 3 pairs, .900 with 10.
+(* rounded. NCA with 200 s, 10 clean pairs: .254, against .07 with 20 s and 1 % noise. So it is partly short of time. - = not run.)
+Differences, mean over worlds [95 %]: 10 clean pairs E - P +.053 [.007, .116], E - Prand +.012 [.001, .031]. P - Prand between -.041 and +.006 in all six conditions.
+E proved its answer in 19, 19, 15 worlds (3 pairs; 0, 1, 3 %) and 20, 19, 9 (10 pairs).
+Ties: with 3 clean pairs 14 of 19 proved worlds have several equally cheap tables, and two of them differ on 17 % of fresh grids. With 10 clean pairs: 15 of 20, and 6 %.
+
+SCORED RUN
+Worlds 101-160, 3 and 10 pairs, 0, 1 and 3 % wrong cells, all methods above, about 3.5 hours. Main measure: mean over 60 worlds of the share of 200 fresh grids fully right. Differences are paired by world, 95 % intervals from drawing worlds anew. One run each, no changes afterwards.
+
+PREDICTIONS (mean over 60 worlds; with my confidence)
+1. Levels, each within .07: 3 clean pairs E .60, P .60, Prand .61. 10 clean pairs E .87, P .82, Prand .85. 10 pairs 3 %: E .73, Prand .83. (60 % for all)
+2. 10 clean pairs: E above P, interval above 0: 75 %. E above Prand on average: 75 %.
+3. 10 pairs 3 %: E below Prand, interval below 0: 90 %.
+4. Averaging is not worth it: P - Prand, averaged over the six conditions, is between -.04 and +.01: 80 %.
+5. EP is within .02 of the best of E, P, Prand in all six conditions: 70 %.
+6. E has the right number of bits: 10 clean pairs at least 56 of 60: 80 %. 3 clean pairs 42 to 54 of 60: 75 %.
+7. Being told the number of bits gives E less than .02 on clean pairs: 85 %.
+8. 3 bits without price is worse than P by at least .06 with 3 pairs at every noise level: 80 %.
+9. NCA under .10 with 20 s in all six: 85 %. With 200 s between .12 and .38: 75 %.
+10. 0 bits at least .30 below E with 10 clean pairs: 90 %.
+WHAT WOULD SPEAK AGAINST E: it does not beat Prand on 10 clean pairs, or it proves its answer in fewer than 48 of 60 worlds there.
+
+LIMITS
+- E and P know the world's form: walkers, blocked neighbours, first colour stays, the same price the worlds were roughly drawn from. The NCA does not. So E against NCA is not a fair fight about learning in general.
+- Two bits stay hard: with 3 clean pairs E gets .32 in the 2-bit worlds, the true table .60.
+
+FROZEN FILES (sha256)
+core.py a7c02ab48b91b9b32e23d27f80d1a1d80d068f76cf57b7c62d1691dd8ef68690
+climb.py 6df9422bf92d37a9c6c6cd09284066447e94b1e7027c37f8bdb11d97555c3381
+learn.py 6dec4ee715b7c8f967dcedfe94e51d6489e2ae5d8693f9cad2ff30ad28830552
+bench.py 961b262d1d96d967cc4866a2b390df512dba9e5669a84da4cf4b295e49e8763c
+nbench.py 8d3384d371167c3cc02a30ec555330ce3854708b0da29862add71144570a204f
+nca.py 8a254ae5e4c4898b37da2175bc9b8ce49e83711afaa7b433c84cde28642f635b
+judge.py bd2775ac3fc072614ed4ee4c0c71642fafa076faa7dc5b4558fc2d929328f8d8
+run.sh 746c6d6a6d67f8b55be21cbc85342c3887322c7a5f804a71b6e3895383f80282
+SHA256 (list that run.sh checks) 2c7f090e7192a325da7b20f8f45cd7b16572dd5869aa644dd3fd733940c00eb2
+core.py differs from the step 3 version in one line (a new state left open ends the walk); the step 3 tables have no open entries, so their numbers do not change.
+Command: bash run.sh 101-160 101-120 scored. The whole script was tried on world 1.
+If the container is lost, the frozen files go with it. If you want them safe before the run, say so and I send them as text first. Nothing committed, pushed or posted.
