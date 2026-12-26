@@ -1,0 +1,114 @@
+# library_final, report of the batch session
+
+A LIBRARY OF LEARNED STRUCTURE: FINAL REPORT (tuning data 7, 50, 98 only; nothing committed, pushed or posted)
+
+ANSWER. Free old gates help a little, not a lot. With the library at price 1 a second task needs 283 (classes 5-9), more than 300 (classes 0-4) and 122 (half mirrored) curves per class to reach the error that "nothing + price 1" reaches with 300. I had predicted about 100. The 122 is for a poor error, 21.6 %. The circuit does not clearly gain more from the first task than a network does, and a fine-tuned network has the lowest mean error in all 12 cells (two near ties, at 10 curves on 5-9 and 30 on mirrored). What carries over best at few curves is the old gates frozen, with new votes and NO price.
+
+1. TEST ERROR %, mean of 9 runs (3 data x 3 draws; price 1: 3 runs), at 10 / 30 / 100 / 300 curves per class. n* = curves to reach what its own family reaches from nothing at 300; gain = 300/n*; in brackets n* for data 7, 50, 98.
+low: first 0-4, then 5-9
+ nothing, price 1     80.2  80.2  35.8  10.2
+ library, price 1     80.2  80.2  25.6   9.3   n* 283, gain 1.06 (268, &gt;300, 276)
+ nothing, price .1    36.6  22.3  10.5   5.2
+ library, price .1    36.8  17.0   8.7   4.6   n* 253, gain 1.19 (276, 214, 262)
+ nothing, price 0     18.9   7.0   3.7   2.2
+ frozen, new votes    14.7   5.6   2.6   2.2   (300: search not finished, see 4)
+ trained further      18.8   7.4   3.2   1.7   n* 213, gain 1.41 (&gt;300, 186, 154)
+ cnn_bits nothing     25.5   3.5   1.6   .95
+ cnn_bits tuned       20.9   2.9   1.3   .67   n* 182, gain 1.65 (191, 237, 153)
+ cnn_bits frozen      28.0  24.2  22.5  22.3   n* &gt;300
+ window nothing       23.0   6.5   2.8   1.4
+ window tuned         14.2   4.4   2.3   1.3   n* 292, gain 1.03 (250, 291, &gt;300)
+ window frozen        19.3  13.1  11.2   9.8   n* &gt;300
+high: first 5-9, then 0-4
+ nothing, price 1     80.0  80.0  29.2  10.3
+ library, price 1     80.0  80.0  20.3  20.3   n* &gt;300 (&gt;300, 241, &gt;300); one of the 3 runs at 300 ended at 41.5 %
+ nothing, price .1    32.5  20.0   8.6   4.1
+ library, price .1    29.4  17.7   7.7   4.5   n* &gt;300 (&gt;300, 237, &gt;300)
+ nothing, price 0     15.4   5.4   2.3   1.4
+ frozen, new votes    11.9   4.3   2.1   2.3   (300: as above)
+ trained further      16.6   4.5   2.2   1.1   n* 228, gain 1.32 (292, 282, 164)
+ cnn_bits nothing     23.5   3.0   1.1   .47
+ cnn_bits tuned       12.2   2.4   .81   .42   n* 256, gain 1.17 (&gt;300, 165, &gt;300)
+ cnn_bits frozen      28.5  25.8  24.6  24.1   n* &gt;300
+ window nothing       16.9   4.8   2.3   1.2
+ window tuned          9.1   4.1   2.0   1.1   n* 265, gain 1.13 (258, 273, 267)
+ window frozen        14.3  10.9   8.9   7.7   n* &gt;300
+turned: first 0-4, then the same classes half mirrored (corrected learner)
+ nothing, price 1     80.0  80.0  55.4  21.6
+ library, price 1     80.0  80.0  22.6  17.3   n* 122, gain 2.5 (86, 163, 281)
+ nothing, price .1    53.2  31.9  18.7   7.6
+ library, price .1    38.4  29.8  14.0   5.5   n* 231, gain 1.30 (232, 217, 241)
+ nothing, price 0     42.9  16.3   5.3   2.3
+ frozen, new votes    28.1  11.5   3.5   5.3   (300: as above)
+ trained further      37.9  15.1   4.6   1.8   n* 249, gain 1.20 (268, 260, 227)
+ cnn_bits nothing     53.3  25.5   3.1   .84
+ cnn_bits tuned       30.4  15.2   2.6   .79   n* 290, gain 1.03
+ cnn_bits, old last layer kept  22.4 12.8 2.8 .69   n* 276, gain 1.09
+ cnn_bits, first layer only     22.3 17.6 8.1 2.6   n* &gt;300
+ cnn_bits frozen      25.9  22.9  23.2  23.1   n* &gt;300
+ window nothing       39.3  33.9  12.8   1.7   (six window runs diverged; repeated: 39.3 20.6 4.3 1.7)
+ window tuned         25.4  11.0   4.3   1.6   n* 285, gain 1.05
+ window, old last layer kept    23.6 13.3 21.8 10.5   (repeated: 23.6 13.3 13.1 1.8)
+ window, first layer only       22.6 12.2 4.8 1.9   n* &gt;300
+ window frozen        26.7  19.2  17.5  17.1   n* &gt;300
+"80" is an empty circuit: at price 1 no vote pays for itself at 10 or 30 curves.
+
+COMMON LEVELS, curves per class for 5 % / 10 %:
+            low: nothing 0  62/23, frozen votes 38/18, further 60/23 | library .1  267/83, nothing .1  &gt;300/110 | cnn_bits 28/22 -&gt; tuned 26/19 | window 49/24 -&gt; 28/16
+            high: 34/18, 27/13, 29/18 | 251/76, 242/86 | 27/21 -&gt; 22/13 | 30/19 -&gt; 25/&lt;10
+            turned: 111/60, 79/37, 95/54 | &gt;300/168, &gt;300/235 | 90/69 -&gt; 79/49 (kept 77/42) | window 95/66 (after the repeat) -&gt; 88/36
+So without a price, the frozen old gates save a factor 1.3-1.6 at 5 %; cnn_bits 1.1-1.2, window 1.1-1.8. I looked at this comparison after seeing the results; it was not the registered question.
+
+2. DOES THE CIRCUIT GAIN MORE THAN A NETWORK? Gain against cnn_bits (best of tuned/kept):
+ low 1.65; high 1.17; turned 1.09.
+ library price 1: no, no, yes. library .1: no, no, yes. trained further: no, yes, yes.
+Not settled: n* moves by a factor 1.2-3 between data seeds, and which arm stands for "our circuit" changes the answer. Firmer are the paired errors with/without the first task (9 pairs, geometric mean): library .1 at 30/100/300: low x.76 .84 .88 (each about 2.5-3.3 standard errors), high .88 .89 1.08, turned .94 .75 .74. Frozen votes at 10/30: x.65-.81 on all three tasks, 3-11 standard errors. cnn_bits tuned at 10/30: low .80 .86, high .54 .79, turned .57 .60. No correction for the many comparisons.
+
+3. NATS: votes / new gates / changed old gates (low and high together, then turned)
+ library 1:   n 100  252/0/15, 300  735/3/58          | 172/0/46, 468/7/172
+ nothing 1:   n 100  191/42/0, 300  507/314/0         | 91/6, 415/173
+ library .1:  n 10  223/2/29, 30  530/4/74, 100  1039/7/110, 300  1557/29/411 | 193/9/71, 548/21/234, 1439/17/228, 2101/47/699
+ nothing .1:  177/34, 477/248, 782/541, 1260/999       | 264/67, 516/48, 1299/225, 2169/1475
+ nothing 0:   about 8200-8900 / 5600-6400              | 8400-9300 / 5900-7000
+ frozen votes: about 9200-9800 / 0 / 0                 | 8900-9800
+ further:     about 8800-9300 / 0 / 10700-11700        | 8800-9700 / 0 / 11200-12700
+Your first-risk question: yes, the votes decide. The library removes nearly all cost of new gates, but at 300 curves 92 % (price 1) of what is left is votes on the class splits, and the total falls only from 821 to 796 nats (price .1: 2259 to 1997).
+
+4. REUSE. Old gates at work by layer 1/2/3/old votes, share of that layer, and how many of them changed, n = 300:
+ library 1, splits   68 (20 %) 38 (14 %) 22 (10 %) 19 (4 %), changed 4 of 147; new gates 0
+ library .1, splits  120 (36) 75 (28) 47 (21) 39 (8), changed 24 of 281; new 2
+ library .1, turned  138 (41) 91 (34) 60 (28) 58 (11), changed 41 of 347; new 3
+ frozen votes, splits  226 (68) 159 (59) 108 (49) 110 (21); further, splits 206 (62) 149 (56) 121 (55) 185 (36), of which 544 of 661 changed
+ 99-100 % of the hidden gates at work are old in the library arms. Partly built in: new gates and changes are only allowed late (start "old first", 80 % of the time).
+ The frozen circuit at 300 curves is a search that ran out of time, not a limit of the old gates: on turned, 480 s instead of 120 s (3 data, draw 11, held curves) brings the training loss from 492/258/567 to 277/236/223 and the error from 12.0/3.6/10.2 to 6.1/3.5/2.0. So its "&gt;300" is not a result, and other arms at 300 may also be unfinished; I tested only this one. 1 of 3 (data 7) is still poor at 480 s.
+
+5. PREDICTIONS
+ 1 library needs fewer curves than nothing at every n, n* about 100, gain 3 (90 %): MISSED. Equal (both empty) at 10 and 30, worse on high at 300, gains 1.06 / none / 2.5.
+ 2 at 10 and 30 frozen free votes beat library + price (75 %): MET, but trivially, since price 1 leaves the circuit empty.
+ 3 circuit gains more than cnn_bits (35 %): did not happen on the split it was made for (1.06 or 1.19 against 1.65). Fine-tuned cnn_bits lowest at every n (80 %): MISSED on that split, at 10 curves window tuned (14.2) and three circuits (14.7-18.9) beat it (20.9); right from 30 on.
+ 4 over 60 % of hidden gates at work old, under 5 % changed at 300 (75 %): MET at price 1 (99 %, 3 %); at price .1 9-12 % are changed. See the caveat in 4.
+ 5 library gains less on half mirrored than on new classes (65 %): MISSED, it gains more.
+ My error numbers were too high for everything without a price and too low for everything with price 1.
+
+6. THE HONEST PRICE (data 7, low, held curves, 3 draws; error along the rising price). Price with the least mean error, at n = 10/30/100/300:
+ first learner      library .011 .012 .017 .019 | nothing .012 .012 .016 .030
+ corrected learner  library .012 .013 .014 .036 | nothing .012 .012 .013 .019
+ Within 10 % of the best: about .011-.06. Error at price .1 against the best (corrected, library): 38 vs 18, 13 vs 6.7, 6.0 vs 3.7, 3.8 vs 3.3. So price 1 is 30-90 times too dear, more so with fewer curves. Caveats: one data seed, a path and not finished circuits at each price, .01 is the lowest price it visits, so the optimum at 10-30 curves may lie lower still.
+
+7. A FLAW IN MY LEARNER, FOUND THROUGH TEST NUMBERS. In the first batch, turned from nothing at price 0 gave 35.5 % at 300 after 5.1 % at 100: 4 of 7 runs I looked at were stuck, with whole classes without votes. The gain summed over positions favours signals that are on nearly everywhere, and the exact test then always refuses. I looked because a test number was odd; diagnosis and fix used training loss only. Fix: for a class with fewer than 10 votes a failed proposal is followed by one random vote under the same exact test (10 was the first value tried). First version of turned, for comparison (10/30/100/300): nothing 0  42.3 15.7 5.1 35.5; frozen votes 27.9 11.1 3.7 5.6; further 38.8 15.0 4.9 2.1; library .1  43.7 29.9 12.5 9.7; nothing .1  52.4 36.1 16.2 32.2; library 80 80 47 24; nothing 80 80 58 55.
+ low/high are from the first learner. By the rule fixed beforehand (mean log ratio within 2 standard errors, same ranking), draw 1 repeated agrees: nothing 0 -0.1, frozen votes +0.4, further +0.7, nothing .1 +0.2, library .1 +1.9 standard errors. The last is borderline, about 10 % worse with the corrected learner and outside your 1-standard-error version, so take library .1 on low/high as less certain. Price 1 was not repeated there.
+ Refusals in ordinary circuits: 50-87 % of tested proposals are refused; 34-61 % of all tested are worse on the very curves that proposed them (the summing), 9-35 % only on the others. Whether a better estimate learns better is untested.
+
+8. NETWORKS, HOW FAIR. Settings (width, rate, steps) chosen per n and arm on held curves of data 7: low (2 draws, used for low AND high) and turned (1 draw). Longest allowed 120 s in tuning, as the circuits; in the final runs up to 164 s. I widened the grid twice because best values sat on its edge; a few still do (e.g. rate .1 for cnn_bits from nothing at 10). All decided before any network test number. The networks got a search over settings, the circuits none.
+ Six window runs on turned ended at 80 % training error (3 from nothing, 3 kept). Chosen by training error alone, I repeated them with another random start; five then learned, one (kept, 100 curves, data 98) failed again. Both versions are in the table; no conclusion hangs on it. This repeat was not planned.
+ First layer only (Lee et al.): at 10 curves it equals full tuning with the old last layer (22.3 vs 22.4 cnn_bits, 22.6 vs 23.6 window), with cnn_bits clearly worse from 30 on. My reading, not tested: one filter for all positions cannot undo a change of only the right half.
+
+9. SHARED CURVES. None of the second task's test or held curves is in any training set (data 7, 50, 98, draws 1-3, 11, 12; 18000 different curves each). One limit: for turned the first circuit has seen the unmirrored form of curves held out for tuning; that touches only the choice of network settings, not the test curves.
+
+10. WHERE IT STALLS FOR LACK OF A TRANSLATION (turned). Hints only: with 300 curves library .1 buys 3 new gates but spends 699 nats on changing 41 old ones, against 411 on the splits, and needs more votes (2101 against 1557 nats); further changes most of what it uses. That is what paying gate by gate for one common change would look like. Not shown: no arm with a translation was built.
+
+11. NEXT STEP, REWRITING THE LIBRARY. My view: plain sharing is already free here (any gate can be read by many), so what a DreamCoder-like rewriting could add is pieces with holes: the same small table pattern on other wires. A cheap version seems possible: for every gate take its cone of depth 2, normalise it (swap of wires, inversions), hash it, count repeats; a few thousand cones, so seconds. Merging gates that agree on nearly all curves is as cheap with the kept bits. I have NOT counted repeats, so whether there is anything to gain is open; count first. But section 3 says gates are not where the nats are. A library should first make VOTES cheap: groups of old votes, or a learned weighted count, usable as one item. I would try that before any rewriting. Also untried: a first circuit learned with a price as the library (made, never used as one). And any later run should use a price near .01-.03, not 1.
+
+12. HOW IT RAN. 4 CPUs, 16 GB, 4 runs at a time, one thread each, circuits 120 s. 612 runs first learner, 204 + 120 repeats, 24 + 24 paths, 304 lines of network tuning, 792 network runs, 12 last ones; none FAILED. Only tracked background tasks since your note; the one detached run early on was reported then.
+
+The file follows in two parts (join them with nothing in between). Every single error is in a 12 KB table, the full logs are 1.4 MB: say if you want either.
