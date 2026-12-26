@@ -1,0 +1,62 @@
+# circuits_larger_mirrored_final, report of the batch session
+
+FINAL REPORT: our circuits on half-mirrored curves, 4000 examples, more gates. 36 runs (12 + 6 + 18), none failed, 09:42-14:44 UTC, 5 h.
+
+RESULT. By the fixed readings: "we match or beat it" YES (mean 4.35 against 10.51) and "bigger helps" YES (lower than 2048 in 6 of 6). But 2048 gates are already at 7.00, below 10.51: more gates were NOT needed to beat the relaxed network. What separates us from the quoted 11.65 is the program and its position input, not size; I did not separate those two.
+
+TEST ERROR % (4000 training, 2000 test curves; 32768 is the chosen size, 16384 the secondary row)
+run     no position*  relaxed*  | 2048   16384  32768   (with position)
+d50 s1   11.8          11.20    | 7.15   4.50   4.30
+d50 s2   12.3          10.55    | 7.40   4.95   4.95
+d50 s3   11.8          10.95    | 7.95   4.75   4.65
+d53 s1   10.9          10.70    | 6.65   4.30   4.00
+d53 s2   11.6           9.50    | 6.20   3.80   3.95
+d53 s3   11.5          10.15    | 6.65   3.90   4.25
+mean     11.65         10.51    | 7.00   4.37   4.35
+data 50  11.97         10.90    | 7.50   4.73   4.63   seen before (circuits with position, discover_sharing.py)
+data 53  11.33         10.12    | 6.50   4.00   4.07   new for circuits with position, as far as I found
+* from relaxed_2048.txt. "No position": discover_sharing.py --window 8 --stride 1 --pick 8, 2048 gates, 5000 steps. The relaxed network also got no position bits.
+Reading per data seed: both statements hold on data 50 and on data 53 (3 of 3 each).
+32768 against 16384: lower in 3, equal in 1, higher in 2; means 4.35 and 4.37. No difference seen; the gain stops at or before 16384. 8192 had no finals.
+
+GATES IN USE (places = 33 x distinct for ours; "both" = the table really depends on both inputs)
+run      2048: places/both, distinct/both | 16384                           | 32768
+d50 s1   51480/51381, 1560/1557           | 365673/348414, 11081/10558      | 707421/641718, 21437/19446
+d50 s2   50127/50061, 1519/1517           | 367620/350295, 11140/10615      | 702141/634425, 21277/19225
+d50 s3   49797/49731, 1509/1507           | 364188/346401, 11036/10497      | 705375/638385, 21375/19345
+d53 s1   50061/50028, 1517/1516           | 366069/349635, 11093/10595      | 701019/632412, 21243/19164
+d53 s2   49632/49632, 1504/1504           | 370260/353364, 11220/10708      | 702108/635745, 21276/19265
+d53 s3   50820/50820, 1540/1540           | 363957/347820, 11029/10540      | 700293/633072, 21221/19184
+mean     50320/50276, 1525/1524           | 366294/349322, 11100/10586      | 703060/635960, 21305/19272
+relaxed  502100/274286, 89478/46342       | no position: 43142/41873, 1346/1307
+- 2048: lower error than the relaxed network and fewer gates on all four counts (places a tenth, distinct 1/59).
+- 16384: lower error, fewer places and fewer distinct gates. BUT of the places that need both inputs it uses MORE: 349,322 against 274,286. So "fewer places" is true only when gates that pass on or invert one input are counted. Distinct is lower either way (8.1 and 4.4 times).
+- 32768: more places than the relaxed network, by both counts; fewer distinct.
+The cleanest sentence is therefore carried by 2048, not by 16384.
+
+TIME: 1800 s processor time per run, one thread, four at once (30 min each). Memory .51 / 1.25 / 2.1 GB. About 600,000 / 578,000 / 561,000 tries.
+
+TUNING, data 7, held-out error, mean of folds 0-2 (relaxed 11.33): 2048 7.00, 8192 5.75, 16384 5.38, 32768 5.17; at 32768 --sharp .7 5.25, --silence .25 from try 100000 6.17. Neither taken.
+
+PREDICTIONS -&gt; OUTCOME
+- held out 10 / 7.5 / 7.2 / 7.2 -&gt; 7.00 / 5.75 / 5.38 / 5.17: all too high.
+- chosen size: 16384 my favourite (40 %), 32768 35 % -&gt; 32768, by 5 of 2400 curves.
+- held-out error does not rise by .3 after 900 s at any size (80 %) -&gt; FAILED: 8192 rose by .33 (8 curves of 2400, within chance).
+- sharp .7 not taken (65 %), silence not taken (75 %) -&gt; both held.
+- finals 2048 8.0, chosen 5.5 -&gt; 7.00, 4.35: both too high. The later guesses 7.7 / 5.4 / 16384 5.5 (-&gt; 4.37) too.
+- at most 10.51 (97 %; 16384 98 %) -&gt; held. Bigger helps (92 %; 16384 93 %) -&gt; held, 6 of 6 for both.
+- 32768 below 16384 in at least 5 of 6 (10 %) -&gt; did not happen (3).
+- 16384: 365,000 / 11,000 gates -&gt; 366,294 / 11,100.
+
+CAVEATS
+1. Inputs differ: ours get 32 position bits, the relaxed network does not. They say nothing about the curve, and its random layers are wired to fixed places, but whether it would gain from them is open until its own runs with them.
+2. The no-position circuits differ from my 2048 runs in program, search and number of steps as well as in position. So 11.65 -&gt; 7.00 is not "the effect of position". To know that, one learner with and without the bits is needed.
+3. Two data seeds, both used often in this project; data 50 not blind. The six runs are not six independent samples. A test error of 4.4 % on 2000 curves has a standard error of about .46 per run.
+4. My circuits were tuned at 4000 examples on data 7 (size, two settings); the relaxed network's 2048 channels / sharp 4 had their own tuning. Tuning effort is not matched.
+5. Only half-mirrored curves, one encoding, depth 4, window 8. Nothing here about ordinary curves.
+6. Training is at 0 errors for 16384 and 32768 long before the end, while held-out error went on falling for most of the run. No sign of harmful overfitting at the chosen size up to 1800 s; longer was not tried.
+
+SAFE WORDING
+"On half-mirrored curves with 4000 examples, one shared circuit that is told its position reaches 7.0 % test error with about 50,000 gates in use, against 10.5 % for the sharpened relaxed network with about 502,000, which was not given the position. With more gates the circuits improve to 4.4 % (366,000 places, 11,100 distinct gates); doubling again brought nothing. Circuits without the position input, learned by another program, are at 11.7 %."
+
+big.py follows in one part. No commits, pushes or posts; repository untouched.
