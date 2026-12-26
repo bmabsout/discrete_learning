@@ -62,3 +62,5 @@ SAFE WORDING
 big.py follows in one part. No commits, pushes or posts; repository untouched.
 
 # CORRECTION by the author (26 Dec, 14:48 UTC) to the last sentence of the safe wording: "Circuits without the position input, whose gates may split off at single positions instead, learned by another program, are at 11.7 %." So the older circuits DO learn to treat positions differently.
+
+# Repeated in the coordinating session (26 Dec), data 53, seed 1, 1800 s processor time: 2048 gates 7.30 % (reported 6.65), 454,611 tries against about 600,000 there; 16384 gates 4.25 % (reported 4.30), 436,628 tries. Not equal run by run, since the clock ends them.
