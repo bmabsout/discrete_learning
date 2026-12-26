@@ -1,0 +1,32 @@
+# any_length_gru_longer, report of the batch session
+
+CORRECTION to my interim report: longer training changes the GRU's result on adders 2. Please change what you saved.
+
+I wrote that no GRU seed is right on adders 2 even at the training length. That was true only of my grid (at most 8000 updates). With 32000 updates (500 examples, 8 settings of their own, chosen on held-out examples of training length, added after the first results), seeds of 8 with no error at 1x / 10x / 100x:
+
+task       | GRU 8000 | GRU 32000 | GRU 32000, long carries / hard sequences counted too: wrong at 1x / right there, wrong beyond / right at all lengths
+adders 2   | 0 0 0 | 7 6 6 | 1 / 4 / 3
+delay 12   | 4 4 4 | 8 8 6 | 0 / 2 / 6
+parities 3 | 0 0 0 | 0 0 0 | 8 / 0 / 0   (middle % wrong outputs 0.02, 3.9, 17)
+parities 4 | 0 0 0 | 0 0 0 | 8 / 0 / 0   (0.18, 17, 41)
+parities 5 | 0 0 0 | 0 0 0 | 8 / 0 / 0   (12, 28, 31)
+Ours on random sequences: 8 8 8 on all five.
+
+WHAT THIS MEANS
+- Adders 2: the GRU does learn it, then mostly fails on long carries. Chosen setting: width 32, rate .01, decay 1, about 130 s per training. I have not tested what makes the difference beyond the number of updates.
+- Parities 3 and 4 are now near misses at training length (about 2 in 10,000 and 2 in 1,000 outputs wrong), with the training set fitted and errors that grow with length. By "no error" they sit in the group "never right at training length", but the growth with length is large, so I will show the per-length errors beside the three groups.
+- Parities 5 still does not fit its training set.
+- My prediction that longer training changes no adder or parity task (80%) was wrong.
+- 32000 may still be too few. Adders 3, parities 6 and a width above 128 have not been trained longer, so "a GRU cannot" is not supported for any of them.
+
+WHY OURS FAILS WITH WRONG OUTPUTS IN TRAINING (15 of 64 noisy runs ended wrong). Neither of your two guesses is quite it.
+- It does accept changes that add errors: it is an annealed search at several heats. With wrong rows it never reaches zero errors, so it cannot stop early and always runs to the 120 s limit.
+- I compared the loss it lowers for the circuit found and for known right circuits. In 12 of the 15 a right circuit has LOWER loss than the one found (margins 2-61 nats), including all 4 failures at 500 examples. So there the search was not finished. That does not prove a right circuit is the overall minimum.
+- In the other 3 (adders 2, 100 examples) the loss itself prefers the wrong circuit: one gate costs about 2.4 nats, one wrong output 3.6 to 17.9 depending on the votes, so gates that fit wrong rows can pay for themselves.
+- The wrong circuits on adders 2 have 22-42 gates and usually fewer training errors than the truth; right ones need about 14.
+No repair built.
+
+NOW RUNNING: our circuits and the first GRUs on hard sequences for parities and delays (constant or period two, each bit drawn anew with probability .1).
+CHANGE OF PLAN because of the above: I will use the 32000-update grid for the remaining GRU cells, since the short one understates it: a + b, adders 3 and parities 2 at 500; wrong outputs (a + b, adders 2); 2000 examples. Then ALiBi and rounded. Those two have at most 8000 updates in my grid, so the same doubt applies to them; I will say so in the report, or train them longer on a few tasks if time allows.
+
+File changed (longer nets, hard sequences, three groups, loss comparison), its check passes: sha256 d416ee4e3bac5c3be46e4e14faf97ba31ef65638bc1538a621c3d59eecb431a6. No commits.

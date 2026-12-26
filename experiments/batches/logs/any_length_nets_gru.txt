@@ -56,3 +56,6 @@ CAVEATS
 NEXT, about 12-15 h: rounded, ALiBi, rotary, wrong outputs, 2000 examples. My suggestion after that: one longer-training check of the GRU on adders 2 and parities 3-5 (e.g. 4x the updates), labelled as added after seeing these results. Tell me if you want it, or a different order.
 
 Nothing changed in the repository; no commits. any_length.py sha256 9fe2def77ca3a93e076bfb728e1cf2ec1b880fbc7e4788ef3ccf1d245eb82b84; the file comes with the full report.
+
+# CORRECTION (26 Dec, 08:01 UTC): the GRU was trained too briefly on adders 2. With 32000 updates 7 of 8 seeds are right at the training length and 6 at 100 times
+# (random sequences), 3 of 8 with long carries counted too. Parities 3 to 5 stay not exact. See any_length_gru_longer.txt.
