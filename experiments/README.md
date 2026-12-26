@@ -34,6 +34,7 @@ Everything here was added in December 2026. Most programs explain themselves in 
 | `read_sums.py` | reads two curves and learns to add from sums alone |
 | `read_loop.py` | reads sequences of any length; finds which steps share a rule |
 | `ask_curves.py` | the learner asks for the sums that would decide between its own explanations |
+| `library.py` | a second task may reuse the gates of a first one for free (saves few examples) |
 | `adder_calls.py` | whole calls as proposals (`arguments.py` beside it is a stand-in for a longer file) |
 
 ## Foundations, in the order they were made
