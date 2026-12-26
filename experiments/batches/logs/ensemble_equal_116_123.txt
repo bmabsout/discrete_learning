@@ -1,0 +1,45 @@
+# ensemble_equal_116_123, report of the batch session
+
+ensemble_equal_116_123: HELD by the registered rule. All 80 runs finished, none failed, no seeds added, and the verdict script ran once, after the last run.
+
+d = 4 x 2048 minus one 8192, half-mirrored test error in points, one value per data seed:
+mean -0.138, sd 0.275, 90% interval -0.322 to +0.047, wholly inside -0.4 to +0.4. The interval contains 0, so a difference is "not shown".
+
+data | one 8192 (seeds 1, 2) | 4 x 2048 (seeds 1-4, 5-8) | d | 2048 alone, mean of 8 | 2 x 8192 (minus one 8192)
+116 | 5.375 (5.70 5.05) | 5.175 (5.20 5.15) | -0.200 | 7.35 | 4.75 (-0.625)
+117 | 4.975 (5.05 4.90) | 4.475 (4.35 4.60) | -0.500 | 6.65 | 4.75 (-0.225)
+118 | 4.750 (5.05 4.45) | 4.600 (4.70 4.50) | -0.150 | 6.51 | 3.75 (-1.000)
+119 | 5.100 (5.10 5.10) | 4.950 (5.10 4.80) | -0.150 | 7.26 | 4.45 (-0.650)
+120 | 4.400 (4.25 4.55) | 4.400 (4.20 4.60) | 0.000 | 6.44 | 3.70 (-0.700)
+121 | 4.625 (5.20 4.05) | 4.550 (4.40 4.70) | -0.075 | 7.12 | 3.95 (-0.675)
+122 | 5.275 (5.35 5.20) | 4.850 (4.80 4.90) | -0.425 | 6.93 | 5.00 (-0.275)
+123 | 4.150 (4.40 3.90) | 4.550 (4.50 4.60) | +0.400 | 6.39 | 3.40 (-0.750)
+mean | 4.831 | 4.694 | -0.138 | 6.832 | 4.219
+
+Side question, reported only (no registered rule): 2 x 8192 is lower than one 8192 on 8 of 8 data seeds, mean -0.613, 90% interval -0.782 to -0.443. It uses twice the gates and twice the changes tried, so this does not separate averaging from size or search.
+
+Predictions sent before the runs, against the results:
+- 2048 alone: 6.9, got 6.83
+- 4 x 2048: 4.5, got 4.69
+- one 8192: 4.5, got 4.83 (too optimistic)
+- d: 0.0, between -0.2 and +0.2; got -0.138
+- 2 x 8192: 4.0, 0.5 below one, lower on at least 7 of 8; got 4.22, 0.61 below, 8 of 8
+- chance to hold: 75%
+
+What it supports: at 8192 gates in total, with pick 32 and 5000 steps, four separately trained 2048-gate circuits and one 8192-gate circuit have the same mean half-mirrored error to within 0.4 points.
+
+Limits:
+- The margin applies to the mean over data seeds. Single seeds reach it or pass it: 117 (-0.50), 122 (-0.425), 123 (+0.40).
+- 0.4 points is about 8% of the error at this level. The interval still allows the ensemble to be up to 0.32 better.
+- Equal gates, not equal search: 4 x 2048 tries 4 times as many changes in total.
+- Half-mirrored only, and one setting (pick, steps, data kind, encoding). In order was not tested.
+- This does not revive the withdrawn claim that averaging goes past what one circuit can reach.
+
+Procedure:
+- The list matched batches/ensemble_equal_116_123.txt at 592a3c7. The verdict script was written before the first run.
+- The runs took 11 passes with the same command. I changed only when a pass stops starting new runs (58, then 50, then 48 minutes), to stay inside the 2-hour task limit. No run was cut off.
+- While passes were running I saw individual test errors in the log, but nothing was changed because of them.
+- Checkout is still 7371398. why_size.py sha256 3d60ce14e8e584633b9bd5f478d8a56f39685cac471e06f38b19b9ab96e748a6, the same as the committed file. There is no new diff in the repo.
+- sha256 of scratch files: equal.py fa7846fa628e40691762b1558d4f3bd94b700db3619a16a9c3f5f51af0a40293; run log c8c92dc508bbe367f7ac57ede98694dd4e83431c4ba9a082fc11e7b79167c19e; verdict output 871f3b861c6959c8f18e6bc04e1e8aea72223c48d4419f9bdd2f90b87be0badb.
+
+Nothing was committed, pushed or posted. The circuits are in /home/user/why_size/116 to /123 in this container only, and will be lost when it is reclaimed.
