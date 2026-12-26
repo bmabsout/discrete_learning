@@ -1,0 +1,26 @@
+# convolution_trials_interim, report of the batch session
+
+CONVOLUTION FROM SCRATCH, interim 4: the first four trials (tuning data 7 and 50, one seed each)
+
+RESULT: with the wrong order and with the mirror the trial opens, and the copy freed step by step wins, also against the never-shared one. But "wrong order drops" does not come out as you wanted: 31 % of the places still share when it wins. I do not yet know why; a control is running.
+
+Set-up: shared for 2000 curves, then all copies learn on 4000 curves; 4000 further curves decide. Never shared gets the same total time. Differences are paired over the 4000 deciding curves, z = difference / standard error. "Left" = places at work that still have a partner under the map.
+
+case        z judge  kept           freed, price 0         freed, price .1   never shared   
+wrong 7      6.54    1.633 63.4 %   1.168 41.9 % left 31   1.266 47.6 %      1.230 43.8 %
+wrong 50     4.88    1.612 61.8 %   1.176 41.6 % left 31   1.290 47.9 %      1.236 43.9 %
+mirror 7     6.33    1.273 45.4 %   1.196 42.2 % left 8    -                 1.226 44.4 %
+right 7     -1.86    0.759 25.8 %   0.998 35.2 % left 39   0.758 25.8 %      1.225 44.1 %
+(nats per curve, test error)
+
+Freed (price 0) against kept: wrong 7 +1859 nats (z 30.7), wrong 50 +1746 (z 28.8), mirror 7 +311 (z 5.7), right 7 -957 (z -17.5).
+Freed (price 0) against never shared: wrong 7 +246 (z 5.0), wrong 50 +238 (z 5.0), mirror 7 +120 (z 2.5, NOT beyond 3).
+Price .5 frees nothing: 100 % still share; worse than kept by 40-104 nats.
+
+By the rule (best of three, beyond 3 s.e. over kept): wrong 7 and 50 freed, mirror 7 freed, right 7 no trial. On right 7 I ran the trial all the same: kept stays there too, so the new curves alone would have protected it.
+
+Against my predictions (written before): T2 held (2 of 2 so far). T3: "more than 30 % left" held narrowly, but "never shared beats freed" was WRONG. T4: the mirror departs almost wholly (8 %, I said 15-60 %). T5: price .1 is worse than 0 with the wrong order and better with the right one, held; .5 is worse than kept with both.
+
+What I do not claim: that the wrong map is worth anything. The freed copy may win only because it starts from a circuit that has already learned. Now running (about 95 min), with a new arm `started`: it starts from the same shared circuit, but the map is forgotten, so there are no common changes. If freed does not beat `started`, the gain is the start and not the sharing. Runs: wrong 7, 50, 98 with that arm, mirror 50. Then mirror 98 and right 50, 98. Price 0 is chosen on 7 and 50; data 98 had no part in it. Predictions written.
+
+The trial is now separate, as you asked: trial.py (sha256 5985136586718500…) knows only names, a function go(seconds) that learns and returns votes for new examples, the time each arm is still owed, and the margin of 3 s.e.; it has its own check (passes). free_by_trial.py (f6b65d54aa6d7f8f…) says only what is tried. A zone trial can use the first as it is. I send the files with the frozen list, or earlier if R3jt wants them. Seeds 168-173 untouched; nothing committed or pushed.
