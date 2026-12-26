@@ -11,6 +11,7 @@ what a change of structure is. That is known by the circuit, which offers
   code()        nats that name the structure, all of it
   neighbours()  small changes [content] that need no learning, or []
   same(other)   is the structure the same as that of the other
+  adds(other)   does this circuit have more structure than the other: see --last
 
 THE CURVES ARRIVE IN BLOCKS (125 known, then 1.41 times as many ...). The circuit learns, proposes changes, and copies with the changes and
 unchanged ones learn beside it. All predict the new curves, whose labels nobody has used.
@@ -18,13 +19,16 @@ unchanged ones learn beside it. All predict the new curves, whose labels nobody 
 A changed copy is accepted if its worth is more than ln(number of different changes tried so far) and more than that of the unchanged copies.
 If an unchanged copy is best it is taken, which changes no structure. Then the circuit at hand is compared, on the same curves, with its
 neighbours: the best of n is taken if its worth is more than ln n. When all curves are known, the structure stays and the circuit learns.
---last S: in the last block a change that makes the code longer must be worth more than S standard errors over the curves as well. Later
+--last S: in the last block a change that adds structure must be worth more than S standard errors over the curves as well. Later
 blocks repair what an earlier one accepted by luck, but nothing repairs the last one.
 
-Kinds of circuits: ZonedCircuit (zones with settings, all of it from one_rule.py and predict_rule.py), MapCircuit (not yet).
+Kinds of circuits: ZonedCircuit (zones with settings, all of it from one_rule.py and predict_rule.py), MapCircuit (gates shared along a
+map, or a map forgotten).
 --plain leaves out ln(tried) and the neighbours. It is then predict_rule.py, change for change (see check).
 
   python structure_learner.py check
+  python structure_learner.py check_map
+  python structure_learner.py learn --task wrong --examples 8000 --each 15 --steps 60 [--hold kept|none]   gates at places, with a map
   python structure_learner.py learn --task aba --seed 1        tasks: those of strange.py
 """
 import argparse
@@ -35,6 +39,7 @@ import numpy as np
 import strange  # first: its tasks take the place of those of known_structure.py
 import known_structure as ks
 import one_rule as o
+import from_scratch as FS
 from predict_rule import All, Free, best_setting, changed, ends
 from prequential import Mixture
 
@@ -106,6 +111,9 @@ class ZonedCircuit:
         self.m.look(live)
         return sum(self.m.nats(live))
 
+    def adds(self, other):
+        return self.code() > other.code() + 1e-9
+
     def neighbours(self):
         """Every border one or two positions to the left or right, if it does not cross another one"""
         z, out = self.m.zone, []
@@ -132,39 +140,95 @@ class ZonedCircuit:
 
 class MapCircuit:
     """
-    NOT YET: places share their gates along a given map and depart from it (free_by_trial.py, whose author described the following).
-      changes(n)    one departure = one gate gets a new wire and table at a SET of places, found by the gradients: the places that gain.
-                    key = (gate, side, channel, distance, table), relative to the place and without the set. To return is the same kind
-                    of change: a place takes over the gate that others have.
-      apply(what)   the set gets its own gate. The circuit computes something new at once, unlike a new zone
-      code()        which places have left at which gate, and the gate that they have
-      rivals        the same new gate at ALL places: is it these places that differ, or was the common gate not good yet?
-      neighbours()  the set with one place more or fewer, the wire at distance +-1
+    40 places with gates of their own, or all with the same gates along a map (the circuits of from_scratch.py: given, mirror, free).
+    Two changes, each of the whole circuit:
+      forget   every place keeps the shared gates as they are now, and from then on changes them alone
+      return   the shared circuit takes over again as it was when the map was forgotten. It has waited on a shelf, and learns there only
+               in trials. After a while without the map a slot means something else at every place, so there is no way back by copying gates
+    One unit of learning is `steps(way, curves)` steps, about a second of processor time for every 1000 curves.
     """
+    BITS, LAYERS, VOTES = 8, [128, 128], 12
 
-    def __init__(self, m, partner, rng):
-        raise NotImplementedError
+    def __init__(self, m, shelf=None, fresh=False):
+        self.m, self.shelf, self.fresh = m, shelf, fresh  # shelf: the shared circuit, if the map is forgotten
 
-    def run(self, X): ...
-    def know(self, X, y): ...
-    def learn(self, steps, look=False): ...
-    def copy(self, rng): ...
-    def changes(self, most): ...
-    def apply(self, what): ...
-    def code(self): ...
-    def neighbours(self): ...
-    def same(self, other): ...
-    def name(self, what): ...
-    def shape(self): ...
+    @staticmethod
+    def new(way, rng):
+        return MapCircuit(MapCircuit.empty(way, rng), None, True)
+
+    @staticmethod
+    def empty(way, rng):
+        return FS.Circuit(MapCircuit.BITS, MapCircuit.LAYERS, MapCircuit.VOTES, 10, rng, way, 0., FS.P - 1)
+
+    @staticmethod
+    def twin(m, way, rng):
+        t = MapCircuit.empty(way, rng)
+        t.C[:], t.O[:], t.T[:], t.s = m.C, m.O, m.T, m.s
+        return t
+
+    def run(self, X):
+        return self.m.run(X)[1] / (self.m.votes * FS.P) ** .5
+
+    def know(self, X, y):
+        self.X, self.y = X, y
+
+    def learn(self, units, look=False):
+        if units:
+            FS.learn(self.m, self.X, self.y, steps=max(1, round(units * steps('forgotten' if self.shelf else self.m.way, len(self.y)))), sharp=1., awake=self.fresh)
+            self.fresh = False
+
+    def copy(self, rng):
+        t = MapCircuit(self.twin(self.m, self.m.way, rng), self.shelf)
+        t.know(self.X, self.y)
+        return t
+
+    def changes(self, most):
+        way = 'forget' if self.m.way != 'free' else 'return' if self.shelf is not None else None
+        return [(way, way)][:most] if way else []
+
+    def apply(self, what):
+        if what == 'forget':
+            self.shelf, self.m = self.m, self.twin(self.m, 'free', self.m.rng)
+        else:
+            self.m, self.shelf = self.shelf, None  # the circuit itself, not a copy: what it learns in the trial stays on the shelf
+
+    def adds(self, other):
+        """Whether this circuit has more of its own than the other"""
+        return self.m.way == 'free' != other.m.way
+
+    def code(self):
+        return np.log(2.)  # the map or none
+
+    def neighbours(self):
+        return []
+
+    def same(self, other):
+        return self.m.way == other.m.way
+
+    def name(self, what):
+        return what
+
+    def shape(self):
+        return self.m.way
+
+
+SPEED = {  # steps in one second of processor time, one thread, four programs side by side
+    'curves': (500, 707, 1000, 1414, 2000, 2828, 4000, 5657, 8000), 'given': (726, 650, 619, 469, 365, 261, 177, 138, 102),
+    'mirror': (556, 538, 526, 503, 500, 467, 448, 429, 383), 'free': (401, 390, 383, 371, 369, 372, 363, 337, 319), 'forgotten': (314, 303, 328, 296, 295, 278, 276, 240, 237)}
+
+
+def steps(way, curves):
+    """One unit in steps. Measured once and then fixed, so that a run repeats exactly"""
+    return curves / 1000 * np.interp(np.log(curves), np.log(SPEED['curves']), SPEED[way])
 
 
 class StructureLearner:
-    def __init__(self, circuit, X, y, rng, each=40, rivals=4, unchanged=1, steps=2330, plain=False, last=0., watch=None):
-        self.last = last
+    def __init__(self, circuit, X, y, rng, each=40, rivals=4, unchanged=1, steps=2330, plain=False, last=0., watch=None, first=125):
+        self.last, self.first = last, first
         self.circuit, self.rng, self.each, self.rivals, self.unchanged, self.steps, self.plain, self.watch = circuit, rng, each, rivals, unchanged, steps, plain, watch
         order = rng.permutation(len(y))
         self.X, self.y = np.ascontiguousarray(X[:, order]), y[order]
-        self.mixture, self.tried, self.history, self.accepted, self.paid, self.trials = Mixture(), set(), [], [], 0., 0.
+        self.mixture, self.tried, self.history, self.accepted, self.paid, self.trials, self.bill = Mixture(), set(), [], [], 0., 0., []
 
     def predict(self, circuit, block, weights):
         """(nats of every new label, the mixture afterwards)"""
@@ -173,7 +237,7 @@ class StructureLearner:
         return own.pay(circuit.run(np.ascontiguousarray(self.X[:, block])), self.y[block]), own
 
     def learn(self):
-        stops = ends(len(self.y))
+        stops = ends(len(self.y), self.first)
         for n, new in zip(stops, stops[1:]):
             self.block(n, new)
         self.circuit.know(self.X, self.y)
@@ -199,6 +263,7 @@ class StructureLearner:
         lengths = [t.code() for _, t in trials]
         nats, self.mixture = self.predict(main, block, weights)
         self.paid += nats.sum()
+        self.bill.append((n, new, float(nats.sum())))
         need, best, words = 0. if self.plain else np.log(max(1, len(self.tried))), (0., None), []
         for (what, t), length in zip(trials, lengths):
             other, own = self.predict(t, block, weights)
@@ -206,7 +271,7 @@ class StructureLearner:
             worth, gone = save.sum() - (length - base), what is not None and t.same(main)  # gone: undone while it learned, nothing to accept
             name = 'unchanged' if what is None else main.name(what) + ' (gone)' * gone
             words.append(f'{name} saves {save.sum():.0f}+-{save.std() * len(save) ** .5:.0f} code {length - base:+.0f}')
-            final = self.last * save.std() * len(save) ** .5 if new == len(self.y) and what is not None and length > base + 1e-9 else 0.
+            final = self.last * save.std() * len(save) ** .5 if new == len(self.y) and what is not None and t.adds(main) else 0.
             if worth > best[0] and not gone and (what is None or worth > max(need, final)):
                 best = worth, (t, own, other, length, name, what)
         before, taken = main.shape(), 'none'
@@ -263,6 +328,58 @@ def run(a):
         print(f'accepted {kind} at {n}: {name}, {before} to {after} whole {int(whole)} better {int(better)}')
     for h in s.history:
         print('block ' + h)
+
+
+def run_map(a):
+    """A map that is right, wrong (the places in a fixed random order) or a mirror. --hold kept: no trials, the map stays; none: no map ever"""
+    shuffled = a.task == 'wrong'
+    X, y, Xt, yt = FS.prepare(a.examples, a.data, MapCircuit.BITS, shuffled)
+    rng, start, cpu = np.random.default_rng(a.seed), time.perf_counter(), time.process_time()
+    way = 'free' if a.hold == 'none' else 'mirror' if a.task == 'mirror' else 'given'
+    trials = (1, 1, 1) if not a.hold else (0, 0, 2)  # without trials the circuit learns twice as long in every block: all have the same time
+    s = StructureLearner(MapCircuit.new(way, rng), X, y, rng, a.each * trials[2], trials[0], trials[1], a.steps, last=1., first=500, watch=lambda h: print('block ' + h, flush=True)).learn()
+    seconds, cpu = time.perf_counter() - start, time.process_time() - cpu
+    train, test = (100 * float((s.circuit.run(x).argmax(0) != z).mean()) for x, z in ((X, y), (Xt, yt)))
+    print(f'{a.task} map {a.hold or "learner"} data {a.data} seed {a.seed} | wrong: train {train:.1f}% test {test:.2f}% | paid {s.paid:.0f} | ends {s.circuit.shape()}'
+          f' | accepted {" ".join(f"{x[2]}@{x[1]}" for x in s.accepted) or "nothing"} | trials {s.trials:.0f} s processor {cpu:.0f} s | {seconds:.0f} s')
+    print('bill ' + ' '.join(f'{n}-{new}:{x:.1f}' for n, new, x in s.bill))
+
+
+def check_map():
+    """The circuit is not changed by forgetting, the shelf keeps the map, a run repeats, labels of the last block change nothing before it"""
+    X, y, _, _ = FS.prepare(1000, 7, MapCircuit.BITS)
+    for way in ('given', 'mirror'):
+        rng = np.random.default_rng(1)
+        c = MapCircuit.new(way, rng)
+        c.know(X, y)
+        c.learn(1)
+        tied = lambda m: (m.T == (m.T[:, :1] if way == 'given' else m.T[:, ::-1])).all()
+        t = c.copy(rng)
+        before = c.run(X)
+        assert t.same(c) and (t.run(X) == before).all() and c.changes(1) == [('forget', 'forget')]
+        t.apply('forget')
+        assert t.adds(c) and not c.adds(t) and not t.same(c) and (t.run(X) == before).all() and tied(t.m)
+        t.learn(1)
+        assert not tied(t.m) and tied(t.shelf) and (c.run(X) == before).all()
+        u = t.copy(rng)
+        assert u.changes(1) == [('return', 'return')]
+        own = t.run(X)
+        u.apply('return')
+        assert (u.run(X) == before).all() and u.same(c) and not u.adds(t)
+        u.learn(1)
+        assert tied(u.m) and t.shelf is u.m and (t.run(X) == own).all() and (c.run(X) == before).all()
+    out = []
+    for z in (y, y, None):
+        rng = np.random.default_rng(1)
+        if z is None:
+            last, z = np.random.default_rng(1), y.copy()
+            MapCircuit.new('given', last)
+            i = last.permutation(1000)[707:]
+            z[i] = (z[i] + 1) % 10
+        out.append(StructureLearner(MapCircuit.new('given', rng), X, z, rng, 1, 1, 1, 1, last=1., first=500).learn())
+    assert out[0].history == out[1].history and out[0].paid == out[1].paid and (out[0].circuit.run(X) == out[1].circuit.run(X)).all()
+    assert out[0].history[:-1] == out[2].history[:-1] and out[0].history[-1] != out[2].history[-1]
+    print('maps: forgetting changes no vote, the shelf keeps the map, runs repeat, labels of the last block change nothing before it')
 
 
 def check():
@@ -323,8 +440,8 @@ def check():
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
-    p.add_argument('mode', choices=['check', 'learn'])
-    p.add_argument('--task', default='border', choices=['one', 'border', 'three', 'aba', 'detail', 'strange', 'random'])
+    p.add_argument('mode', choices=['check', 'check_map', 'learn'])
+    p.add_argument('--task', default='border', choices=['one', 'border', 'three', 'aba', 'detail', 'strange', 'random', 'right', 'wrong', 'mirror'])
     p.add_argument('--data', type=int, default=7)
     p.add_argument('--examples', type=int, default=2000)
     p.add_argument('--gates', type=int, default=1024)
@@ -336,5 +453,6 @@ if __name__ == '__main__':
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--plain', action='store_true', help='without ln(tried) and neighbours: predict_rule.py')
     p.add_argument('--last', type=float, default=0., help='standard errors that added structure needs in the last block')
+    p.add_argument('--hold', choices=['kept', 'none'], help='maps only: no trials')
     a = p.parse_args()
-    check() if a.mode == 'check' else run(a)
+    check() if a.mode == 'check' else check_map() if a.mode == 'check_map' else run_map(a) if a.task in ('right', 'wrong', 'mirror') else run(a)

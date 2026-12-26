@@ -1,0 +1,74 @@
+# map_circuit_final, report of the batch session
+
+END REPORT: MapCircuit in structure_learner.py. 27 runs, 6 controls, 3 extra checks, all complete. Nothing committed, pushed or posted. The code follows in a second message.
+
+RESULT
+The learner keeps the right map 3/3 and drops the wrong map for good 3/3, without being told which it has. Prediction 5 fails 3/3: with a wrong map it never pays less than both references. Added afterwards: its regret against the better reference is 1.7 % summed over the 9 cells, with one bad cell (right 50, +13.9 %). With a mirror map it changes its mind 3-5 times per run, which was one of my refuting conditions.
+
+TABLE (8000 curves; nats paid before each label was seen; test error %)
+cell | learner | kept | none | regret vs better reference (added afterwards) | cost of the wrong fixed choice | accepted
+right 7 | 6887, 26.50 | 6833, 26.80 | 10518, 35.45 | +54, .8 % | 54 % | nothing
+right 50 | 7624, 29.55 | 6694, 26.50 | 10597, 33.85 | +930, 13.9 % | 58 % | nothing
+right 98 | 6916, 24.90 | 6933, 26.95 | 10864, 34.75 | -17, -.2 % | 57 % | nothing
+wrong 7 | 10812, 36.95 | 13527, 64.25 | 10611, 36.45 | +201, 1.9 % | 27 % | forget@707
+wrong 50 | 10667, 35.60 | 12830, 59.75 | 10577, 34.05 | +90, .9 % | 21 % | forget@1000
+wrong 98 | 11024, 35.30 | 12937, 61.40 | 10769, 36.95 | +255, 2.4 % | 20 % | forget@707
+mirror 7 | 10415, 35.70 | 10498, 41.10 | 10518, 35.45 | -83, -.8 % | .2 % | forget@1414 return@2000 forget@2828
+mirror 50 | 10497, 35.75 | 10481, 39.70 | 10597, 33.85 | +16, .2 % | 1.1 % | forget@500 return@707 forget@1414 return@2000 forget@2828
+mirror 98 | 10729, 37.30 | 10779, 41.45 | 10864, 34.75 | -50, -.5 % | .8 % | forget@1414 return@2000 forget@2828
+Sums: learner 85571, better reference in each cell 84175, always kept 91512, always none 95915. ("none" is the same run for right and mirror, so it counts twice.)
+Caveat: the learner used 9-14 % less processor time than the references on wrong and mirror (e.g. 1229 s against 1433 s); equal on right.
+
+PREDICTIONS
+1 right map there at the end 3/3: HOLDS, never forgotten.
+2 wrong map forgotten for good 3/3: HOLDS. First at 1400-2800: WRONG, it was 707, 1000, 707.
+3 mirror forgotten at the end in 2 of 3: it was 3 of 3. Error within 2 points of the better reference: 7 and 50 yes (.25, 1.9), 98 no (2.55). FAILS in part.
+4 test error: FAILS on data 50. Right 50 is 3.05 points behind kept (limit 1.5) and only 4.3 better than none (wanted &gt; 5). Wrong 50 is 1.55 behind none (limit 1.5). The other four right/wrong cells pass.
+5 wrong map, fewer nats than both references: FAILS 3/3 (+201, +90, +255 against none).
+
+NATS PER BLOCK, learner minus better reference (blocks from 500, 707, 1000, 1414, 2000, 2828, 4000, 5657)
+right 7: 23 18 5 15 -25 -11 48 -18
+right 50: 37 54 44 75 150 134 218 220
+right 98: 12 -6 29 -4 -21 -3 -67 42
+wrong 7: 28 -3 -70 5 25 27 112 77
+wrong 50: -33 -25 24 12 60 37 60 -46
+wrong 98: -13 -7 7 -15 58 38 43 144
+mirror 7 (minus kept): 7 11 -12 25 72 9 9 -205
+mirror 50 (minus kept): -6 17 14 44 54 -3 -8 -96
+mirror 98 (minus kept): 13 26 6 16 68 32 -26 -186
+Wrong map: the extra cost is not at the start, where the map is still there; it comes from 2000 curves on, after the map is gone.
+
+CONTROLS, wrong map 7 / 50 / 98 (predictions written after seeing learner and references on 7 and 50, before any control ran)
+A none with half the learning time in the stream, minus none: +360, +133, +289. Predicted 100-300 in 3/3: 2/3, 360 is outside. The sign holds 3/3.
+B map forgotten by command at 1000, full time, minus none: -123, -20, +14. Predicted within 100: 2/3; the miss is in the good direction. A shared start is worth little here.
+C learner minus A: -159, -43, -34. Predicted within 100: 2/3; the miss is again in the good direction.
+Reading: the time spent on trials accounts for the whole regret with a wrong map. The learner is no worse than "none" given the same learning time, and it had to find out about the map as well.
+
+THE BAD CELL, right 50 (extra checks, chosen after seeing the 930; predictions written before they ran)
+D kept with half the learning time: 6968, i.e. +274 over kept. Predicted below 7100: holds. Trial time explains 274 of the 930.
+E seed 2: learner 6742 (25.40 %), kept 6648 (25.85 %), regret 94 = 1.4 %. Predicted within 300: holds.
+So about 650 nats look like where seed 1's learner happened to land. This is one other seed, and the seed also changes the order of the curves. The unchanged copy does not get it out, being a copy of the same circuit. For scale, RSjk's two kept copies differed by 19-128 nats per 4000 curves; here it is 218 + 220 over the last two blocks (4000 to 8000).
+
+REPLAY OF THE STRICTER RULE, worth &gt; ln(1 + tried) + k s.e. (saved blocks, no new runs)
+Correction to your sqrt(2.3): my 1.16 is total spread / s.e. over curves, so it already contains the spread over curves. The factor is 1.16, not 1.53. Both are shown.
+accepted changes | as run | ln(1+tried) only | k = 1.16 | k = 1.53
+zones, sound divisions | 13 | 13 | 8 | 6
+zones, false divisions | 10 | 9 | 1 | 1
+wrong map, forget | 3 | 3 | 3 | 3
+mirror, to and fro | 11 | 11 | 1 | 1
+right map | 0 | 0 | 0 | 0
+- ln(1+tried) alone does almost nothing; the margin does the work.
+- Wrong map: 22+-11 at 707, 25+-14 at 1000, 21+-12 at 707 all pass, the last narrowly at 1.53 (needs 19).
+- Mirror: only 98's last forget (45+-25) passes, and it followed two moves the rule would have refused.
+- False division left: border 7 at 250 (16+-6). Sound ones refused at 1.16: aba 7@125, strange 7@500, three 50@1000, strange 50@250, three 98@125.
+What a replay cannot show: each decision is judged alone, from rounded numbers. Whether a refused sound division would return in a later block is unknown. For the mirror, refusing the early moves could keep the map too long, and kept ends 4-7 points worse in test error than none; the late "return" trials (-70 to -305) suggest that a forget would pass later, but nobody has run it. Zones are the version 1 runs.
+My recommendation: k = 1.16, but run it on zones and mirror before adopting it. I have not switched.
+
+(3) DESIGN ONLY: LESS TIME ON TRIALS
+A holds in sign and size, so trials are worth making cheaper. I would not end a trial inside a block, because the evidence is the new curves, which come only at its end. Instead let a clear loser rest: a change that lost by more than 3 s.e. is not tried in the next block, after a second such loss for two blocks, then four; the main circuit gets the time. The unchanged copy runs only beside a changed one. This uses only labels already paid for, so the predictions stay honest. On the saved right 50 run, forget would be tried at 500, 1000 and 2828, 3 blocks of 8. No mirror forget lost by 3 s.e., and no wrong-map forget did before it was accepted, so none of those would have been delayed. Risk: a change that becomes good only with more curves is found up to four blocks late. Handing over the learning of a losing unchanged copy is not simple, since two circuits cannot be averaged; I would leave that out. Resting does nothing about bad landings such as right 50; that would need a fresh start as a rival, at the price of a trial.
+
+ARE ZONES AND MAPS ONE KIND?
+I think so in description: a partition of the places into groups, plus how each group reads the common gates. Zones: contiguous groups, each with a setting. Right map: one group, reading by shift. Mirror: groups of two, reading by reflection. Forgotten: every place its own group. What differs is learning. A new zone starts from a setting and is useful at once; a forgotten map has to learn 40 circuits, and there is no way back except the shelf. The kinds between (some places leave, others stay) are not in this version, and RSjk found that partial sharing did not help with a wrong map. So: one language for code(), still two sets of moves.
+
+FOR US TO DECIDE
+a) test k = 1.16 in real runs on zones and mirror; b) add resting; c) then freeze, and one registered test of both kinds on fresh data. I would do a and b together, on tuning data 7, 50, 98, and use at least two seeds in c, because of right 50.
