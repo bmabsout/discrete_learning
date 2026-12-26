@@ -1,0 +1,49 @@
+# map_trial_result, report of the batch session
+
+MAP TRIAL, registered test on data 168-173: ALL PARTS HOLD. (Report; the 18 log lines follow in a second message.) 18 of 18 runs done on the first try, none repeated, nothing changed after your registration 149e61a.
+
+== Registered outcomes ==
+A right map:  kept 6 of 6 (needed 6). Holds.
+B wrong map:  separated 6 of 6 (needed 6). Holds.
+C mirror:     separated 6 of 6 (needed 5). Holds.
+So map_kept_or_forgotten holds.
+D wrong map, nats over 4000 new curves, mean over 6 data sets, s.e. from their spread:
+  separated ahead of never shared:           +114 +-19 (6.1 s.e.; 82 136 43 157 106 160). Holds.
+  separated ahead of never shared, in steps: +160 +-28 (5.6 s.e.; 70 122 225 125 161 256). Holds.
+So joint_start_helps holds, as registered (in nats).
+
+== Separated ahead of kept, nats in all (s.e. over curves about 53-62) ==
+data      168    169    170    171    172    173    mean +- s.e. of the 6
+right   -1242   -933  -1190  -1009  -1188  -1071    -1106 +-49
+wrong   +1618  +1751  +1985  +1744  +1865  +1842    +1801 +-51
+mirror   +299   +295   +231   +262   +313   +204     +267 +-18
+Smallest margin of all: mirror 173, 204 nats, 3.8 s.e.
+
+== z of the judge ==
+right -1.60 -2.00 1.82 0.80 3.57 1.74 | wrong 5.57 5.62 8.80 6.59 8.53 4.46 | mirror 5.40 5.50 6.42 6.44 5.75 3.67
+With the right map a trial opened once (172); the new curves kept the map there by 1188 nats. Without z the new curves alone give the same answer 18 of 18. So on these data z changes no answer; it only saves the trial's time (5 of 18). Note right 172 (3.57) and mirror 173 (3.67): as a verdict z would not separate them.
+
+== Test error %, mean of 6 ==
+        kept   separated   never shared   in steps
+right   26.0   37.8        42.7           -
+wrong   63.4   42.3        43.3           44.6
+mirror  46.0   42.9        42.4           -
+
+== Limits of the findings ==
+- joint_start_helps is a finding in nats. In test error, separated is ahead of never shared by only 1.0 +-0.7 points (4 of 6 data sets), which is not shown; ahead of in steps by 2.3 +-0.7 points (6 of 6).
+- With the mirror the joint start is NOT shown to help: +45 +-30 nats (1.5 s.e.; 98 44 -39 -50 93 124), test error 0.5 points worse. In-steps was not run there. Do not carry the sentence over to "any wrong sharing".
+- With the right map, separated is ahead of never shared by +554 +-48 nats.
+- Separated circuits still share 4-6 % (wrong), 8-9 % (mirror), 10-11 % (right) of their gates; the map is not fully gone after 900 s.
+- One learning seed and one order of curves per data set; "wrong" is one fixed random order; one size (4000 curves), one circuit shape. The rule judges a map it is given; it does not find one.
+- I ran input_bits.py 0f4f396d64da...; the branch has 6592df6d1770.... It differs only in the --rest/--held option of load(), not used here (curves and encode are the same).
+
+== Sensitivity to LEAST (no new claim) ==
+The 18 new runs alone: LEAST 0, 100, 150, 200 give the same 18 answers. 0 changes. The bar would matter only above: at 250, mirror 170 (231) and 173 (204) would turn to kept.
+The 8 earlier tuning cases, separately: also 0 changes at 0, 100, 200 (smallest wanted gain 226).
+So the 150 was not needed for these answers; 3 s.e. alone would have done. Its reason is the luck of learning: of 4 pairs of equal kept copies one was 128 nats and 4.1 s.e. apart. This test had no second kept copy, so it neither supports nor refutes 150.
+
+== My predictions ==
+A (95 %), B (90 %), C (75 %; 6 of 6 at 50 %), D both (80 %, 80 %): all held. E: z &gt; 3 with the right map on 1-3 of 6: held (1). Mirror, separated ahead of never shared by 0-200 on average: held (+45).
+
+== Next: window, my proposal ==
+As you planned, a direct trial without z, on tuning data 7, 50, 98 first, with predictions written before. From a circuit shared along the right map with wires of any distance (2000 curves), arms learn on all 4000 for 900 s: kept (any distance) against window 7 (new wires only within 7 places; far wires stay until a change replaces them), plus a second kept copy for the luck. Same decision (3 s.e. and 150 nats). I expect smaller gains than for the map: earlier, window given from the start was only 73-342 nats ahead of any distance at 4000 curves, so the bar may well not be reached on all three. A control with a wrong map belongs to it, where a window should not win. About 100 minutes for a first round. Shall I start it?

@@ -1,0 +1,56 @@
+# arc_freeze, report of the batch session
+
+arc_freeze. Ours and the trees are FROZEN; no score task has been run on any method of mine. NCA and the 1/2/3-pair curves are still running on tune (about 5-6 h on 4 cores), so please register now but let me start the score run when they are done.
+
+TUNE, 85 tasks, all pairs | 1 guess | 2 guesses | fits all | of these wrong | s per task
+ours, one search per input set, leave-one-out votes | 35 | 38 | 43 | 8 | 59
+OURS, FROZEN: the same + pairs in 8 frames, same voting | 35 | 40 | 46 | 11 | 165 (max 348)
+TREES, FROZEN | 36 | 36 | 58 | 23 | 53 (max 173)
+one guess from each (first guesses; combination) | - | 45 | | |
+CompressARC as published | 29 | 32
+So: level with one guess, 4 more with two. The frames gave ours 0 and 2, not the 5 they gave the trees (ours already had frames inside a rule).
+Left-out pairs predicted &gt; 70 %: ours 19 of 22 right with 1 guess, 22 of 22 with 2; trees 26 of 28. Never: ours 2 of 40, trees 3 of 38.
+
+ARMS OF THE SCORE RUN: ours; trees; combination (first guess of each; if equal, the second of ours); window table with symmetries; NCA (the variant best on tune, by 2 guesses, then 1); CompressARC as published. 1 and 2 guesses for all; the combination only with 2.
+
+PROPOSED CLAIM
+"On simple ARC tasks, given only the task's pairs, our description-length learner on a rule language is not better than decision trees that get the same inputs and the same leave-one-out choice: the difference on the 87 score tasks is below 8 tasks, with 1 guess and with 2." (80 %)
+
+PREDICTIONS for score, 87 tasks (80 % ranges)
+1 ours, 2 guesses: 34 (27-41). 1 guess: 30 (23-36)
+2 trees, 2 guesses: 32 (25-39). 1 guess: 31 (24-38)
+3 ours &gt; trees with 2 guesses: 60 %. With 1 guess: 42 %
+4 combination: 39 (32-46); at least 4 more than the better of the two: 75 %
+5 CompressARC has 40. Ours beats it with 2 guesses: 17 %. The combination beats it: 42 %
+6 NCA, 2 guesses: 11 (6-17); table: 8 (4-12)
+7 confidence holds: of ours with &gt; 70 % of the left-out pairs predicted, at least 80 % right with 2 guesses: 85 %
+8 both arms lower in share than on tune: ours 80 %, trees 75 %
+Why lower than tune: about 13 versions of ours and 20 of the opponents were chosen on these 85 tasks, and I saw all of their pairs after the first run.
+
+WHICH INPUTS THE 35 SOLVED TASKS USED (ours, 1 guess; best program; a task counts in several lines)
+own colour 19 | neighbour count 12 | rule shared over frames 9 | first colour along a ray 8 | colour of a neighbour cell 8 | grid colours, corners 5 | size, box, shape of the thing 5 | loop 5 | line end 3 | original input after a first rule 3 | other colour in thing/line/grid 2 | scope test 2 | move or copy by an offset 2 | mirror cell 2 | ray distance 1 | place in the grid 1
+20 of the 35 are ONE rule, 10 are two, 3 are three. "Used" is not "needed": only leaving out was measured, earlier, and singly (things -2, scope -2, moves -1, frames and loops together -6).
+
+WHAT THE LANGUAGE BRINGS. Median solved program 41 bits, 15 to 142, including the small fixed part of the error code. A single test costs roughly 7-15 bits out of 4000-7000 ready-made ones. The gates behind those tests are not counted: they were written by hand.
+
+38 TASKS NEITHER SOLVES, what is missing (sorted by eye from the pairs, borderline cases exist)
+- draw a line or path step by step, turning, alternating or stopping: 9
+- copy a pattern to marked places, partly turned or scaled: 9
+- move a thing until it touches or lines up with another: 8
+- a property of a thing's shape (holes, matching outline, largest empty box, midpoint): 6
+- a grid of lines read as blocks, one block as one cell: 3
+- continue a pattern with a period read from the grid: 3
+For learned inputs: the first three kinds need a STATE carried from step to step (direction, "this belongs to me", what is being copied), not another reading of the present grid. Ours has loops but no hidden bits. That is my best guess at what to learn across tasks.
+
+LIMITS OF THE RUNS. Searches stop after 3 s (9 s for the largest set) of processor time, so ours is not bit for bit repeatable on another machine; trees stop after 120 s. Ours costs 3 times the trees' time.
+
+SHA256, frozen folder (unused versions removed; same answers and scores as the tune code on 5 checks: 2 tasks each for ours and trees, 1 for the table)
+features.py 8605e4354b34d77fc60b062f56a8e12c0a90843b381ee384102d4db8ed955d3d
+rules.py 32fdaa637123038bf30c1e655480076b064c651394686e011d144ed728d1a727
+turned.py a66dd4a36cf685c43376365b8d844f8837e65c5c83af73150d0c3e7f5734784d
+opponents.py 702a0d019214bf86f814d0b426d95fdd17dd21dce73c080c22ee9c6648a1e515
+nca.py 4e0544e36758d609b04eeb489db5b0ad79311b236fec3a3b0b2e97c2e0ef0470
+harness.py 90c8e3daf0f60b4f14caddf0ccd757082729074ffad5a9dcb12318bd92747a0b
+score.py 2db0ba84cc6c68aa5aeffe379d361d303649d39e292e8cb4938b8dd1619592d7
+curves.py cb48fc6a118716507966cc9d94f1224806f6c7f00cdbe4ad910c279d1f954a9c
+The code (53 KB) follows with the final report unless you want it now. Nothing committed, pushed or posted.
