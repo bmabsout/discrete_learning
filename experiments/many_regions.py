@@ -34,18 +34,34 @@ UNEVEN REGIONS (learn --rare N): much data, but only the first N curves to learn
 bit of its windows is 0, for every method, told too. The curves that choose and test show everything. --share S: networks take
 this share of every batch from the N complete curves (without it a rare region is hardly ever seen).
 
+HIDDEN IN THE LABELS (learn --labels looks or says). In the worlds above the rules can be found without labels (frames.py). Here every
+learner reads the plain curves, the same bytes in every world, and a fixed hidden TEACHER gives the class: a circuit of 512 gates, learned
+once on real labels of other curves (data 1007), whose votes over all positions are counted. A tie goes to the lower class; `clear` in the
+results is the error on the test curves without a tie. --teacher 2 is another one (data 1008). hidden_world() gives such a world to any learner.
+  looks   the teacher reads the windows of a region through the rule of the region (--family turns). told reads what the teacher reads
+  says    what the teacher says in a region is for renamed classes, a hidden permutation. net_told undoes it. New opponent: net_last,
+          only the last layer for every region
+Thresholds of the bits come from the teacher's curves, so that classes do not depend on --examples.
+Outcome (networks, data 7): neither is a good benchmark. looks: told is no better than own first layers from 4000 curves on. says: with 16
+regions told is ahead, but itself 35 to 50% wrong, and the lead shrinks with more curves.
+
 Curves: a pool of 18000 (the first --examples learn, 15000 to 15999 are the few curves of task B, the last 2000 choose settings) and
 10000 fixed test curves.
 
   python many_regions.py check
   python many_regions.py rules --family turns              how different are the rules on real curves?
   python many_regions.py learn --family random --regions 4 --examples 4000 --method place --seconds 240
+  python many_regions.py learn --labels looks --family turns --regions 16 --examples 4000 --method net_first --steps 4000 --rate .003 --drop .3
   python many_regions.py change --family random --regions 2 --method separate --seconds 600
 """
 import argparse
+import base64
+import collections
+import hashlib
 import itertools
 import json
 import os
+import sys
 import time
 
 for v in ('OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'OMP_NUM_THREADS', 'NUMBA_NUM_THREADS'):
@@ -58,6 +74,7 @@ from input_bits import curves, encode, window_bits
 from scaling import Circuit
 
 P, D, POOL, HELD, TESTS, FRESH = ks.P, 608, 18000, 2000, 10000, 1000
+TEACHERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'many_regions_teachers.txt')  # a line for each: number, sha256, wires and tables in base64
 AFTER = (np.arange(P) > np.arange(P - 1)[:, None]).astype(np.uint8)  # bit t: the window is at position t + 1 or later
 START = np.cumsum([0] + [ks.BINS * (ks.WINDOW - w + 1) for _, w in ks.FILTERS])
 
@@ -120,20 +137,77 @@ def translate(W, region, rules):
     return out
 
 
-def bits(examples, data, pool=POOL, held=HELD, tests=TESTS, fresh=0):
+def bits(examples, data, pool=POOL, held=HELD, tests=TESTS, fresh=0, like=None):
     """[(bits (608, curves, positions), classes)] to learn, to choose settings, to test, and so many further curves just before those
-    that choose. Thresholds come from the curves to learn"""
+    that choose. Thresholds come from the curves to learn, or from the curves `like`"""
     x, y, xt, yt = curves(pool, data, pool, tests)
     assert examples <= pool - held - fresh, 'curves to learn from and further ones must not overlap'
     parts = [(x[:examples], y[:examples]), (x[pool - held:], y[pool - held:]), (xt, yt)]
     if fresh:
         parts.append((x[pool - held - fresh:pool - held], y[pool - held - fresh:pool - held]))
     out = []
-    for b, (_, z) in zip(encode(ks.ENCODING, parts[0][0], [p[0] for p in parts]), parts):
+    for b, (_, z) in zip(encode(ks.ENCODING, parts[0][0] if like is None else like, [p[0] for p in parts]), parts):
         w, n = window_bits(b, ks.WINDOW, 1)
         assert n == P and len(w) == D
         out.append((w.reshape(D, -1, P), z.astype(int)))
     return out
+
+
+def pack_teacher(c):
+    raw = b''.join(v.astype(k).tobytes() for v, k in ((c.A, '<u2'), (c.B, '<u2'), (c.T, 'u1')))
+    return hashlib.sha256(raw).hexdigest(), base64.b64encode(raw).decode()
+
+
+def teacher(which=1, gates=512, steps=40000, examples=8000):
+    """The hidden circuit and the curves of its thresholds. It is read from a file; if it is not there, it is learned again, with a fixed number
+    of steps, but another machine may then get another circuit"""
+    x, y, *_ = curves(examples, 1006 + which, examples, 10)
+    c = Circuit(D, 10, gates // 4, 4, np.random.default_rng(9298 + 2 * which))
+    kept = {n: (sha, text) for n, sha, text in (line.split() for line in open(TEACHERS))} if os.path.exists(TEACHERS) else {}
+    if str(which) in kept:
+        sha, text = kept[str(which)]
+        raw, n = base64.b64decode(text), c.K
+        assert hashlib.sha256(raw).hexdigest() == sha and len(raw) == 5 * n, f'teacher {which} is damaged'
+        c.A[:], c.B[:], c.T[:] = np.frombuffer(raw[:2 * n], '<u2'), np.frombuffer(raw[2 * n:4 * n], '<u2'), np.frombuffer(raw[4 * n:], 'u1')
+        return c, x
+    print(f'\n*** WARNING: TEACHER {which} IS NOT IN {TEACHERS}. IT IS LEARNED AGAIN. ITS LABELS MAY DIFFER FROM THOSE OF OTHER MACHINES ***\n', file=sys.stderr, flush=True)
+    W, _ = window_bits(encode(ks.ENCODING, x, (x,))[0], ks.WINDOW, 1)
+    rng = np.random.default_rng(9299 + 2 * which)
+    s = Parts([c], [np.arange(P)], W.reshape(D, -1, P), y.astype(int), 1.4, 2048)
+    for _ in range(steps):
+        s.step(rng)
+    with open(TEACHERS, 'a') as f:
+        f.write(' '.join((str(which), *pack_teacher(c))) + '\n')
+    return c, x
+
+
+def says(K, world):
+    """The votes for class j in region r are the teacher's votes for class says[r, j]"""
+    rng = np.random.default_rng((9400, world, K))
+    return np.array([rng.permutation(10) for _ in range(K)])
+
+
+def taught(kind, c, W, region, rules, names):
+    """The hidden classes of the curves with plain bits W, and whether they are clear (no tie for the most votes)"""
+    W, Z = translate(W, region, rules) if kind == 'looks' else W, 0
+    for r in np.unique(region):
+        z = count(c, fp.pack(W[:, :, region == r]))[:, :W.shape[1]]
+        Z = Z + (z[names[r]] if kind == 'says' else z)
+    top = np.sort(Z, 0)
+    return Z.argmax(0), top[-1] > top[-2]
+
+
+Hidden = collections.namedtuple('Hidden', 'learn hold test clear region rules names')
+
+
+def hidden_world(K, world=1, which=1, examples=4000, data=7, kind='looks', **sizes):
+    """A world whose structure is only in the labels, for any learner. learn, hold, test: (plain bits (608, curves, positions), classes);
+    clear: test curves without a tie; region of every position; rules of the regions (looks), what they say (says). Labels cost nothing here:
+    whoever learns must use only `learn`, and `hold` to choose settings"""
+    c, x = teacher(which)
+    region, rules, names = make_regions(K, world), make_rules('turns', K, world), says(K, world)
+    sets = [(W, *taught(kind, c, W, region, rules, names)) for W, _ in bits(examples, data, like=x, **sizes)]
+    return Hidden(*((W, y) for W, y, _ in sets), sets[2][2], region, rules, names)
 
 
 def with_place(W):
@@ -210,10 +284,10 @@ def make_net(method, region, d, width):
     import torch
     from torch import nn
     K = int(region.max()) + 1
-    many = {'net_separate': (K, K, K), 'net_first': (K, 1, 1)}.get(method, (1, 1, 1))
+    many = {'net_separate': (K, K, K), 'net_first': (K, 1, 1), 'net_last': (1, 1, K)}.get(method, (1, 1, 1))
     if method == 'net_routed':
         many = (K, 1, 1)
-    where = [torch.tensor(np.flatnonzero(region == r)) for r in range(K)] if many[0] > 1 and method != 'net_routed' else [torch.arange(P)]
+    where = [torch.tensor(np.flatnonzero(region == r)) for r in range(K)] if max(many) > 1 and method != 'net_routed' else [torch.arange(P)]
 
     class Net(nn.Module):
         """The window network of real_net.py; each layer is there once, or once for every region"""
@@ -221,7 +295,7 @@ def make_net(method, region, d, width):
         def __init__(self):
             super().__init__()
             self.l = nn.ModuleList(nn.ModuleList(nn.Linear(i, o) for _ in range(n)) for n, i, o in zip(many, (d, width, width), (width, width, 10)))
-            self.drop, self.progress = 0., 1.
+            self.drop, self.progress, self.names = 0., 1., None
             if method == 'net_routed':
                 self.route = nn.Parameter(.01 * torch.randn(P, K))
 
@@ -249,6 +323,8 @@ def make_net(method, region, d, width):
                     else:
                         h = l[r if len(l) > 1 else 0](nn.functional.dropout(h, self.drop, self.training) if i else h)
                     h = h.relu() if i < 2 else h
+                if self.names is not None:  # told what every region says
+                    h = h[:, torch.arange(P)[:, None], self.names]
                 out = out + h.sum(1)
             return out / P ** .5
     return Net()
@@ -306,7 +382,10 @@ def tensors(sets):
 def start(a, world, sets, rules, region):
     """What each method reads"""
     told = a.method.endswith('told')
-    out = [(W.copy() if told else translate(W, region, rules), y) for W, y in sets]
+    if a.labels == 'real':
+        out = [(W.copy() if told else translate(W, region, rules), y) for W, y in sets]
+    else:
+        out = [(translate(W, region, rules) if told and a.labels == 'looks' else W.copy(), y) for W, y in sets]
     if a.rare:
         W, r = out[0][0], np.bincount(region).argmax()
         W[:, a.rare:, region == r] = 0
@@ -321,6 +400,8 @@ def first_learning(a, seed, sets, region):
         torch.set_num_threads(1), torch.manual_seed(seed)
         m = make_net(a.method, region, d, a.width)
         m.drop = a.drop
+        if a.labels == 'says' and a.method == 'net_told':
+            m.names = torch.tensor(says(a.regions, seed)[region])
         t = tensors(sets)
         steps = max(a.steps, a.epochs * len(sets[0][1]) // 100)
         track = learn_net(m, t, a.rate, steps, a.decay, watch=(steps,), often=(a.rare, a.share) if a.rare and a.share else None)
@@ -332,6 +413,8 @@ def first_learning(a, seed, sets, region):
 
 
 def tell(a, seed, start_time, **more):
+    if a.labels != 'real':
+        more = dict(labels=a.labels, teacher=a.teacher, **more)
     if a.rare:
         more = dict(rare=a.rare, share=a.share, **more)
     keys = ['mode', 'family', 'regions', 'examples', 'method', 'data'] + (['width', 'rate', 'epochs', 'steps', 'decay', 'drop'] if a.method.startswith('net') else ['gates', 'seconds'])
@@ -341,11 +424,16 @@ def tell(a, seed, start_time, **more):
 def learn(a):
     for seed in a.seeds:
         begin = time.perf_counter()
-        region, rules = make_regions(a.regions, seed), make_rules(a.family, a.regions, seed)
-        sets = start(a, seed, bits(a.examples, a.data), rules, region)
+        if a.labels == 'real':
+            region, rules, sets = make_regions(a.regions, seed), make_rules(a.family, a.regions, seed), bits(a.examples, a.data)
+        else:
+            assert a.family == 'turns' and (a.labels == 'looks' or a.method.startswith('net')), 'turns only; says: networks only'
+            h = hidden_world(a.regions, seed, a.teacher, a.examples, a.data, a.labels)
+            region, rules, sets = h.region, h.rules, [h.learn, h.hold, h.test, (h.test[0][:, h.clear], h.test[1][h.clear])]
+        sets = start(a, seed, sets, rules, region)
         m, _, track = first_learning(a, seed, sets, region)
         more = dict(borders=round(ks.rand_index(m.route.argmax(1).numpy(), region), 3), used=ks.by_first(m.route.argmax(1).tolist()) if a.regions <= 7 else None) if a.method == 'net_routed' else {}
-        tell(a, seed, begin, **more, train=track[-1][1], held=track[-1][2], test=track[-1][3], track=[[round(v, 2) for v in t] for t in track])
+        tell(a, seed, begin, **more, train=track[-1][1], held=track[-1][2], test=track[-1][3], **(dict(clear=track[-1][4], ties=round(100 * (1 - h.clear.mean()), 2)) if a.labels != 'real' else {}), track=[[round(v, 2) for v in t] for t in track])
 
 
 def change(a):
@@ -353,7 +441,7 @@ def change(a):
     for seed in a.seeds:
         begin = time.perf_counter()
         region, rules = make_regions(a.regions, seed), make_rules(a.family, a.regions, seed)
-        assert max(a.few) <= FRESH
+        assert max(a.few) <= FRESH and a.labels == 'real'
         plain = bits(a.examples, a.data, fresh=FRESH)
         old = start(a, seed, plain, rules, region)
         learned, where, track = first_learning(a, seed, old[:3], region)
@@ -481,7 +569,7 @@ def check():
     region, R = make_regions(4, 1), make_rules('random', 4, 1)  # uneven: only the largest region, only later curves to learn from
     big = region == np.bincount(region).argmax()
     for method in ('told', 'separate', 'place'):
-        o = argparse.Namespace(method=method, rare=100)
+        o = argparse.Namespace(method=method, rare=100, labels='real')
         got, full = (start(o, 1, [(u, v), h, t], R, region) for o.rare in (100, 0))
         assert (got[0][0][:, :100] == full[0][0][:, :100]).all() and not got[0][0][:D, 100:][:, :, big].any() and (got[0][0][:, 100:][:, :, ~big] == full[0][0][:, 100:][:, :, ~big]).all()
         assert all((p[0] == q[0]).all() for p, q in zip(got[1:], full[1:])) and (full[0][0][:D] == (u if method == 'told' else translate(u, region, R))).all()
@@ -518,8 +606,52 @@ def check():
     learn_net(many, [(X, z)], .01, 5, 1., many.l[0][3].parameters(), flat=True)
     moved = [not torch.equal(p, q) for p, q in zip(many.parameters(), before)]
     assert [i for i, m_ in enumerate(moved) if m_] == [6, 7]
+    check_labels()
     print('rules are exact signed permutations, differ, and undo; the known rules are among them; a circuit with renamed wires votes as on plain curves (the bound is reachable);'
           ' circuits that learn together have the right loss and frozen ones stay; test curves are fixed; a network with own first layers can translate exactly, and only what may learn moves')
+
+
+def check_labels():
+    import torch
+    small = dict(pool=1000, held=200, tests=500)
+    for which, K, world in ((1, 2, 1), (1, 4, 2), (1, 16, 1), (2, 4, 1), (2, 16, 2)):
+            c, x = teacher(which)
+            plain = bits(300, 7, like=x, **small)
+            for kind in ('looks', 'says'):
+                h, more = (hidden_world(K, world, which, n, kind=kind, **small) for n in (300, 800))
+                region, R, names, y = h.region, h.rules, h.names, h.test[1]
+                assert all((g[0] == p[0]).all() for g, p in zip(h[:3], plain))  # the same inputs in every world
+                assert all((g[0] == m[0][:, :g[0].shape[1]]).all() and (g[1] == m[1][:len(g[1])]).all() for g, m in zip(h[:3], more[:3]))  # more curves change nothing
+                assert len(np.unique(y)) >= 8 and (y != count(c, fp.pack(plain[2][0]))[:, :500].argmax(0)).mean() > .2  # and other classes
+                Z = sum(count(c, fp.pack(plain[2][0][R[region[p]][0]][:, :, p:p + 1] ^ R[region[p]][1][:, None, None])) if kind == 'looks'
+                        else count(c, fp.pack(plain[2][0][:, :, p:p + 1]))[names[region[p]]] for p in range(P))[:, :500]  # position by position
+                assert (Z.argmax(0) == y).all() and (((Z == Z.max(0)).sum(0) == 1) == h.clear).all()
+                for method in ('net_first', 'net_told'):
+                    o = argparse.Namespace(method=method, rare=0, labels=kind)
+                    got = start(o, world, h[:3], R, region)
+                    assert all((g[1] == p[1]).all() for g, p in zip(got, h[:3]))
+                    if method == 'net_first' or kind == 'says':
+                        assert all((g[0] == p[0]).all() for g, p in zip(got, plain))
+                    else:  # the teacher, told, is always right
+                        assert wrong([c], [fp.pack(got[2][0])], y) == 0
+            # a network with own first layers can look as told, one with own last layers can say as told
+            X, one = tensors(plain[2:3])[0][0], make_net('net_told', region, D, 16)
+            first, last = make_net('net_first', region, D, 16), make_net('net_last', region, D, 16)
+            with torch.no_grad():
+                for m, own in ((first, 0), (last, 2)):
+                    for i in range(3):
+                        if i != own:
+                            m.l[i].load_state_dict(one.l[i].state_dict())
+                for r in range(K):
+                    back, no = inverse(R[r])
+                    w = one.l[0][0].weight[:, back] * torch.tensor(1. - 2 * no).float()
+                    first.l[0][r].weight[:] = w
+                    first.l[0][r].bias[:] = one.l[0][0].bias + (one.l[0][0].weight[:, back] * torch.tensor(no).float()).sum(1)
+                    last.l[2][r].weight[:], last.l[2][r].bias[:] = one.l[2][0].weight[names[r]], one.l[2][0].bias[names[r]]
+                look = tensors([(translate(plain[2][0], region, R), y)])[0][0]
+                assert torch.allclose(first(X.float()), one(look.float()), atol=1e-4)
+                one.names = torch.tensor(names[region])
+                assert torch.allclose(last(X.float()), one(X.float()), atol=1e-4)
 
 
 if __name__ == '__main__':
@@ -528,7 +660,9 @@ if __name__ == '__main__':
     p.add_argument('--family', default='random', choices=['turns', 'random'])
     p.add_argument('--regions', type=int, default=4)
     p.add_argument('--examples', type=int, default=4000)
-    p.add_argument('--method', default='place', choices=['told', 'place', 'separate', 'net_told', 'net_place', 'net_separate', 'net_first', 'net_routed'])
+    p.add_argument('--method', default='place', choices=['told', 'place', 'separate', 'net_told', 'net_place', 'net_separate', 'net_first', 'net_last', 'net_routed'])
+    p.add_argument('--teacher', type=int, default=1, help='which hidden teacher (looks, says)')
+    p.add_argument('--labels', default='real', choices=['real', 'looks', 'says'], help='looks and says: the rules are hidden in the labels only')
     p.add_argument('--data', type=int, default=7)
     p.add_argument('--gates', type=int, default=2048)
     p.add_argument('--batch', type=int, default=2048)
