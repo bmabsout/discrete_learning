@@ -1,0 +1,68 @@
+# successors_repair_final, report of the batch session
+
+SUCCESSORS ON THE FAILING CASES: final report. All 22 runs done (18 + 4 extra), 0 FAILED. C = predict_rule.py, S = structure_learner.py --last 1, both unchanged from 2c11329.
+
+RESULT (18 main runs)
+- Exact at the end: C 8 of 9, S 9 of 9. zones_online on the same three cells: 1 of 3.
+- Both still make false changes, S in more runs than C (7 against 4 of 9). They repaired all but one. S's were mostly borders off by 1 or 2 positions.
+- The one failure is C, data 50, regions 2, 1024 gates, learning seed 3: region C is cut in two (4+6 positions at 1414 curves, 5+6 at 4000, 6+5 from 5657) and still cut at 8000. It was never exact.
+
+Definition, fixed beforehand: false change = after a block, a true region that was in one zone is spread over two, or two true regions that were apart share a zone again. It also counts a border off by 1 position, and a first cut that lands beside the true border. So I list the size.
+
+PER RUN (exact at 2000/4000/8000 | exact for good from | test at the end | false changes)
+data 50, regions 3, 1024 gates (zones_online 0/0/0, test 5.2)
+ C s3  0/0/1 | 5657 | 5.00 | exact at 250, lost at 354: A and C joined (9 positions), border B/C off by 1. Join undone at 2828, border at 5657
+ C s4  1/1/1 | 707  | 4.60 | none
+ C s5  1/1/1 | 1414 | 4.70 | none
+ S s3  1/1/1 | 1000 | 4.60 | exact at 250, lost at 354: A and C joined (9). Undone at 1000
+ S s4  1/1/1 | 1414 | 4.55 | border B/C off by 1 at 250, right at 354, off again at 500, right at 1414
+ S s5  1/1/1 | 1414 | 4.60 | none
+data 50, regions 3, 4096 gates (zones_online 0/0/0, test 3.9)
+ C s3  1/1/1 | 707  | 3.75 | none
+ C s4  1/1/1 | 1000 | 3.60 | none
+ C s5  1/1/1 | 1414 | 3.60 | exact at 500, lost at 1000: A and C joined (9). Undone at 1414
+ S s3  1/1/1 | 8000 | 3.05 | exact from 1000, lost at 5657: border B/C off by 1. Right again only in the last block
+ S s4  1/1/1 | 2000 | 2.90 | exact at 707, lost at 1414: border off by 1. Right at 2000
+ S s5  0/1/1 | 2828 | 3.40 | exact at 500, lost at 1414: border off by 2, then 1. Right at 2828
+data 50, regions 2, 1024 gates (zones_online 0/1/1, test 3.8)
+ C s3  0/0/0 | never | 5.15 | first cut off by 1 at 250, then the false cut of C above, NOT repaired
+ C s4  1/1/1 | 707  | 4.80 | none
+ C s5  0/1/1 | 4000 | 4.60 | first cut off by 1 at 177, right at 4000
+ S s3  0/0/1 | 5657 | 3.70 | first cut off by 1 at 250; exact at 1414, lost at 2000: border off by 1. Right at 5657
+ S s4  1/1/1 | 1000 | 4.25 | none
+ S s5  1/1/1 | 1000 | 4.40 | first cut off by 1 at 177, right at 500
+Extra: data 7, regions 1, 1024 gates (zones_online 0/0/0, test 5.9)
+ C s3  1/1/1 | 707  | 5.95 | first cut off by 1 at 177; C separate at 354, joined to A again at 500 (10). Undone at 707
+ S s3  1/1/1 | 1000 | 5.15 | first cut off by 1 at 177, right at 500
+Extra: data 50, regions 4, 8192 gates (zones_online 0/0/0, test 3.1)
+ C s3  1/1/1 | 1414 | 3.20 | none
+ S s3  1/1/1 | 1414 | 2.70 | none
+
+COUNTS (main runs)                                    C        S
+ false change at least once                           4 of 9   7 of 9
+ repaired by 8000                                     3 of 4   7 of 7
+ an exact division lost at least once                 2 of 9   5 of 9
+ large false join (9 positions)                       2 of 9   1 of 9
+ large false cut (4 positions or more)                1 of 9   0 of 9
+ exact at 2000 / 4000 / 8000                          6/7/8    7/8/9
+ mean test, regions 3, 1024 (zones_online 5.2)        4.77     4.58
+ mean test, regions 3, 4096 (3.9)                     3.65     3.12
+ mean test, regions 2, 1024 (3.8)                     4.85     4.12
+
+PREDICTIONS AGAINST OUTCOMES
+1 C: false change 5 of 9 (2-8): 4, in range. Repaired 3 of 5: 3 of 4. Exact at the end 7 (5-9): 8, in range.
+2 S: false change 3 of 9 (1-6): 7, WRONG, above the range. Repaired 2 of 3: 7 of 7. Exact at the end 8 (6-9): 9, in range.
+3 Exact at 2000 in 5 (3-8): 6 and 7, in range. At 4000 in 7 (5-9): 7 and 8, in range. More often than zones_online at 2000: held.
+4 Test higher than zones_online (about 7 at 1024, 5 at 4096): WRONG. All 6 runs at 4096 were 2.90 to 3.75 and all 6 with regions 3 at 1024 were 4.55 to 5.00, all below zones_online. With regions 2 at 1024, 5 of 6 were higher, as predicted, but by far less. S lower than C: held in 9 of 9 pairs and both extra pairs.
+Not blind: two timing runs of C on data 7, regions 1 before the predictions.
+
+LEARNING TIME: defaults of both files, the same at all sizes, not scaled with gates: 40+40 steps per block, then 1500 at the end for C and 2330 for S. In a timing run the 4096-gate circuit was ahead of the 1024-gate one at equal steps from 707 curves on.
+
+CAUTIONS
+- Tests are not at equal learning. S has more final steps than C, so "S lower than C" does not credit its rule. zones_online had about 4900 steps, on another schedule.
+- zones_online is one run per cell, and four of the five cells were chosen because it failed there. A fresh run of it might do better, so this shows how the successors do on its failures, not a fair rate for either.
+- The division is only seen after 13 blocks, so times are upper ends of intervals. A change made and undone within a block would not show.
+- S s3 at 4096 was wrong at 5657 and right at 8000, the last look. Stopping one block earlier would have made S 8 of 9.
+- 9 runs are 3 cells with 3 learning seeds, and C and S share regions and seeds. Too few to rank C and S on false changes.
+
+SETUP: 4 CPUs, 1 thread per run, 14.0 GB limit. My wrapper only separates the region seed from the learning seed; on small runs it matched the unchanged files. Peak memory 3.4-3.7 GB at 1024, 7.3-7.8 at 4096, 13.0 (C) and 12.4 (S) at 8192, so 8192 is close to the limit here. Minutes per run: 8-13 at 1024, 17-25 at 4096, 30 (C) and 43 (S) at 8192. The 2 h limit stopped the first task once; the two runs in progress were started again from zero, nothing else was affected. No memory kills. Repository unchanged (git status clean, still at 5ab1ba5); no commits, pushes or posts. Per-block divisions of all 22 runs are available if you want them.
