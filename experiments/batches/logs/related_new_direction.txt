@@ -1,0 +1,205 @@
+# related_new_direction, report of the batch session
+
+RELATED WORK FOR THE NEW DIRECTION (26 December 2026). No experiments, no commits, pushes or posts.
+
+MAIN RESULT. None of the eight projects has a new principle. Each principle has an ancestor, some very close. What I did not find is the combination: discrete circuits, exact loss, one exact description length, and sharing decided per gate and per zone. Three papers change what we should do:
+- Dechter et al. 2013 already learned libraries of Boolean circuits by compression.
+- Liu et al. 2023 already learned reader and addition rule from sums, with a class of digit pairs missing from training.
+- van der Ouderaa et al. 2023 already choose sharing by marginal likelihood.
+
+HOW I READ. (r) = I read the relevant pages (method, main table), not every appendix. (p) = read in part: abstract, introduction, some passages. (a) = abstract or search listing only. "Not found" means a few searches each and proves little. All designs and first results were read from the branch.
+
+==== 1. one_rule ====
+CLOSEST
+- van der Ouderaa, Immer, van der Wilk 2023, https://arxiv.org/abs/2310.06131 (r). Each layer has a fully connected and a convolution path; approximate marginal likelihood sets their prior variances. CIFAR-10: learned 83.3, convolution 84.1, fully connected 52.4.
+- Yeh et al. 2022, https://arxiv.org/abs/2204.03640 (r). A sharing scheme (which weights are equal) is learned as an assignment matrix, judged on validation data, as with our judging block.
+- Dryden &amp; Hoefler 2022, https://arxiv.org/abs/2211.13491 (r). Each location is routed to one of a few filters. Recovers a map of 3 region types exactly on heat diffusion (100%; convolution, CoordConv and low-rank local about 91-92%).
+- van der Linden et al. 2024, https://arxiv.org/abs/2412.04594 (r). Versions of a filter are soft permutations of a base filter, learned. Nearest to our "translations".
+KNOWN: sharing chosen by evidence, by validation or by routing; region maps recovered; versions as learned permutations; ordinary training loss alone falls back to no sharing.
+POSSIBLY NEW: number AND borders of zones, translation per unit and sharing per gate, all paid in one exact code, with discrete parts and exact loss.
+STANDARD TEST AND BASELINES: planted structure with a recovery score, then CIFAR-10. Expected: fully connected, convolution, locally connected, low-rank local, CoordConv, routed filters. Our fixed / told / zones arms cover the first two kinds of reference. Missing: a routed-filter opponent with the number of regions given, low-rank local, CoordConv.
+TAKE OVER: Yeh's partition distance between learned and true sharing, so "regions exactly right" becomes a number for "detail" too.
+
+HOW NEAR IS MARGINAL LIKELIHOOD TO one_rule + bits_back? The same criterion, computed differently.
+- -ln marginal likelihood = the smallest possible E[loss] + KL = the bits-back length. loss + code of one circuit is an upper bound of it. So one_rule minimises an upper bound of what they approximate, and bits_back estimates the quantity itself.
+- Immer et al. 2022, https://arxiv.org/abs/2202.10638 (p) state the link to description length and generalisation bounds. van der Wilk et al. 2018, https://arxiv.org/abs/1808.05563 (p) say that evidence rewards the lower complexity of invariant models.
+- Differences: they have Gaussian weights and a local (Laplace) approximation, sharing per layer or path, and a given list of groups. We have exact loss and code, sharing per gate, zone and unit, and a given list of 8 settings. The list is given in both.
+- They integrate the weights out and pay only for structure. one_rule pays in full for one choice of every gate. This may be part of why "all gates paid" collapses: 2797 + 1969 = 4766 is an upper bound, not the evidence.
+- Consequence: the bound is not equally loose for shared and separate circuits, because separate copies each have their own equivalent orderings. Put bits_back's exact symmetry refund (estimate B) into one_rule's code before comparing structures by length.
+- So "description length decides sharing" can't be the claim. "Exact, discrete, per gate and zone" can.
+
+==== 2. many_regions ====
+CLOSEST: Dryden &amp; Hoefler 2022 (r, above); van der Linden 2024 (r, above); Low-rank local connectivity (already in RELATED). For task B: Lee et al. 2023, Surgical fine-tuning, https://arxiv.org/abs/2210.11466 (p): for input-level shifts, tuning only the first block beats tuning everything; proved for two-layer networks in an idealised setting. Mori &amp; Weber, October 2026, https://arxiv.org/abs/2610.30118 (a): in a teacher-student model a convolution learns exactly P times faster than P separate filters if positions are uncorrelated, and less so with correlation.
+KNOWN: shared core plus per-region parts; that sharing over K regions saves about a factor K at best.
+POSSIBLY NEW: discrete signed permutation per region with an unseen region at the end, bounded by the right translation. A design, not a principle.
+STANDARD TEST AND BASELINES: accuracy against K at a fixed total, K unknown. We have told, place, separate, and networks with their own first layer per region. The last is the strong one; keep it. Missing: routed filters.
+TAKE OVER: Mori &amp; Weber's prediction as the reference line. Plot curves needed against K, expect at most a factor K, less when regions see correlated inputs.
+
+==== 3. new_region ====
+CLOSEST
+- Le Roux et al. 2007, https://proceedings.neurips.cc/paper/2007/hash/7fa732b517cbed14a48843d74526c11a-Abstract.html (p). Pixels in unknown order: about 1000 images roughly recover the layout of about 1000 pixels from correlations alone.
+- Efe &amp; Ozakin 2026, https://arxiv.org/abs/2606.17782 (p). Recovers shuffled and bit-scrambled images without labels, by looking for a hidden translation symmetry. Same authors 2025, SymmetryLens, https://arxiv.org/abs/2410.05232 (a).
+- Eisenberg &amp; Lindenbaum 2026, https://arxiv.org/abs/2605.25551 (p). Permutations learned without supervision from structure in the reordered output.
+- Surgical fine-tuning (p, above) for the labelled arm.
+KNOWN: a permutation can be recovered from second-order statistics without labels; adapting only the input side is right for an input change.
+POSSIBLY NEW: matching to a KNOWN, trained region with signs, then keeping the circuit fixed. Easier than the blind case, so success alone is no surprise. The number of curves needed is the result.
+STANDARD TEST AND BASELINES: share of bits right and accuracy against number of examples. Strongest baseline: fine-tuning only a first layer or permutation (labelled); plain correlation matching with linear assignment (unlabelled). The second IS our arm `match`, so it is a baseline rather than our contribution. A soft (Sinkhorn) permutation is missing.
+TAKE OVER: Le Roux uses absolute correlation, since strongly anti-correlated inputs are neighbours too. With unknown signs: match on |correlation| first, fix signs second.
+
+==== 4. convolution ====
+CLOSEST
+- Neyshabur 2020, https://arxiv.org/abs/2007.13657 (r). Uses description length as a guide; his bound counts the length of the sharing map itself. His method learns only LOCALITY, not sharing: 85.19 on CIFAR-10 against 87.05 for the same shape with sharing, 78.63 for plain fully connected.
+- Shakerinava et al. 2024, https://arxiv.org/abs/2311.03096 (p). A penalty that ties weights exactly. Convolution-like filters appear, also on shuffled pixels. CIFAR-10: plain 69.20, Neyshabur's method 71.37, theirs 73.75, convolution 81.85.
+- Nowlan &amp; Hinton 1991/92, https://papers.neurips.cc/paper_files/paper/1991/file/05f971b5ec196b8c65b75d2ef8267331-Paper.pdf (p). Learned sharing as a complexity term.
+- Ingrosso &amp; Goldt 2022, https://arxiv.org/abs/2202.00565 (r). Localised, tiling, similar filters emerge in plain networks from the data statistics.
+- Zhou et al. 2021, https://arxiv.org/abs/2007.02933 (p). Recovers convolution from many tasks.
+- Logic gates: convolution is GIVEN in Petersen et al. 2024, https://arxiv.org/abs/2411.04732 (p; 86.29% CIFAR-10, 61 million gates).
+KNOWN: convolution from scratch, partly; the length of the sharing map as part of a bound; exact ties by a penalty.
+POSSIBLY NEW: a code in which "the same gate, k places on" is a cheap phrase, so sharing is bought gate by gate. Not found for logic gates.
+STANDARD TEST AND BASELINES: CIFAR-10 plus shuffled pixels; given convolution, locally connected, Neyshabur, Shakerinava. We have given, window, free and shuffled. Missing: a network opponent with one of those two penalties on the same curves.
+CAUTION: 42.8 against 38.3 is learned against given at 32 slots, but at 4000 curves our own criterion rejects the learned circuit. The accuracy gain therefore can't be credited to description length.
+TAKE OVER: Neyshabur's three-way split. Compare locality only / sharing only / both, since most of his gain was locality.
+
+==== 5. library ====
+CLOSEST
+- Dechter et al. 2013, https://ijcai.org/proceedings/2013/196 (p). Alternates search and compression. Tested on BOOLEAN CIRCUITS built from NAND, and learned reusable higher-order parts.
+- DreamCoder 2020, https://arxiv.org/abs/2006.08381 (p). Library chosen by its description length plus that of the refactored programs.
+- Stitch 2022, https://arxiv.org/abs/2211.16605 (p), best abstraction with bounds. LILO 2023, https://arxiv.org/abs/2310.19791 (a), Stitch plus a language model.
+- FactorLibrary 2026, https://arxiv.org/abs/2606.25394 (a). Reusable subexpressions for arithmetic circuits.
+KNOWN: old parts free, naming costs an address, new parts cost in full; circuits as the domain.
+POSSIBLY NEW: noisy classification instead of exact programs, and parts from ONE trained classifier instead of many tasks. That is ordinary transfer learning in a code, and our pilot so far is negative at price 1.
+STANDARD TEST AND BASELINES: error against examples per class. Strongest: frozen features + last layer, and tuning only the first layer. We have fine-tuned and frozen + last. Missing: first layer only, needed for the mirrored half.
+TAKE OVER: refactor before reuse. DreamCoder does not keep old programs as they are; it rewrites them so shared parts appear. Our library is the raw old circuit, which may be why it is worth so little.
+
+==== 6. compose ====
+CLOSEST
+- Liang, Jordan &amp; Klein 2010, https://icml.cc/imls/conferences/2010/papers/568.pdf (p). Prior over programs with shared subprograms, sampled with moves that expose sharing. Very near "definitions + code length + abstract/inline moves".
+- Dechter 2013, DreamCoder, Stitch (above).
+- Embedded CGP, Walker &amp; Miller 2008, https://gpbib.cs.ucl.ac.uk/gp-html/Walker_2008_TEC.html (a). Evolves and reuses modules on adders and multipliers.
+- Why networks fail: SCAN, https://arxiv.org/abs/1711.00350 (p): 99.8% on random splits, 1.2% at best on a new primitive. COGS, https://arxiv.org/abs/2010.05465 (a): 96-99% inside, 16-35% on new combinations.
+- Newer, and less one-sided: Redhardt et al. 2025, https://arxiv.org/abs/2507.07207 (p): plain networks DO generalise with enough data and size if training covers the task space and modules are connected. Schug et al. 2024, https://arxiv.org/abs/2312.15001 (a): conditions for identifying modules. Pruthi et al., NeurIPS 2026, https://arxiv.org/abs/2611.13498 (p): earlier successes came largely from new sequences that equal a trained function. Guilhot et al., December 2026, https://arxiv.org/abs/2612.12889 (a): looped transformers fail at finding operands, not at computing.
+KNOWN: nearly all of the method.
+POSSIBLY NEW: exceptions paid exactly inside the same code as nested gate definitions. A variant.
+STANDARD TEST AND BASELINES: adders, multipliers, comparators; for composition, left-out pairs with controlled coverage. Expected: embedded CGP or DreamCoder/Stitch, plus a transformer trained on intermediate steps. We have MLP and small transformer/recurrent. Missing: any library learner.
+TAKE OVER: Pruthi's two checks on our 16 pairs with 4 left out: (i) no left-out g(f(x)) equals a shown composition as a function, (ii) each operation is seen in both positions.
+
+==== 7. read_sums ====
+CLOSEST
+- Liu et al. 2023 (NToC), http://starai.cs.ucla.edu/papers/LiuAAAI23.pdf (r). Learns reader AND addition rule. One test trains only on pairs with first digit &gt;= second; 96.63 at 20000 pairs, against 96.79 for DeepProbLog with the rule given.
+- Daniele et al. 2023, Deep Symbolic Learning, https://arxiv.org/abs/2208.11561 (r). Symbols without given meaning plus a free table, from sums only: 98.8, and 97.9 with 20 nameless symbols and two separate readers. This is our arm T. Also learns the carry cell for long numbers; this is near our arm L.
+- Dai &amp; Muggleton 2021, https://arxiv.org/abs/2010.03514 (r). Reader and recursive program together, with "add" given as a primitive. NSIL 2024, https://arxiv.org/abs/2205.12735 (p), similar.
+- DeepProbLog 2018, https://arxiv.org/abs/1805.10872 (p). Rule given, or a program with holes.
+- Bortolotti et al. 2026, https://arxiv.org/abs/2502.11245 (r). When labels determine both symbols and rule; full MNIST addition has no such shortcut.
+KNOWN: learning both from sums; nameless symbols; missing pairs in one form; long numbers.
+POSSIBLY NEW: the rule as gates chosen by description length, so it says something about unseen pairs where a table can't; and the decision "one reader or two" by the same length.
+STANDARD TEST AND BASELINES: MNIST addition, 1 to 4 digits; DeepProbLog as upper reference, DSL and NToC as learners. We have the given adder and T. A reader will ask for real MNIST, since all numbers there are on it.
+WARNING FOR PREDICTION 7: in Liu et al. even the plain network lost only about 0.2-0.9 points on the lopsided pairs (I did not find it stated outright that the test set is balanced). There each missing pair has its mirror in training. In ours most left-out pairs probably do too. Report left-out pairs with and without a shown mirror separately, or leave out both orders.
+TAKE OVER: Bortolotti's identifiability check before running. I did a small part by counting: in 2000 random splits under your rule (25 left out, at least 5 partners per side), every two classes shared a shown partner, so under exact fit with one shared reader, no two classes can be merged into one symbol. That excludes merging only, not other wrong rules on unseen pairs.
+
+==== 8. bits_back ====
+CLOSEST
+- Hinton &amp; van Camp 1993, Dziugaite &amp; Roy 2017 (https://arxiv.org/abs/1703.11008), as read in that session.
+- Blier &amp; Ollivier 2018, https://arxiv.org/abs/1802.07044 (r). MNIST labels: variational code 22.2 kbits, prequential code (predict the next block, then train on it) 4.10, uniform 199.
+- Buzaglo et al. 2024, https://arxiv.org/abs/2402.06323 (r). For discrete weights: a random network that fits the data generalises with about -ln(prior mass of the right function) examples; redundancy makes simple functions likely. This is the theory behind our F.
+- Wyeth &amp; Sturtivant 2023, https://arxiv.org/abs/2306.14087 (p). A prior over functions from a mixture over Boolean circuits. Theory only, no sampling.
+- Scherlis &amp; Belrose 2025, https://arxiv.org/abs/2501.18812 (p). Estimates that volume for trained networks by importance sampling and reads it as description length.
+- Aladrah &amp; Anselmi, July 2026, https://arxiv.org/abs/2607.18422 (a). Removes the cost of symmetries from PAC-Bayes, for continuous symmetries.
+- Lotfi et al. 2022, https://arxiv.org/abs/2211.13609 (p). Tight compression bounds; symmetric models compress better.
+- Grosse et al. 2015, https://arxiv.org/abs/1511.02543 (p). As we assumed, the two-sided bound needs an exact posterior sample, so it holds on simulated data only.
+- Hubin et al. 2020, Bayesian logic regression, https://arxiv.org/abs/1705.07616 (p). Searches Boolean formulas by approximate evidence.
+KNOWN: every ingredient, including uncounted symmetry and evidence for Boolean models.
+POSSIBLY NEW: numbers for F of multi-layer gate circuits on real data, with exact symmetry counts. I found no such measurement (one search).
+STANDARD TEST AND BASELINES: bound against test error; tight bounds on MNIST/CIFAR. Missing and important: the prequential code.
+TAKE OVER: the prequential code. It is a valid length, needs no sampling and no equilibrium, only training on growing prefixes. If it is far below 4605 nats at 2000 curves while loss + code is not, the problem is our code and not the circuit.
+
+==== DISCRETE NETWORKS THAT LEARN THEIR WIRING (all projects) ====
+- Mommen et al. 2026, https://arxiv.org/abs/2607.09399 (p). Gates and connections by gradient: MNIST 98.45 with one layer of 8000 gates, 98.92 with two.
+- DiffLUT-Net, September 2026, https://arxiv.org/abs/2609.09254 (a). Learns 6-input tables and their sources; MNIST 98.0 for a compact network.
+- B-PAC (in RELATED). Wiring learned without real numbers.
+- Park et al., October 2026, https://arxiv.org/abs/2610.01069 (a). Many learned logic kernels are redundant; routes between groups depending on the input.
+- Pan et al., December 2026, https://arxiv.org/abs/2612.20729 (a). 82.67% of gates in a convolutional gate network stay at their initial identity.
+So learned wiring is not a claim. In the convolutional ones I looked at, sharing is given.
+
+==== PROBABLY NOT NEW ====
+1. "Description length / evidence decides how much is shared." Known (2310.06131, 2202.10638; Nowlan &amp; Hinton).
+2. "The length of the sharing itself must be paid." In Neyshabur's bound.
+3. "Convolution emerges without being given." Known in several forms.
+4. "Regions with the same rule are found from data." Known with the number of regions given.
+5. "Versions are permutations of one rule." Known in soft form, per layer.
+6. "Library learning by compression on Boolean circuits." Known since 2013.
+7. "Nested definitions with refactoring moves under a program prior." Known since 2010.
+8. "Reader and calculation learned together from sums, with nameless symbols." Known since 2021-23.
+9. "It works on digit pairs never shown." Tested in one form in 2023.
+10. "A region's permutation from unlabelled statistics." Known since 2007.
+11. "Networks fail on new combinations." Known, and too strong: with coverage and scale they often succeed.
+12. "Two-part code overcharges; symmetries should be refunded." Known.
+13. "Learned wiring of logic gates." Known.
+WHAT MAY REMAIN (not found, none proven yet): (a) one exact code that decides sharing per gate, zone and unit in discrete circuits, including number and borders of zones; (b) measured F for multi-layer gate circuits; (c) a rule in gates, chosen by length, that is right on unseen pairs where a table can't be. I would put (a) first; it already has recovered regions, though with the first version free, i.e. not yet under the full code.
+
+==== PROPOSED TEXT FOR RELATED.md (to add after the present sections; replace the last section) ====
+
+# Related work, as of 26 December 2026
+
+(r) relevant pages were read, (p) read in part, (a) abstract only. "Not found" does not mean that it doesn't exist.
+
+## Description length or evidence decides sharing: the principle is known
+- Learned layer-wise equivariances, 2023, https://arxiv.org/abs/2310.06131 (r): approximate marginal likelihood chooses sharing per layer. The same criterion as ours in principle; Gaussian weights, no zones, not per gate.
+- Immer et al., 2022, https://arxiv.org/abs/2202.10638 (p): invariances by marginal likelihood without validation data; names the link to description length.
+- Nowlan and Hinton, 1991, https://papers.neurips.cc/paper_files/paper/1991/file/05f971b5ec196b8c65b75d2ef8267331-Paper.pdf (p): soft weight sharing as a complexity term.
+- Yeh et al., 2022, https://arxiv.org/abs/2204.03640 (r): learns which weights are equal, judged on validation data; measures recovery by partition distance.
+- Not found: sharing per gate, zone and unit in a discrete circuit under one exact code.
+
+## Regions with their own version of one rule: partly known
+- Dryden and Hoefler, 2022, https://arxiv.org/abs/2211.13491 (r): routes each location to one of a few filters, recovers the region map; number of filters given.
+- van der Linden et al., 2024, https://arxiv.org/abs/2412.04594 (r): versions are learned soft permutations of one filter, per layer.
+- Mori and Weber, 2026, https://arxiv.org/abs/2610.30118 (a): how much sharing over P positions can save, a factor P at best.
+- Surgical fine-tuning, 2023, https://arxiv.org/abs/2210.11466 (p): for a changed input, tune only the first block.
+- Le Roux et al., 2007, https://proceedings.neurips.cc/paper/2007/hash/7fa732b517cbed14a48843d74526c11a-Abstract.html (p): layout of permuted pixels from correlations, without labels.
+- Efe and Ozakin, 2026, https://arxiv.org/abs/2606.17782 (p): the same goal for bit-scrambled images, by symmetry discovery.
+
+## Convolution from scratch: known, partly solved
+- Neyshabur, 2020, https://arxiv.org/abs/2007.13657 (r): bound counts the length of the sharing map; the method learns locality, not sharing.
+- Weight-sharing regularization, 2024, https://arxiv.org/abs/2311.03096 (p): a penalty that ties weights exactly; convolution-like filters, also on shuffled pixels.
+- Ingrosso and Goldt, 2022, https://arxiv.org/abs/2202.00565 (r): local, tiling filters emerge from the data statistics alone.
+- Convolutional logic gate networks, 2024, https://arxiv.org/abs/2411.04732 (p): sharing is given.
+- Not found: logic gates that buy "the same gate, k places on" one by one.
+
+## Libraries and nested definitions: known for programs and for small circuits
+- Dechter et al., 2013, https://ijcai.org/proceedings/2013/196 (p): search and compression in turn, tested on Boolean circuits.
+- Liang, Jordan and Klein, 2010, https://icml.cc/imls/conferences/2010/papers/568.pdf (p): prior with shared subprograms, sampled with refactoring moves.
+- DreamCoder, 2020, https://arxiv.org/abs/2006.08381 (p) and Stitch, 2022, https://arxiv.org/abs/2211.16605 (p): library chosen by total description length after refactoring.
+- Embedded CGP, 2008, https://gpbib.cs.ucl.ac.uk/gp-html/Walker_2008_TEC.html (a): evolved modules for adders and multipliers.
+- Not found: a library taken from one noisy classifier.
+
+## New combinations: networks often fail, not always
+- SCAN, 2018, https://arxiv.org/abs/1711.00350 (p) and COGS, 2020, https://arxiv.org/abs/2010.05465 (a): near perfect inside, poor on new combinations.
+- Redhardt et al., 2025, https://arxiv.org/abs/2507.07207 (p): plain networks succeed with scale if training covers the task space.
+- Pruthi et al., 2026, https://arxiv.org/abs/2611.13498 (p): many successes are new sequences that equal a trained function; our left-out pairs must be checked for this.
+
+## Reading and calculating together: known, also with the rule learned
+- Deep Symbolic Learning, 2023, https://arxiv.org/abs/2208.11561 (r): nameless symbols and a free table from sums only; carry learned too.
+- Liu et al., 2023, http://starai.cs.ucla.edu/papers/LiuAAAI23.pdf (r): reader and addition rule; one training set lacks all pairs with first digit below second.
+- Dai and Muggleton, 2021, https://arxiv.org/abs/2010.03514 (r): recursive program and reader; addition is a given primitive.
+- Bortolotti et al., 2026, https://arxiv.org/abs/2502.11245 (r): when labels fix both symbols and rule.
+- DeepProbLog, 2018, https://arxiv.org/abs/1805.10872 (p): rule given; the upper reference.
+- Not found: the rule as gates chosen by description length.
+
+## The honest price of a circuit: ingredients known, the measurement was not found
+- Blier and Ollivier, 2018, https://arxiv.org/abs/1802.07044 (r): the prequential code is far shorter than the variational one (4.1 against 22.2 kbits on MNIST).
+- Buzaglo et al., 2024, https://arxiv.org/abs/2402.06323 (r): random fitting networks generalise as the prior mass of the right function says.
+- Circuit prior, 2023, https://arxiv.org/abs/2306.14087 (p): mixture over Boolean circuits, theory only.
+- Bidirectional Monte Carlo, 2015, https://arxiv.org/abs/1511.02543 (p): two-sided evidence, exact on simulated data only.
+- PAC-Bayes on quotient spaces, 2026, https://arxiv.org/abs/2607.18422 (a): symmetries should not be paid; continuous case.
+- Bayesian logic regression, 2020, https://arxiv.org/abs/1705.07616 (p): Boolean formulas by approximate evidence.
+
+## Logic gates that learn their wiring: known
+- Mommen et al., 2026, https://arxiv.org/abs/2607.09399 (p): gates and connections by gradient, 98.45% on MNIST with 8000 gates in one layer.
+- DiffLUT-Net, 2026, https://arxiv.org/abs/2609.09254 (a): tables with six inputs and their sources.
+
+## What this means for our experiments
+Not claims: description length decides sharing; convolution emerges; libraries by compression; reader and rule from sums; learned wiring.
+Candidate claim: one exact code decides, gate by gate and zone by zone, what is shared in a discrete circuit, including number and borders of the zones.
+Still needed: routed filters with the number of regions given; a weight-tying penalty on the same curves; the prequential code beside loss + code; partition distance; left-out pairs without a shown mirror; a library learner in compose; and, from before, release everything at once, random splits at the same length, a well-tuned merge, differentiable gates and B-PAC at equal gates and time.
+
+==== LIMITS ====
+Existing items of RELATED.md were not re-read. The icml.cc link for Liang et al. did not open for me; I read a copy from the authors' university. Embedded CGP should be read before anyone claims anything about compose. My searches for 2025-2026 work on discrete sharing by description length, on evidence for logic circuits, and on learned sharing in logic gate networks returned no match, with only one or two searches each.
