@@ -77,3 +77,7 @@ CAVEATS
 WHAT I WOULD CLAIM: with a list of renamings and turns, recombination was reliable from every start; with learned codes it depends on the start and the world. I would not claim that networks with codes cannot do it: they did in most world 1 starts.
 
 FILE: the final script is unseen_pairs.py, 768 lines, 41995 bytes, sha256 c9a760ebf7979aacd92ac78e1d6f85496205f888f38c9084707c85b208508222. I have not included it here. Say if you want it and I will send it as text.
+
+# In the coordinating session
+unseen_pairs.py (c9a760eb) passes its check. Two discrete runs repeated so far: data 7 world 2 seed 2 gives 52.91/17.41/5.75/1.87/1.87,
+data 50 world 2 seed 8 gives 53.56/18.97/4.39/2.09/2.09, as reported. The networks were not repeated here.

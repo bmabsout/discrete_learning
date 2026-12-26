@@ -36,6 +36,7 @@ Everything here was added in December 2026. Most programs explain themselves in 
 | `read_sums.py` | reads two curves and learns to add from sums alone |
 | `read_loop.py` | reads sequences of any length; finds which steps share a rule |
 | `loop_circuit.py` | the same loop, started with one reader and one table; which steps need their own is found by trials while it learns (`batches/loop_test.sh` is its registered test) |
+| `unseen_pairs.py` | regions known only by number, each a hidden pair of a turn and a renaming; are pairs never shown got right? With neural networks as opponents |
 | `ask_curves.py` | the learner asks for the sums that would decide between its own explanations |
 | `library.py` | a second task may reuse the gates of a first one for free (saves few examples) |
 | `adder_calls.py` | whole calls as proposals (`arguments.py` beside it is a stand-in for a longer file) |
