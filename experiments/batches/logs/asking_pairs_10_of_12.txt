@@ -1,0 +1,30 @@
+# asking_pairs_10_of_12, report of the batch session
+
+WHICH PAIRS SETTLE THE SUM: 10 of 12 runs. The two missing (most disputed, seed 2, data 50 and 98) never started: my restart had too short a cutoff. They are running now, and I will send them with the main batch.
+
+Answer so far: asking the most disputed pair needs 1 to 5 pairs where random needs 21 to 25 of the 25 left out. That is seed 1 on three splits; seed 2 is only partly in.
+
+Setup: language gates, perfect reader, both orders left out, 12 new starts per round; the equal-vote rule as coded. "One answer" = all programs found agree. "Shortest right" = pairs asked before the shortest program is right and stays right.
+
+split, seed | most disputed: one answer / shortest right | random: one answer / shortest right
+7, seed 1 | 1 / 1 | 24 / 13
+50, seed 1 | 5 / 5 | 25 / 21
+98, seed 1 | 4 / 4 | 21 / 21
+7, seed 2 | 0 / 0 | 0 / 0
+50, seed 2 | running | 25 / 21
+98, seed 2 | running | 16 / 16
+Pairs asked, most disputed: 7: 2+2. 50: 0+7, 9+7, 7+9, 6+2, 7+0. 98: 1+7, 9+7, 7+1, 7+9.
+
+Limits:
+- 25 is the ceiling: then every pair is shown. Both random runs on data 50 got there, so their "right" is trivial.
+- "One answer" depends on the number of starts. On 7 seed 2 the first 12 starts agreed and no pair was asked; on 7 seed 1 they gave 3 answers from the same shown pairs. So 0 is luck of the search, not proof that the pairs settle it.
+- The rule asks mirrors as separate questions (9+7 then 7+9; 1+7 then 7+1): a refuted order does not refute the other one. Programs here are not told that the sum is symmetric.
+- More random pairs often give MORE different answers for a while (3 to 10 on 7, 5 to 15 on 50). Partly this is my code: the pool keeps old programs that still fit and adds 12 new ones each round.
+- In one round (98, random, seed 1, after 3 pairs) no program fitted all shown pairs.
+
+Predictions (e):
+- most disputed, median at most 4 (65%): 2.5 on the 4 runs so far; the two missing can still make it 4.5. Open.
+- random at least twice as many (70%): right on all three seed-1 splits; 7 seed 2 has 0 against 0 and says nothing.
+- the answer left is right in at least 5 of 6 runs (75%): so far 4 of 4 most disputed, and 6 of 6 random, two of these trivially.
+
+The main batch has started, settings unchanged: 74 circuit runs, 3 at a time; the 72 networks use the fourth slot after the two asking runs. Nothing committed or pushed.
