@@ -1,0 +1,38 @@
+# prequential_switch, report of the batch session
+
+SWITCH AGAINST TOTAL AGAINST LAST BLOCK, from the block lengths of part 2 (no new runs).
+
+RULE, written down before computing it (sha256 017ca630...; I already knew the results of total and last block): the switch code. A hidden current model starts uniform; between block k and k+1 it is left with probability 1/(k+1) for one of the others. Length = -ln of the sum over all paths; the choice is the model with the largest posterior after the last block. No constant to tune. My sum agrees with adding up every path on small cases.
+
+TRUE STRUCTURE CHOSEN, of 9, at 2000 curves
+task     total  last block  switch  last half  older blocks x 1/2
+one        9        9          9        9          9
+border     7        6          6        7          7
+three      9        8          8        9          9
+aba        9        8          8        9          9
+detail     0        7          6        5          3
+first 36  34       31         31       34         34
+all 45    34       38         37       39         37
+
+READING
+1. The switch does cure the catch-up problem: detail goes from 0 to 6 of 9, and its code is 18 nats shorter there than the best single model (3 longer to 44 shorter). Elsewhere it costs at most 2 to 3 nats and saves 7 on border. As a LENGTH it is the best choice.
+2. As a CHOICE it is almost the last block alone, and pays with 3 of the 36 clear cases: all are told against separate or similar close pairs. So there is no rule that wins everywhere: whoever remembers less sees detail and loses certainty on the close pairs.
+3. "Last half" has the best count, 39 of 45. I do NOT take it for that reason: I saw it afterwards, and 39 against 37 out of 45 is no difference. Switch stays the primary rule.
+4. At 640 curves nothing helps on detail (0-1 of 9), at 1280 0-2. There one circuit still predicts better, so this is not a fault of the rule.
+5. The switch posterior is overconfident: where it chose wrongly the truth often had about 0.00-0.1. It knows nothing of the luck of one learning run; several runs per candidate remain necessary.
+
+CORRECTION to part 2: "within 20 nats" for the test-curve differences is 22 in one case (separate, task one).
+
+QUESTION 3 IS RUNNING, now with regions the learner proposes itself (found.py replaces my fork.py). One circuit learns on while curves come in, 100 at a time. A copy with one zone divided, by the gradients as in learn_zones, or two zones joined, runs beside it. Both predict the new curves before learning them. The copy takes over when it has saved more than 3 + ln(k(k+1)) nats, k = number of the trial. If a candidate predicts no better than the main circuit, this happens with less than 5% chance over all trials together, however long one waits.
+
+First four runs, data 7 seed 1, 1024 gates, 200 s each with 4 at once. These were for getting it to work, not evidence:
+aba    true AAAAAAAAAAAABBBBBBBBBBBAAAAAAAAAA
+       end  AAAAAAAAAAAABBBBBBBBBBBAAAAAAAAAB   accepted at 400 curves, saving 56; 6 further proposals refused
+three  true AAAAAAAAAAAABBBBBBBBBBBCCCCCCCCCC
+       end  ABBBBBBBBBBACCCCCCCCCCCAAAAAACAAA   two cuts, by 900 curves
+detail true AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBB
+       end  AAAAAAAAAAAAAAAAAABAAAAAAABBBBBBB   accepted at 1400, after three refused
+one    end  AAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBB   five cuts refused, then a FALSE one accepted at 1600, saving 9
+The last line is why there is a control: a copy also learns with luck of its own, and may win without better structure. So I also run `blank` (a copy without any division), true and false regions given, judging on curves already learned from, never divided, and told from the start. 207 runs, 5 tasks x data 7, 50, 98 x 3 seeds, about 2.5 hours; predictions are fixed (sha256 in the report). I paused the part 2 checks for this; they and part 1 follow.
+
+REGISTERED TEST: I send the list when question 3 has fixed the rule. No commits, pushes or posts.
