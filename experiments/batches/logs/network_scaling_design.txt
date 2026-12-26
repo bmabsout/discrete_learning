@@ -1,0 +1,35 @@
+# network_scaling_design, report of the batch session
+
+Network scaling job: design and predictions below, fixed at 11:00:52 UTC before any run (sha256 of the design 8adfd02b..., analysis script 8faa05e2...). Started right after. I had no need to ask the other session: real_net.py on the branch (f668ccd) already has both networks on the circuit's bits. I work in a scratch copy; the checkout is untouched.
+
+DATA CHECK, before any run: the 12 fast_place.py lines ask ds.prepare for exactly the options I use; test classes equal those saved with all 12 circuits; test curves are the same at every size; the smaller sets are the start of the larger one; the cnn's numbers are the ones behind the bits. My training loop gives the same errors and losses as real_net.learn, and a run that is cut off continues to the same network.
+
+OPPONENTS (make and training of real_net.py unchanged)
+- cnn: 40 numbers + one channel for the place, 4 convolutions of width 5, 128 wide, batch norm, dropout. It reads numbers, not bits; on data 105/106 the same cnn on the bits was within .12 points.
+- window: the circuit's 640 bits per window, place bits included, 33 windows, two hidden layers of 512, votes added up.
+Both know the position in both kinds.
+
+SETTINGS per network, kind and size, data 7 only, seed 1. Rates cnn .003 .01, window .001 .003, both with 30 and 60 epochs; then the best rate goes on with twice the epochs until that lowers the held error by less than .1, at most 480 / 240 / 120 epochs (the same number of updates at every size). Taken: lowest held error of all tried, ties by held loss. Widths are the largest of the earlier grids and are not tuned.
+Held: the last 4000 curves of the pool of data 7. 8000 and 16000 learn on all their examples; 32000 is tuned on the first 28000. So the choice at 8000 and 16000 uses 4000 labels from outside their own examples, a small advantage for the networks. No test curves.
+FINALS: data 7 and 98, seeds 1 and 2; seed 3 only if the clock says the whole job stays within 8 h (by time, not by results).
+
+READING. gap = circuit error - network error in points, per case (data x kind), network = mean over its seeds, standard error over the 10000 test curves of the paired quantity. Best network = lower held error, averaged over the sizes, per kind.
+- GROWING or CLOSING: the change of the gap from 8000 to 32000 has the same sign in all 4 cases and its mean is more than 2 standard errors from 0.
+- CONSTANT: |mean change| at most .10 and mean +- 2 se within +-.25. Otherwise NOT SETTLED.
+- The sign rule is read for the ratio circuit / network too: if both errors shrink by the same factor, the gap in points closes while the ratio stays. If the two disagree I say both.
+- The circuit has one learning seed; its learning noise is in none of the errors.
+
+PREDICTIONS, mean of data 7 and 98, test error % at 8000 / 16000 / 32000 (circuit: 1.67 1.35 1.14 and 2.71 2.29 2.05)
+N1 cnn ordinary .80 / .50 / .35 (each within 40 %: 70 %)
+N2 cnn half mirrored 1.5 / .90 / .60 (each within 40 %: 65 %)
+N3 window ordinary 1.9 / 1.3 / .95 (each within 30 %: 65 %)
+N4 window half mirrored 2.7 / 1.7 / 1.15 (each within 30 %: 65 %)
+N5 cnn best by held error on both kinds: 97 %; beats the circuit in all 12 comparisons: 93 %
+N6 ratio circuit / cnn higher at 32000 than at 8000 in all 4 cases: 75 %
+N7 gap circuit - cnn in points: growing 20 %, closing 20 %, constant 15 %, not settled 45 %
+N8 the window network's error falls by a larger factor per doubling than the circuit's, mean of each kind: 88 %
+N9 window level (within .1) or worse than the circuit at 8000 and better at 32000: ordinary 45 %, half mirrored 50 %
+
+You will get errors, weights beside gates at work, processor time, and per case the counts "only circuit wrong / only network wrong". 48 tuning runs come first (4 at a time, 1.8 GB each), then the longer ones, then at least 48 finals. Speed so far: 22 s per epoch for the largest window runs, so I expect to stay within 8 h, end by about 19:00 UTC.
+
+Correction to my last report: the fast_place_pool list was stopped seven times at the task limit, not six. No result is affected.

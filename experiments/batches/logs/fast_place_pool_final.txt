@@ -29,3 +29,5 @@ P5 failed: 10 of 12 at 0.00.
 P6 failed in all four: 16 to 17 % fewer tries at 32000 (limit 15 %).
 
 Unusual: one container restart at about 21:41 UTC on 25 December, continued from states saved within about a minute; six stops at the task limit, all continued. 4 CPUs, two at a time. The 12 circuits with their answers per test curve are saved here in this session's scratch folder only, and are lost with this container. The repository is clean at d440ce0; nothing committed, pushed or posted. Nothing is running now.
+
+# CORRECTION (26 Dec): the list was stopped seven times at the task limit, not six. No result is affected.
