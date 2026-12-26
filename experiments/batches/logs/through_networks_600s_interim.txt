@@ -1,0 +1,26 @@
+# through_networks_600s_interim, report of the batch session
+
+# through_networks_600s and 3b, interim report (code and log come with the final report)
+
+600 s, instances 24 25 27 29 x 6 starts, 96 runs, 0 failed, frozen files unchanged. Solved = no wrong answer; A (4000 inputs) and B (all unseen) agree in every arm.
+
+arm | 60 s | 600 s | median % wrong at 600 s, A / B
+1 plain | 0 | 0 | 72.5 / 79.5
+2 net under the adder | 0 | 0 | 75.2 / 80.2
+3 shared, S learned | 21 | 24 | 0 / 0
+4 shared, S given | 24 | 24 | 0 / 0
+Beside arm 3, the discrete learner with S unknown and tied table (your numbers): 20 / 24. Level at both times.
+Starts at 600 s: arm 4 44811 of 79936 solve alone (56 %); arm 3 fresh starts 111 of 41512 (.27 %), all starts 65681 of 143008 (mostly children of solved nets).
+Predictions at 600 s: arm 3 23 (got 24), arm 4 24 (24), others 0 (0).
+
+3b, FIVE separate nets, 60 s, same 24 runs: 0 of 24. Prediction was 8, so too high; by the fixed reading (15 or fewer) sharing helps. But it is not lost completely: median 14.7 / 15.7 % wrong (A / B), best run 0.8 %, against 72-76 % for arms 1 and 2. So the port choices plus the split into five calls already bring most of the gain, and sharing brings exactness within 60 s. Limits: the five nets were NOT tuned (they use arm 3's setting; 2010 numbers against 402), and were not run longer than 60 s, so "separate nets cannot" is not shown.
+
+CORRECTION to the table of what each side is given: for the discrete learner with S unknown I wrote that the chain is in place, following your message. In the code (blocks_unknown.py line 93, through.py chains()) the adder block is given, but its carry port, carry output and direction are searched from the examples; only "the last carry is an answer" is fixed (it takes the first chain with s[1][5]). So the chain is FOUND there, while my nets have it built in. That is an advantage of my nets, to be said beside "level". RcRQ should confirm.
+Second correction: the checksum of nets5.py in my design message was mistyped, and the file has changed since. 3b ran with nets5.py 856e5683dbc4ace1e184725f947f170c26e6cb176e9e8bb04b17a2d28f13c388, job5.py 7cce405024faa499ba04ace71682c5cc03bc0a847a4296740155904114bc293b.
+
+FEWER EXAMPLES: tuning on 7 and 12 now, 300 s. First look with the old setting: 200 examples 2 of 4 (instance 7 yes, 12 no), 100 examples 0 of 4. My predictions for 30-33 stay as registered (200: 10 of 16, 100: 1 of 16). Next: a small tuning batch (~16 min), freeze with hashes to you, then the 32 runs (~42 min).
+No commits, pushes or posts.
+
+# In the coordinating session
+The correction holds in the code we have: through.py, chains(), tries every block, carry port, pair of outputs and direction, so the discrete learner finds the chain,
+while the networks have it built in.
