@@ -1,0 +1,41 @@
+# loop_circuit_test_design, report of the batch session
+
+LOOP STRUCTURE FROZEN, with a proposal for the test. Nothing runs until you register. 50, 98, 162, 163 untouched by this program.
+
+SHA256
+loop_circuit.py 77bb1306a51fe1821c96467b09b76ebf87654c358898aebb0529a1d7a66665a0
+structure_learner.py 3a7f8d9230cae9d85c64ef77e178fbd80f1ce395d7db9ebb870b74a57b541851 (switch `always`: the margin holds in every block for every change; off by default)
+read_loop.py b2189a14f4aeed66f68fe59ce85922f62836b9325041d0d3aa50269f66deb8d4 (as you have it)
+loop_test.sh 778857179f48b18f84b70888e4db2c63783c01ad3cd6e7953cbfc1ff36e1a033
+
+SETTING d, the last round (data 7 seed 1, one run per world)
+world | reader | table | wrong at 4 8 16 32 256 | paid (c) | s
+sum10 | A | A | 0 0 0 0 0 | 579 (613) | 3408
+in turn | AB | AB | 0 0 0 0 0 | 1481 (1624) | 3640
+three | ABC | A | 0 0 0 0 0 | 2170 (2297) | 3814
+upside down | ABCB | ABBB | 3.1 30 61 82 90 | 2501 (2549) | 3800
+Accepted: in turn both&gt;AB, table&gt;A, table&gt;AB; three both&gt;ABC, table&gt;AAB, table&gt;A; upside down both&gt;AB, table&gt;A (the right structure, held for one block), both&gt;ABCB, table&gt;ABBB.
+
+A CORRECTION OF MY OWN CRITERION, made after seeing d. The program printed "wrong" for in turn and three. But symbols are nameless: a second reader can name class c as -c (or 3c), and then ONE table is right. So "one reader, two tables" and "two readers, one table" are the same machine in these two worlds, and the labels cannot tell which is true. The program now prints RIGHT (the structure I had written down), able (another one that can express the world, computed by `able`) or wrong. Only the printed word and its checks changed after d, not the learning. By my first criterion d has 1 of 4 right (c had 3 of 4); with "able" 4 of 4, and 3 of 4 with 0 errors at 256. Please register which one counts; I propose both columns.
+What this also says: the program does not find the shortest structure. In turn ends with a reader and a table too many, three with two readers too many. The code prices only the partition (at most 5 nats), not the gates of a second reader.
+
+MY PREDICTIONS FOR d against it: reader part right was 95 93 85 60 %, came out yes no no no; table part 90 80 65 50 %, came out yes yes no no; under 5 % at 256: 90 80 30 30 %, came out yes yes yes no.
+
+MARGIN. R3jt's result is not on the branch, so 1.16 s.e., as you said. Replay of d under 2 s.e. (each decision by itself): the same in sum10 and three; in turn would refuse the last table&gt;AB; upside down would refuse both&gt;AB, table&gt;A and both&gt;ABCB. Under 1.16 every decision is the one taken. For b and c see my last message.
+
+TIME: 57-64 min per run with 4 at once, over your 50. I left it, since you closed tuning.
+
+PROPOSED TEST: 4 worlds x data 50, 98, 162, 163, seed 1, 16 runs, tasks under 2 hours, 4 at a time, about 4.3 hours. And a second arm `plain`, the same program with no changes proposed (one reader, one table to the end), 16 runs, my estimate 1.5 to 2 hours: without it nobody sees whether finding the structure pays. Drop it if the time is needed elsewhere.
+
+CLAIMS AND PREDICTIONS
+1 sum10: nothing superfluous at the end (A/A) in &gt;= 3 of 4 (80 %); 0 errors at 256 in &gt;= 3 of 4 (85 %).
+2 in turn: able or RIGHT in 4 of 4 (75 %); under 5 % at 256 in &gt;= 3 of 4 (70 %).
+3 three: able or RIGHT in &gt;= 3 of 4 (55 %); under 5 % at 256 in &gt;= 2 of 4 (60 %). Least sure of the claims: only one run supports it.
+4 upside down: predicted to FAIL, under 5 % at 256 in at most 1 of 4 (85 %), although even and odd steps end with separate readers in &gt;= 3 of 4 (55 %). Reason: the shared table is spoilt while one reader serves both; after the split the learning starts late, and two noisy readers must settle before the stream ends.
+5 the structure I wrote down, exactly (one reader): in turn &gt;= 2 of 4 (45 %), three &gt;= 2 of 4 (20 %).
+6 tables kept apart although one would do, given the readers found: in turn &gt;= 1 of 4 (55 %), sum10 &lt;= 1 of 4 (90 %).
+7 against plain: fewer nats paid in &gt;= 3 of 4 in turn and in &gt;= 3 of 4 three (85 %); in sum10 a difference under 60 nats on average (75 %); in upside down fewer in &gt;= 3 of 4 (65 %).
+
+WHAT SPEAKS AGAINST IT BEFORE THE TEST: one run per world supports it; four rounds of tuning on the same data; the forgetting was built for the upside-down world, which it does not solve; "both" is one more kind of change that I added after your measurement; "mod period" is the only language, and the worlds were made in it.
+
+On your word I start. Nothing committed, pushed or posted.
