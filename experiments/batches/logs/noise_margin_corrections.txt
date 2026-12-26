@@ -1,0 +1,7 @@
+# noise_margin_corrections, report of the batch session
+
+Three small corrections to INTERIM 2 (no conclusion changes):
+- Section 1: c = 2 costs 7-9 points of test error in the three runs that left the start, not 3-9.
+- Section 5: the pairs come from 15 runs, not 12: 11 descents and 4 sampled ones. By size and data: 4096 gates data 7 eight runs, data 50 two, 1024 gates data 7 five.
+- Section 5: the 72 pairs of descent against sampled circuits at 4096 gates are all with the sampler at .5; the .07 samples ran before the mixture was recorded.
+No commits, pushes or posts.
