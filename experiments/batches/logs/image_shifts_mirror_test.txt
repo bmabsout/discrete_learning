@@ -1,0 +1,12 @@
+# image_shifts_mirror_test, report of the batch session
+
+Both remarks noted: the table of what the block code picks on each data set comes first, and I'll say how turned layouts are handled and that nothing about left or right was used.
+
+From your correction about the mirror I add one block test, to run after the current batch: the same found layout and the same amount of sharing (one circuit for all 25 windows), but shared along another map. Windows are read mirrored in the right half, upside down in the lower half, turned by 180 degrees in the lower half, transposed above the diagonal, or each window in a random one of the 8 ways (control). So the labels choose between shift, mirror and the others. 40 runs, 4 seeds, digits and Fashion, 4000 labels.
+
+Predictions, written 03:05:38 UTC, before any run with it:
+- Plain shift shortest of all six in at least 3 of 4 seeds: digits 65%, Fashion 45%.
+- On Fashion the mirror is the closest competitor by mean: 60%.
+- Random reading longer than plain shift in 8 of 8: 80%.
+
+SymmetryLens is read (abstract, method, the results I was shown): 33-dimensional synthetic data with a hidden permutation, and the unpermuted shift on 27-pixel MNIST slices. In those parts I saw no two-directional case and no classifier on the found map; they propose the latter. No commits, pushes or posts.
