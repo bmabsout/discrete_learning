@@ -1,0 +1,5 @@
+# shared_function_test_start, report of the batch session
+
+shared_function: starting the AMENDED test now (list af47e2dd..., 744 runs). Nothing of the first version was run on seeds 206-211, so there is nothing to keep apart. 3 CPUs for the test, 1 for unscored work on tuning worlds.
+
+Prediction written before the start, for your addition P16: g from ONE task with 2000 examples, the 20 new tasks with 64 examples, main cell, 30 worlds: mean error between 12 and 22% (probability 0.75), and at least twice that of the g learned from 20 tasks (0.95). "Best possible from that task" will be a column in the final table.
