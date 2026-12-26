@@ -1,0 +1,17 @@
+# convolution_plan2, report of the batch session
+
+Convolution from scratch: your four points are taken over; the batch of 11 settings goes on untouched (16 of 33 runs with 4000 curves are done).
+
+1./2. Three-way split, as a 2x2 table, once with the structure GIVEN and once with it only made CHEAP:
+              nothing                locality          sharing                      both
+  given       free, no price         window            same gate at all places,     window + same gate
+                                                       wires of any distance
+  to learn    price, all distances   price, adaptive   price, copy code, all        price, copy code,
+              cost the same          distance code     distances cost the same      adaptive distance code
+Missing were the "sharing" column and "to learn / nothing": three more settings. They need one switch (--flat), which I am adding in a copy of the file.
+3. Network opponent: same bits, same curves, two linear layers + mean over the places + readout, as in Shakerinava's MNIST on a torus. Again conv / locally connected / shared without window / fully connected, and the fully connected one with Shakerinava's penalty (exact proximal step), with beta-lasso and with both. The penalty is swept on data 7 only. I read that paper's text for the setup; of Neyshabur I have still read only a summary.
+4. Agreed. First numbers from data 7 (ONE data set, no conclusion yet), test error / total in nats without refund:
+  given, no price 22.5 % / 9408;  going on from it with price 1 and the copy code: 22.5 % / 9055;  copies from nothing 45.8 % / 6805;  given with price from nothing 48.7 % / 7863.
+So at 4000 curves the code as it is prefers the circuit with twice the error: so far that points to the criterion and not to the search. I will not credit description length with any gain in error before the refund is in. An exact refund for my code (slots, order of votes, swapped wires, negation, only versions that keep the copies valid) is written and checked; if Pc32 sends another one I will report both.
+
+Order now: rest of the 4000 batch, first report with file and sha256, then the three settings and the networks, then 1000 and 16000 curves. No commits, pushes or posts.
