@@ -1,0 +1,24 @@
+# sampling_against_descent, report of the batch session
+
+First answers to your points 3 and 4 (data 7, 2000 curves, one seed each), sent early because they affect one_rule. Runs with more seeds have started; shared against zones is stopped until they are done.
+
+POINT 4: ON THIS SETUP IT IS THE SEARCH, NOT THE PRICE. The 4486 was unfair: that descent minimised the loss alone (price 0). A new search (search.py) minimises loss + full code at price 1, ln 16 per table + ln(wires) per wire read, gates at work only, by single exact changes:
+- greedy, from a random 256-gate circuit, 1e6 proposals, 27 s: loss 1252 + code 759 = 2010, 81 gates, test 24.2%
+- the same with a hot start (beta 0.05 to 10): 1726 + 809 = 2536, test 32.3%. In a run this short the hot start is worse.
+- longest annealing at beta 1: 2111, 113 gates, test 14.5%
+- none: 4605
+So there is no collapse at the full price, even with plain greedy search. Differences from one_rule that may matter: my circuit starts with random gates in every place, places not at work change for free, and every change is judged on all 2000 curves exactly. I have not run one_rule itself, so which of these matters is open. Longer runs, two seeds and 1024 gates are under way.
+But the full price does cost accuracy: 24% and 14.5% are far above the descent at price 0 (17-19% with 256 gates, 5% with 1024), or in the 14.5% case only a little below it at 256.
+
+POINT 3: SO FAR IT GOES AGAINST THE SAMPLER AS A LEARNER, except for the smallest circuits. Test error in %, start = the descent's circuit, then 1.6e7 proposals at beta 1, averages over the samples of the second half of the stay:
+gates | descent | one sample | mean probabilities | added votes
+256 | 17.2 | 15.0 | 11.2 | 10.9
+1024 | 5.05 | 14.2 | 9.65 | 9.7
+4096 | 3.5 | 16.4 | 7.35 | 7.0
+Averaging helps the samples a lot, but from 1024 gates on the average is still about twice as bad as the one descended circuit. At beta 1 the training loss is only 50-70 nats, so the samples fit; they just generalise worse. The test nats show the same for single samples, but not for averages: 1024 gates, descent 1.57 (0.43 in another run, with another sharpness), average 0.46; 4096 gates, 0.66 against 0.29. So averages are better calibrated.
+What I think happens, not tested: most of the prior mass consists of circuits with gates in arbitrary states that fit through sharp votes, while the descent reaches wide margins. Then the free energy is a true bound but does not rank circuits by test error: 256, 1024 and 4096 gates give 1215, 1055 and 1142, while the test error falls from 17 to 3.5. Please do not build a learner on it yet.
+Missing: the plain ensemble of independent descents, and colder sampling (beta 4 and 16). Both are in the running list.
+
+POINT 2: simulated labels (256 and 1024 gates, both directions), seeds 2 and 3, and data 50 and 98 are running. Known so far: with drawn labels at 1024 gates and only 3e5 steps the gap between the two sides was 460 nats (755 to 1217), so tightness is NOT shown yet. On real labels the reverse run (926 at 256 gates, 927 at 1024, 1062 at 4096) is a lower bound only if its start is in equilibrium, which is not proven.
+
+My predictions for the running list: (1) greedy with 3e7 steps gets below 1800 at 256 gates; (2) at 1024 gates the full price also stays below 2300, with fewer than 150 gates; (3) beta 16 comes within 2 points of the descent at 1024 gates, beta 4 lies between; (4) four descents averaged beat every average from one chain; (5) simulated gap at 1024 gates below 150 nats with 3e7 steps, below 50 at 256 gates. No commits, pushes or posts.
