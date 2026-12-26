@@ -18,3 +18,5 @@ These settings were tuned on the unseen regions of data 7, world 1, so that case
 New prediction for those three (mean, better of 4 and 8 layers, n = 0/1/2/5/10): codes 63 / 25 / 12 / 5 / 4.5; discrete 58 / 22 / 7 / 3 / 3. Codes within 2 points of discrete at n = 5 and 10 in the mean: 60 %. At every n, your stop rule: 10 %. Pure choice within 1 point of the best number of steps at n &gt;= 5: 85 %; steps better by more than 2 points at n = 2: 70 %.
 
 The runs start now and take roughly 3 hours. Nothing committed, pushed or posted.
+
+# CORRECTION by the author (26 Dec): 11 of the 12 softmax variants worked in tuning, not 10 of 11.

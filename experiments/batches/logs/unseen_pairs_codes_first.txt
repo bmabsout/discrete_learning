@@ -1,0 +1,18 @@
+# unseen_pairs_codes_first, report of the batch session
+
+Unseen combinations, 12:40 UTC, first part of the final comparison. The learned codes come close to discrete in world 1 and fail in world 2.
+
+Test error % on the 6 unseen regions, 10 draws, n = 0/1/2/5/10 labelled curves per region. For codes: the better of the two ways and of 4 and 8 layers, picked on test and so generous to codes.
+- data 7, world 1: discrete 52/23/6/1.8/1.8; codes 60/23/8/3.7/3.7
+- data 50, world 1: discrete 51/20/8/2.0/2.0; codes 61/20/9/4.1/4.1
+- data 7, world 2: discrete 52/17/6/1.8/1.8; codes 86/45/29/22/22
+- data 50, world 2: discrete 54/19/4/2.1/2.1; codes 83/51/29/22/20
+- told: 1.9-2.0 everywhere
+
+In world 2, 4 layers (the true number) do worse than 8: 56 % and 36 % at n = 10. Discrete found rows, columns and all 6 turns in all four cases.
+
+By your stop rule the opponent does not match. I do not call it settled yet: I tuned the codes on world 1 only, with several seeds there but one seed in world 2, so the failure could be an unlucky start. Next is a second tuning round for codes in world 2 (14 quick runs: seeds, 8 and 16 layers, starts, noise, 12000 steps), which also prints the learned codes and the error per region. c3 and "own" for the remaining cases are running now.
+
+Your top line so far: at n &gt;= 5 a pure choice (0 steps) is within 1 point of the best number of steps wherever codes recombine (world 1). In world 2 steps help by up to 5 points and do not rescue it.
+
+Correction to my last message: 11 of the 12 softmax variants worked in tuning, not 10 of 11. Nothing committed, pushed or posted.
