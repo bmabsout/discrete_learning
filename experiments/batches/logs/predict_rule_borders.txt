@@ -1,0 +1,17 @@
+# predict_rule_borders, report of the batch session
+
+Decisions received. State:
+
+2. THE LAST 2-3 POSITIONS: neither a cut window nor the price of the code. One look (border, data 50, version B run again, true B at 10-32, found B at 10-29, A at 30-32):
+- No window is cut: 40 points, windows of 8, 33 positions, all full.
+- The code does not hold it back: the true zones would be 2.7 nats SHORTER (one border less).
+- The end of the curves says little: the share of the bits' variance that lies between classes falls from .014-.017 in the middle to .007, .006, .004 at 30, 31, 32. In the finished circuit, giving a position to the other zone costs 22-63 nats on the known curves nearly everywhere, 8-11 at these three.
+- The sign is the point. Moving 30, 31, 32 to the TRUE zone makes the known curves worse by 8, 8, 11 nats and the test curves better by 4, 14, 7 (per 2000). The gates have adapted to the wrong zone, and single border moves are judged on known curves, so they confirm it.
+- It begins with chance: the first accepted run was 10-25. Border moves carried it to 29; later "30-32 setting 5" was accepted as a zone of its own (saves 27, code 6, unchanged 12), then merged into A instead of B (saves 2, code -6).
+So it is systematic in cause (weak evidence + judging on learned curves), cheap in effect. It is one circuit; I have not looked at the others. All three true positions at once, with the gates as they are, gives 8.6% instead of 7.9% on the test, so relearning would be needed to gain anything. A cure in the spirit of the rule: border positions are judged on new curves, too. I leave that to the common rule.
+
+1. REPAIR MADE: every run proposed as a new zone enters twice, as a plain copy and with its best setting; then the next proposal is another run. Checks passed. 18 tuning runs (version C, one unchanged copy) have started on 4 cores, about 25 minutes, predictions written before (strange 9.0, found in 2-3 of 3). This is the third version on these cells.
+HELD-OUT RULE: `random` is in strange.py: draw_rule('random', seed) copied and compared with new_region.py for seeds 1, 2, 3 (equal), regions as in border. None of the 38 units can be said by a setting. Only the bits were checked; no learner has run on it.
+
+3./4. Sent to R3jt directly: size of the luck by block, worth of early true cuts, the asymmetry (refuse in doubt, propose the removal of every zone in every block), and the example above. Nothing registered is started until the rule is there. Verdict noted: within 1 point of the best untold method on at least 6 of 7 tasks, 7 x 4 x 5 = 140 runs, about 2.5 hours on 4 cores.
+No commits, pushes or posts.
