@@ -1,0 +1,39 @@
+# many_regions_taskB, report of the batch session
+
+Interim on many_regions.py (sha256 9dd973c3…, the fixed version). Task B, random rules, at full length is in, and most of the networks for task A.
+
+TASK B: STRUCTURE STILL SAVES A LOT AT 50 AND 200 CURVES, LITTLE AT 1000.
+Learned on 15000 curves, then the largest region gets an unseen rule. Test error % on whole curves after 50 / 200 / 1000 curves of the new rule:
+
+K=2 (21 of 33 positions change); before the change, on the old rules: networks 1.4, circuits 2.9
+- network, own first layer, only that layer fine-tuned: 27.9 / 9.8 / 3.8
+- network, separate filters: 33.6 / 12.7 / 3.4
+- network, place inputs: 46.1 / 17.8 / 4.7
+- circuits, separate: 41.7 / 17.0 / 5.5
+- circuit, reads its place: 56.8 / 31.2 / 10.0
+- references for the first network: nothing done 87.0, changed region left out 63.9
+
+K=4 (14 positions change); before: networks 1.3 (place 2.0), circuits 3.2 (place 8.5)
+- own first layer: 27.3 / 6.9 / 3.1
+- separate filters: 29.9 / 8.5 / 2.5
+- net place: 38.7 / 18.5 / 5.0
+- circuits separate: 33.6 / 12.9 / 5.0
+- circuit place: 63.1 / 46.3 / 17.3
+- references: 84.5 / 41.9
+
+Bound = the error before the change (same circuit, right translation); about 1.4 for networks. Best opponent (chosen on held) minus that: K=2 about 26 / 8 / 2, K=4 about 26 / 6 / 1. I predicted 20 / 12 / 5 for K=2: too low at 50, too high at 200 and 1000. So B is a benchmark at 50 to 200 curves; at 1000 fine-tuning nearly closes it.
+Your source for only the first layer holds at 50 and 200 curves; at 1000 separate filters are slightly ahead, by about the noise.
+
+TASK A, networks, best setting so far on held, test error %, at 500 / 1000 / 2000 / 4000 curves:
+- told: 6.0 / 3.4 / 2.5 / 1.9
+- own first layer K=2: running / 4.8 / 3.0 / 2.1
+- K=4: 10.6 / 6.0 / 3.5 / 2.3
+- K=8: 21.7 / 9.0 / 5.1 / 2.9
+- K=16: 38.5 / 18.8 / 8.6 / 3.9
+The size of tuning is not equal yet: some sizes have one setting, others two to six. The curves-needed table waits for the rest.
+
+ROUTED: with K given but borders not, it finds the borders fully (Rand 1.0) for K=2, 4, 8 at 2000 curves and then equals the network told the borders (3.0 / 3.6 / 5.1). It misses them at 500 (Rand 0.46 to 0.49) and 1000 (0.64 to 0.77), and for K=16 at every size (0.46 to 0.90). At 4000 curves the Rand index falls again for K=2 (0.66) and K=8 (0.85) with no loss in error (2.0, 3.0); I have not looked into why. Because of the misses I will add the two extra signals of Dryden and Hoefler once, as agreed, before calling it beaten.
+
+CAVEATS: one data seed, one world, one learning seed; standard error of a number about 0.2 from the test curves alone. Stopping point and rate in B are chosen on 2000 held curves of the new rule, which favours the opponents.
+
+NEXT: 57 runs left (rest of A, then the turns family for A and B), then uneven regions, the extra routing signals, the curves-needed table. Nothing committed, pushed or posted.
