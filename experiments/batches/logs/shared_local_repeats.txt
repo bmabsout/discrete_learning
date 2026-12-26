@@ -1,0 +1,12 @@
+# shared_local_repeats, report of the batch session
+
+shared_function: REPEATED EXAMPLES, unscored, tuning worlds (10 worlds x 3 orders = 30; mixed, 5 bits / threshold 8, T=20). g exactly right, of 30:
+ times shown:   1 |  2 |  5 | 10 | 30
+ E=100          0 |  1 |  9 | 15 | 23    (exact sum: right in all 10 worlds)
+ E=300         10 | 17 | 25 | 25 | 26    (exact sum: right in all 10 worlds)
+Prediction written before the run, per 10 worlds: E=100 x2 1-3 (got 0.3, wrong), x5 3-6 (got 3), x10 5-8 (got 5); E=300 x2 6-8 (got 5.7, just missed), x5 8-10 (8.3), x10 8-10 (8.3); and "most of the gap closes, not all of it".
+READING: most of the cost is NOT STORING the examples. 30 showings are not listed in the prediction; I added them in the same run. What remains, 13 to 23% of the runs, does not go away with repetition, and at E=300 it is flat from 5 showings on. That fits a rule stuck in a local optimum (the exact learner uses several random starts, the local rule one), but I haven't tested that. The 3 orders of a world are not independent.
+
+NUMBER OF SHARED FUNCTIONS: program ready, now being tuned on worlds of seeds 7 and 12. Worlds have 24 tasks, 6 of them using no shared function, the rest spread over 1, 2 or 3 hidden ones; or 24 unrelated tasks. The learner adds functions while the total nats fall. First 7 tuning worlds (E=100 or 200): the number was right in all 7, at least 22 of 24 tasks assigned correctly in all, all functions exactly right in 6 (one of three missed in one world at E=100). Design and predictions come once I have the E=50 and E=100 worlds, since E=200 looks too easy. Worlds 11 to 15 of seeds 206-211 are untouched.
+
+Main test: about 160 of 744 done, not looked at. That is slower than I said, roughly another 1 hour 45 minutes.
