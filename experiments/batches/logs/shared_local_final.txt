@@ -1,0 +1,51 @@
+# shared_local_final, report of the batch session
+
+shared_function: SCORED RESULT OF THE LOCAL COUNTER RULE. L1 and L2 held, and so did L3 to L7. 30 worlds (6 to 10 of seeds 206-211), started after your registration, programs unchanged, 1680 results, no crash. sha256 of the raw file: 48c03a9d0d397341ded5e001ad807549a704c5fe5d2b9780e66e87ad172a6a8c. Code comes with the final report.
+
+L1 (at least 21): 29 of 30. HELD
+L2 (blocks at most 6, mixed at least 20): 0 and 26. HELD
+L3 (blocks more than mixed): 26 against 12. HELD
+L4 (exact sum at least 28 in all 8 cells): 30 of 30 in each. HELD
+L5 (at most 4): 1. HELD
+L6 (T=20 E=300 at least as often right as T=40 E=150, mixed): 12 against 12, held only because a tie counts
+L7: first half loses 0.207 nats per example, second half 0.007. HELD
+
+g EXACTLY RIGHT, of 30 (counters 5 bits, threshold 8, local readers; the exact sum has 30 everywhere)
+ world, T, E       | mixed | pieces of 100 | blocks
+ ordinary 20, 100  |  1 |  8 |  3
+ ordinary 20, 300  | 12 | 24 | 26
+ ordinary 20, 1000 | 29 | 26 | 27
+ ordinary 5, 1200  | 17 | 26 | 17
+ ordinary 40, 150  | 12 | 23 | 25
+ ordinary 40, 500  | 27 | 26 | 27
+ separate 20, 300  | 15 | 20 |  0
+ separate 20, 1000 | 26 | 27 |  0
+OTHER COUNTERS AND READERS, ordinary 20, 1000
+ 4 bits, threshold 4   |  6 |  5 |  3
+ 6 bits, threshold 16  | 20 | 28 | 30
+ 6 bits, threshold 30  | 16 | 24 | 27
+ 8 bits, threshold 64  |  9 |  8 | 17
+ exact readers (5/8)   | 23 | 22 | 12
+ exact readers, E=300  |  3 |  2 |  4
+Separate 20, 1000
+ 8 bits, threshold 64  |  8 |  9 | 14
+ exact readers (5/8)   | 12 | 11 |  3
+
+PER WORLD, + is right; five worlds for each seed 206..211. Order: mixed / pieces of 100 / blocks
+ord 20,100:  ----- ----- ----- ----- ----+ ----- / --++- +-+-- +---- +---- ----- ++--- / ----- ----- ----+ ---+- ----- ----+
+ord 20,300:  ----+ ---+- ++-+- +---+ +---- ++++- / +-++- +++++ +++++ +-+++ -++++ +--++ / ++--+ ++++- +++++ +-+++ +++++ +++++
+ord 20,1000: +++++ +++++ +++++ +++++ +++++ ++++- / ++-++ +++++ +++++ ++++- -++++ +++-+ / ++-+- +++++ +++++ +++++ ++-++ +++++
+ord 5,1200:  --+++ -+-++ --+++ +-+++ -+++- -+--- / +++++ +++++ +++++ +++-+ +-+++ ++-+- / +++++ +++-- +-+-+ ++++- --+-- ----+
+ord 40,150:  -++-- --+++ ++--- +-+-- ---++ --+-- / +-+-+ ++++- +-+++ +-+-+ ++++- +++++ / +-+++ +--++ +++++ +++++ ++++- ++++-
+ord 40,500:  -++++ -++++ +++++ +++++ +++++ +++-+ / ++-++ +++++ +++++ ++-++ -++++ ++++- / +++-+ +++++ +++++ ++-++ +++++ ++++-
+sep 20,300:  -+++- +-++- +--++ +-+-+ +--+- +---- / ++-++ ++-+- +++++ -++-+ --+++ -++-- / none
+sep 20,1000: -++++ -++++ +++++ +++++ ++-++ ++++- / +++++ +++++ +++++ +-+++ -++++ ++-++ / none
+(The extra arms per world are in the raw file; I can send them.)
+
+CORRECTION to my tuning message. I said large counters (8 bits, threshold 64) do not cure the forgetting (2 of 10). On 30 worlds they help partly: 14 right against 0, with 0.117 instead of 0.207 nats lost for the first tasks. The price is slow learning: in mixed order they get 8 of 30 where the small counters get 26.
+
+READING. A rule that is local and sees each example once reaches the exact answer, at about 1000 instead of 100 examples per task (at 100 the exact sum already has 30 of 30, so I don't know the true ratio, only that it is about 10 or more in mixed order). Here all of the loss is from being local and online: the exact sum gets the same examples, but it can store them. This test does not separate "local" from "not stored".
+CAVEATS. g's wires and K are told, and the reader class too. The unscored cells above are observations, not confirmed predictions; many settings were looked at.
+
+FIRST RESULT ON YOUR POINT 3 (one tuning world, unscored). Two hidden functions, 10 tasks each, E=200. One slot: the learner takes one of the two exactly, and the tasks of the other are left alone. Several slots: both exactly right, all 20 tasks assigned correctly, a third slot refused (nats: 2169 without g, 1887 with one, 1617 with two, 1636 with three). New tasks with 64 examples: 0.9% error, no g 23.7%. More worlds are running, then points 2, then the local repairs.
+MAIN TEST: 79 of 744 done, about 1 hour 45 minutes left; not looked at.
