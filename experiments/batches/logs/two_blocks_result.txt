@@ -1,0 +1,34 @@
+# two_blocks_result, report of the batch session
+
+(3) Main needs two different blocks: NOT shown. Searching backwards from the answers helps clearly on min; proposing pieces of the present program does not help, and part of it does harm.
+
+Setup: 6 tasks x 3 ways x 24 starts, 40 s each, 1 thread, 432 runs, no crashes. The program was frozen before scoring and tuned on max only.
+- plain = compose.learn.
+- help = pieces of the present program are proposed as blocks, either as the whole main (as in adder_calls.py) or by REWRITING: calls replace items of main where they equal its signals. Shortest candidates get 3 s of shortening.
+- back = help, plus one search from the wanted answers backwards at the start.
+
+Task | right on all unseen inputs, of 24 (plain/help/back) | median total (plain/help/back) | shorter than plain, of 24 (help/back)
+min | 2/3/19 | 189/187/156 | 11/22
+addsub | 24/23/21 | 179/176/176 | 11/11
+absdiff | 11/7/8 | 258/266/275 | 11/9
+nested | 0/0/1 | 1322/1546/1519 | 2/10
+pairs_B | 0/0/0 | 1173/1183/1179 | 9/9 (5 ties each)
+adder98b | 3/5/11 (all of these are four-call adders) | 150/151/141 | 9/15
+Totals include the loss; on adder98b that is about 32 nats, so 131.8 here = 99.8 in my adder table.
+
+What this does and does not say:
+- No right program in any row uses two different definitions in main. For min, addsub and absdiff the shortest programs I know have ONE definition (the two blocks melt into one), so those tasks cannot show the case at 300 examples. nested and pairs_B do need several, and there nothing was solved apart from 1 nested run. So the case stays untested in effect, not refuted.
+- min is not a blind result: I had looked at the backwards search on it before scoring. The same holds for the adder.
+- On addsub and absdiff the backwards search finds nothing, so there "back" is just "help" again. Differences between those two columns show the noise from run to run. nested too: 2 and 10 of 24 come from nearly the same method.
+
+A loss I had to explain: help found the four-call adder in 5 of 24, against 22 with adder_calls.py. Checked on 12 other starts (base 5000), adder98b, four-call adders of 12:
+- adder_calls.py unchanged: 10
+- new program, rewriting switched off: 7
+- new program with rewriting: 2
+So rewriting costs most of it, probably by using the proposal time (only 3-8 of ~16 s went into shortening). My first guess, that the second cycle started too cool, was wrong (2 against 2). Why 7 and not 10 is not explained. That rewriting also causes the loss on nested is likely but not tested.
+
+Predictions: 27 wrong, 28 wrong, 29 right for help, wrong for back (min falls by 33), 30 right, 31 wrong, 32 wrong, 33: right for min (19) and for addsub/absdiff, wrong for the adder (11 of 24, not all). Diagnosis: 34, 35 wrong, 36, 37 right.
+
+Your table and conclusions about adder_calls.py do not change. I would not put rewriting into compose.py.
+
+Next: Rhv4's usual tasks at 240 s, fresh seeds 2000-2007, with adder_calls.py's proposals plus the backwards search and WITHOUT rewriting (about 2 h 10). After that the old tables. Nothing committed, pushed or posted.
