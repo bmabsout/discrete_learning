@@ -1,0 +1,32 @@
+# convolution_judge_correction, report of the batch session
+
+CONVOLUTION, correction to report 3 point 4, and the finished hour (26 Dec, 07:2x UTC)
+
+**Correction: my mirror example does not hold at 4000 curves.** I wrote that the judge rejects the mirror although sharing along it helps. Learned from 4000 curves, it does not help: test error 43.4 / 45.4 / 44.6 % against 43.4 / 44.8 / 44.1 % with nothing shared, and 61-70 nats WORSE on the 2000 test curves (z -1.5, -1.7, -1.5). The earlier advantage came from circuits learned on at most 2000 curves, without standard errors. So the judge may have been right, and I have no example left of a wrong rejection. Your rule stands for a logical reason only: z asks whether separate changes still help, not whether no sharing is better. If you wrote the mirror down as evidence, please change that.
+
+**What a map is worth with 4000 known curves**
+Fully shared, any distance, 900 s, one seed. Differences are paired over the 2000 test curves; z = difference / its standard error over the curves, so it says nothing about luck between learning runs.
+
+| comparison | data 7 | 50 | 98 |
+|---|---|---|---|
+| right order, test error % | 26.0 | 26.2 | 27.4 |
+| wrong order, test error % | 64.0 | 62.3 | 62.7 |
+| nothing shared, right / wrong order, % | 43.4 / 44.4 | 44.8 / 44.2 | 44.1 / 45.6 |
+| right order shared, better than nothing shared | 872 nats, z 18.7 | 929, 20.8 | 857, 19.2 |
+| wrong order: nothing shared, better than shared | 886 nats, z 20.4 | 858, 20.4 | 663, 16.3 |
+
+Dropping the wrong map is therefore worth 17-20 points of error at 4000 curves.
+
+**Locality now has standard errors** (I had told you not to lean on it)
+- Window only against free: 109 / 163 / 164 nats better, z 2.9 / 4.5 / 4.5; 2.1 / 4.2 / 3.5 points of error.
+- Window on top of sharing: 220 / 73 / 342 nats, z 7.4 / 2.5 / 10.8; 3.5 / 2.4 / 5.3 points.
+So locality helps, but much less than sharing.
+
+**The window judged by the same kind of z: it does not work.** Circuits with sharing + window from 2000 curves. For each slot, the best new wire inside the window is compared with the best one at any distance, same principle as `alone`.
+- right order: z = 2.4 / 0.3 / -0.9
+- wrong order: z = 2.7 / 1.4 / 4.6
+Only one of three wrong orders passes 3. The window has to be decided by a direct trial on new curves.
+
+**Predictions:** right: wrong order more than 10 points worse than nothing shared (3 of 3); right order 25-28 % (3 of 3); window z below 3 with the right order (3 of 3). Wrong: mirror 1-5 points better than nothing shared; window z above 3 with the wrong order on 3 of 3.
+
+**Running now:** the first four trials with three copies (kept, freed, never shared): data 7 with all three maps, data 50 with the wrong order, about 95 minutes. Your rule applies: the best on the new curves wins if it is more than 3 standard errors ahead, otherwise the shared one stays. The never-shared copy gets the same TOTAL time as the others, including their shared start (1350 s). Test errors are reported beside the nats. No commits, pushes or posts.

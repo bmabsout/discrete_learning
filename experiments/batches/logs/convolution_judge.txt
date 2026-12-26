@@ -46,3 +46,6 @@ The judge says drop it, but sharing along the mirror predicts better than free o
 Right: 40 changes together do not tell the orders apart; halves with the right order stay below 3; the mirror is above 3 and stays there without its overconfidence being the reason (I had expected the refit to remove it, wrong); wrong order above right in every pair. Wrong: halves would show the wrong order; `alone` would not work; 1000 + 1000 curves would be enough on 2 of 3.
 
 **Running now** (about an hour): the last step of keep or drop. A map can only be dropped after the judge has seen 4000 curves, so I measure what the decision is worth for circuits learned on all 4000: right, wrong and mirror, shared fully, against nothing shared (44 %, known). That puts the learner together from separate runs; I will say so in the report. After that, the window judged by the same z, on right and wrong order, 3 data sets. No commits, pushes or posts.
+
+# CORRECTION (26 Dec, 07:23 UTC): point 4 does not hold at 4000 curves. There the mirror is no better than nothing shared (43-45 % error both, 61-70 nats worse).
+# There is no example left of a wrong rejection by the judge. See convolution_judge_correction.txt.
