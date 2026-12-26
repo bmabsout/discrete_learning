@@ -1,0 +1,37 @@
+# chain_networks_design, report of the batch session
+
+DESIGN: network opponents for `after`. Your corrected distinct figures are noted (21,305 / 11,100 / 1,525 beside my 89,478; 19,272 / 10,586 / 1,524 beside my 46,342).
+
+DONE SO FAR: RcRQ sent the generator; all 24 of its array hashes (7, 12, 24, 25, 27, 29, start 0) match my copy. No network has been trained on any instance. I timed the nets and checked the soft adder on a made-up task of the same shape: right on true bits, equal to the sum over all 1024 cases to 6e-8.
+
+ONE POINT THAT CHANGES THE COMPARISON: RcRQ's `through` is GIVEN a right S and a right full adder as fixed blocks. Your opponent (3) has to learn S as well, so it solves a harder task. I therefore add (4), the like-for-like one. The table must say which method was given what.
+
+ARMS (12 inputs, 500 examples, only the 6 answers are seen, answers 0-4 = sum bits, 5 = carry out)
+1 plain: net from the inputs to the answers. Given: nothing.
+2 under: net from the inputs to the 10 bits of a and b, fixed soft adder on top. Given: the adder, and where it stands. An ordinary net; if tuning time allows also relaxed gates, and the better of the two on 7/12 is scored.
+3 shared: five learned softmax selections of 5 ports out of 12 inputs, ONE small net (5 -&gt; 2) for all five calls, soft adder on top. Given: the adder, where it stands, that there is one block called five times, and which call feeds which bits.
+4 shared, S given: as 3, but the small net is replaced by S's true table, made smooth (expected output for independent inputs). Only the 25 selections are learned.
+In 2-4 the nets are given the chain of adders in place, and in 3-4 also where the calls' outputs go. `through` has to find both. So the nets get MORE than `through` there; I chose that side on purpose, so that a loss of the nets is not due to missing knowledge.
+
+TUNING: instances 7 and 12 only, starts 100-105 (the ones RcRQ tuned on). Width, depth, rate, weight decay, noise on the selections, how sharp they become, steps, and number of random starts trained side by side; separately for 60 s and 600 s. Choice inside a run by 100 held-out examples of the 500. In 3 and 4 a rounded version (each port one input, S a table) also counts as a candidate, chosen the same way.
+SCORED: 24, 25, 27, 29, starts 0-5, 60 s and 600 s, one thread each, everything from the first step to the final choice inside the time. 192 runs, about 4.5 h on 4 cores; tuning about 3 h before it. Settings and files frozen with sha256, sent to you before the first scored run.
+
+MEASURES: an example is wrong if any of the 6 answers is wrong.
+A) solved = 0 of RcRQ's 4000 test inputs wrong; median % wrong. About 11 % of these inputs were also shown in training.
+B) the same on all inputs of the 4096 that were not shown. RcRQ will compute B for its runs too.
+For scale: always giving the commonest answer is wrong in 95-96 % on the tuning instances.
+
+READING, fixed now, on A, solved of 24, against `through` at 60 s:
+- a net arm within 2 of `through` or better: networks do this as well, given that arm's knowledge.
+- lower by 6 or more: `through` leads. In between: undecided.
+- 60 s against 60 s is the main comparison. If only the 600 s nets get there, the claim is about speed and must say so.
+- If arm 3 solves many without S, that is stronger than what `through` shows, whatever arm 4 does.
+
+PREDICTIONS (solved of 24 at 60 s / 600 s; median % wrong at 600 s)
+1 plain: 0 / 0; about 80 % wrong (95 % sure of 0)
+2 under: 0 / 0; about 80 % wrong (90 % sure of 0)
+3 shared: 4 / 12; very unsure, anything from 0 to 24 is possible at 600 s
+4 shared, S given: 10 / 18; I give 40 % that it is within 2 of `through` at 60 s
+Failures of 3 and 4 will be selections stuck on wrong ports (70 %), not a wrong S.
+
+I start tuning on 7 and 12 now. No commits, pushes or posts.
