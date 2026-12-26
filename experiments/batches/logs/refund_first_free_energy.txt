@@ -1,0 +1,104 @@
+# refund_first_free_energy, report of the batch session
+
+The symmetry refund, checked. refund.py, sha256 cef82a6e37e03ed9d490a27695fecdf685e5a5e4bfed504f0f972f91e6089e14 (in my scratchpad, uncommitted). The core is below verbatim; the rest of the file is the check. Check: 160 small circuits (80 with one zone, 80 with two zones that share about half of their gates), all equivalent circuits made by brute force: never more than there are, exact in 157, otherwise at least half of them (ln 2 too little).
+
+USE
+- refund(d, at, A, B, T, votes): one circuit. d inputs, at = Circuit.at, A, B, T of length K.
+- The same with rows (zones, K): zones that share gates. Equal rows = one version.
+- refund_separate(...): rows are independent circuits, each with its own orderings, so a sum.
+- about(widths, used): no circuit needed, only gates at work per layer (one entry per class for the votes). Slightly too much, because repeated gates are ignored. In words: sum over layers of ln(width!/(width - used)!) + 2 ln 2 per gate.
+
+WHEN IT IS VALID
+1. The code must give all these circuits the same length, and the lengths must come from a real prior over places: ln 16 a table + ln(all places a wire could name) qualifies. If your ln(wires) counts only gates AT WORK, pass layers without unused places: then it is ln(used!), not ln(width!/(width - used)!).
+2. Extra terms (borders, which gates are split, which zones go together) are fine if they do not depend on the names of gates. Yours in one_rule_design do not.
+3. For zones that share gates, places move in all zones together and negation is joint. If two zones share NOTHING, use refund_separate; refund with rows would give too little. Between these extremes it is a safe lower bound: some split gates could also be re-paired between zones, which I do not count.
+
+SIZES (random circuits, 640 inputs, depth 4, 33 positions): code -&gt; refund, nats
+256 gates: shared 1150 -&gt; 242; 33 separate circuits 40471 -&gt; 8768
+1024 gates: shared 6533 -&gt; 2261; separate 206880 -&gt; 71848
+4096 gates: shared 35693 -&gt; 15315
+So 2.6, 4.6 and 6.1 nats per gate at work: less than the 5-7 I predicted at small sizes. It is a larger share of the code for separate circuits only through their number.
+
+A WARNING FROM THE FIRST RUNS (data 7, 2000 curves, ONE seed; full report later). The refund is only a small part of the overcharge. Upper bounds on the free energy from annealing, against E ln 10 = 4605: 256 gates 1215, 1024 gates 1055, 4096 gates 1142 (still falling with slower annealing). For the 1024-gate circuit that annealing ends in, loss + code is 6863 and 4501 after the refund. So a rule with code - refund still overcharges large circuits several times. With labels shuffled the bound is 4610, so the estimator does not invent a gain.
+Also: at 256 gates the plain two-part length itself is far below 4605 for circuits found by sampling (2111), against 4486 for the descent's circuit. So part of one_rule's collapse at price 1 may be the search, not the price. I have not tested that on one_rule itself.
+
+```python
+import math
+from collections import Counter
+
+READS = [0, 3, 3, 2, 3, 1, 3, 3, 3, 3, 1, 3, 2, 3, 3, 0]  # by table (bit a + 2 b): 1 reads wire A, 2 wire B
+
+
+def swap(t):
+    return (t &amp; 9) | ((t &amp; 2) &lt;&lt; 1) | ((t &amp; 4) &gt;&gt; 1)
+
+
+def at_work(d, at, A, B, T):
+    live = [False] * at[-2] + [True] * (at[-1] - at[-2])
+    for k in range(at[-1] - 1, d - 1, -1):
+        if live[k]:
+            r = READS[T[k - d]]
+            if r &amp; 1:
+                live[A[k - d]] = True
+            if r &amp; 2:
+                live[B[k - d]] = True
+    return live
+
+
+def read(a, b, t):
+    """The gate without what it does not read"""
+    r = READS[t]
+    return a if r &amp; 1 else -1, b if r &amp; 2 else -1, t
+
+
+def refund(d, at, A, B, T, votes):
+    d, votes, at = int(d), int(votes), [int(x) for x in at]
+    rows = [[[int(x) for x in r] for r in (w if hasattr(w[0], '__len__') else [w])] for w in (A, B, T)]
+    zones = list(zip(*rows))
+    live = [at_work(d, at, *z) for z in zones]
+    plain = [[(i, 0) for i in range(d)] for _ in zones]  # expression of each signal and whether it is the negated one
+    known, n = {}, 0.
+    for l in range(1, len(at) - 1):
+        hidden = l &lt; len(at) - 2
+        for lo, hi in ([(at[l], at[l + 1])] if hidden else [(s, s + votes) for s in range(at[l], at[l + 1], votes)]):
+            seen = Counter()
+            for k in range(lo, hi):
+                key = []
+                for z, on, names in zip(zones, live, plain):
+                    if not on[k]:
+                        names.append(None)
+                        key.append(None)
+                        continue
+                    a, b, t = (w[k - d] for w in z)
+                    r = READS[t]
+                    (x, i), (y, j) = names[a] if r &amp; 1 else (-1, 0), names[b] if r &amp; 2 else (-1, 0)
+                    t = sum((t &gt;&gt; (q ^ i ^ 2 * j) &amp; 1) &lt;&lt; q for q in range(4))
+                    turned = t &amp; 1 if hidden else 0
+                    t = 15 - t if turned else t
+                    if x &gt; y or x == y and swap(t) &lt; t:  # two gates may read the same expression from two places
+                        x, y, t = y, x, swap(t)
+                    e = known.setdefault((l, x, y, t), d + len(known))
+                    names.append((e, turned))
+                    key.append(e)
+                if any(e is not None for e in key):
+                    seen[tuple(key)] += 1
+                    n += math.log(2) * hidden
+                    versions = {read(*(w[k - d] for w in z)) for z, on in zip(zones, live) if on[k]}
+                    other = {(b, a, swap(t)) for a, b, t in versions}
+                    if not versions &amp; other:  # swapping one version never gives another one
+                        n += math.log(2) * len(versions)
+            used = sum(seen.values())
+            n += math.lgamma(hi - lo + 1) - math.lgamma(hi - lo - used + 1) - sum(math.lgamma(m + 1) for m in seen.values())
+    return n
+
+
+def refund_separate(d, at, A, B, T, votes):
+    return sum(refund(d, at, a, b, t, votes) for a, b, t in zip(A, B, T))
+
+
+def about(widths, used):
+    """Without a circuit, slightly too much: `used` gates at work in layers of these widths (votes: one entry for each class)"""
+    return sum(math.lgamma(w + 1) - math.lgamma(w - u + 1) + 2 * math.log(2) * u for w, u in zip(widths, used))
+```
+
+I go on: other data, 8000 and 16000 curves, shared against two zones against separate, and the rule for a single change. No commits, pushes or posts.
