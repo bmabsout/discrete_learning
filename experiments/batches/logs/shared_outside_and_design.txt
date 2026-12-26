@@ -1,0 +1,68 @@
+# shared_outside_and_design, report of the batch session
+
+WORLDS OUTSIDE THE CLASS, then the DESIGN. All unscored: tuning worlds 7001-7003 and 12001-12003 only, 1 to 6 worlds per cell, so directions, not rates. Nothing on 206-211 or 236+ was used here.
+
+FOR THE OWNER, one line: when g comes out "wrong" but useful, it is usually not nonsense. If readers use more bits than the learner allows, it finds the whole true g and glues one popular raw bit onto it.
+
+1. OUTSIDE THE CLASS, frozen learner, T=20. Nats against no g (minus = gain); error %: used tasks learned / no g / true g; new tasks with 64 examples learned / no g / true g. Worlds 7001 | 12001.
+readers of 3 other bits E100: -59, g exactly right, 22.9/35.6/22.9, 26.9/37.6/26.9 | -52, 17.0/30.1/21.8, 25.5/36.7/23.7
+  E200: -462, 7.8/24.6/17.9, 20.2/37.8/25.4 | -271, 12.6/24.0/18.7, 23.5/35.2/23.2
+readers of 4 other bits E100: +26 (refused) | +18 (refused)
+  E200: -83, 23.0/34.4/29.9, 33.4/42.0/37.1 | -44, 25.0/31.9/28.5, 39.2/42.8/38.7
+g used twice E100: -9, 33.1/32.8/29.0, 35.5/38.4/33.7 | -13, 27.4/30.8/26.3, 29.7/33.1/28.6
+  E200: +26 (refused) | +3 (refused)
+g of 7 inputs E100: -60, 23.9/29.0/0.8, 29.2/32.8/3.1 | -49, 24.7/30.2/0.0, 30.7/34.4/3.4
+  E200: -219, 14.7/22.5/0.3, 27.7/36.4/1.6 | -205, 15.6/23.6/0.0, 27.5/35.5/2.5
+g of 8 inputs E100: +8 (refused) | -9, 31.7/31.6/0.3, 36.3/36.7/2.4
+  E200: -26, 27.8/31.8/0.0, 31.3/33.2/1.7 | -50, 26.1/28.1/0.0, 33.6/36.9/1.1
+("True g" is read with the learner's own readers of at most 2 bits, hence its high error in the first three.)
+So it does NOT say so when it is outside its class, once there are enough data. It gains and is wrong.
+Mixed tasks (10 of 20 use g, E200, one world): g exact, all 20 tasks placed right. Two functions (E100 and E200, one world each): both exact with two slots, a third refused; with one slot it finds one of them exactly.
+
+2. WHAT THE WRONG g COMPUTES (bits of information over all inputs; the true g has 2)
+- Readers of 3 bits (3 of 4 cells; the 4th is right): 8 symbols that hold ALL 2 bits of g, plus one raw bit that g doesn't read. At E200 it is exactly (g, that bit). "50% of rows right" was unfair to it. Readers of 4 bits: the same, slightly blurred (1.9 of 2 bits).
+- One kind of reader (6 worlds): g holds only 0.03 to 0.91 of the 2 bits. In 7001 it is purely coarser: the split that this reader uses. In 4 others nearly all of the rest is explained by one other raw bit, most likely the reader's own. In 12001 it has almost nothing of g.
+- g too large (7-8 inputs): neither. It keeps 6 of the wires and carries 0.8-0.9 (7 inputs) or 0.25-0.3 (8 inputs) bits of g: a blurred piece.
+- g used twice: right wires, 1.6-1.8 of 2 bits, plus about 1 bit that no single raw bit explains.
+
+DESIGN (nothing scored has been run)
+
+A. THE WARNING. Three signals, none uses the truth:
+ W1 unsettled rows: rows of g that could move to another symbol for less than 3 nats.
+ W2 left-out tasks: g learned on half the tasks, tried on the other half, both ways round; counts tasks it helps.
+ W3 kinds of reader: how many different sets of symbol pairs the tasks tell apart.
+First numbers, 54 runs with a gain (signal says "trust"):
+                          right  nearly right  one kind  outside, holds all g  outside, loses g
+runs                        18       18            6             3                   8
+W1 no unsettled row         12        0            5             2                   0
+W2 helps >=90% of tasks     11        3            6             1                   0
+W2 total saving > 0         15        6            6             3                   2
+W1 and W2 (90%)             11        0            5             1                   0
+(One run is not in the table: three kinds of reader, two symbols merged; W1 trusts it, W2 at 90% doesn't.)
+W1 is the better one, and it needs no second learning: it catches all 18 near misses and all 8 that lose g, and gives a false alarm on 6 of 18 right ones. Neither sees "one kind", as you expected. W3 should, but shows <4 kinds in only 3 of those 6, because noise and the swallowed bit look like extra kinds. It needs work before a scored test.
+Proposed scored test: the same cells on worlds 1-2 of seeds 236-241. Criterion: among runs with a gain, W1 silent => g right or holding all of g in >=90% when readers are of many kinds. I'd give .8.
+
+B. WIDER READERS. The size limit of the reader becomes 3 or 4 other bits; everything else unchanged, sums still exact (checked: 7e-15).
+gain in nats against no g         limit 2    limit 3    limit 4
+readers of 3 bits, 7001             462      750 right  746 right
+readers of 3 bits, 12001            271      623 right  running
+readers of 4 bits, 7001              83      407 wrong  593 right
+normal world, T20 E100              353 right  348 right  343 right
+normal world, T10 E50                 9.3 right  7.7 right  5.8 right
+So the smallest repair for 3 bits is limit 3, for 4 bits limit 4, and the nats themselves pick the right limit in every row. New tasks: 17% at 64 examples, as with the true g; with limit 2 it was 22%. Cost when not needed: at most ln(4/3) = 0.29 (limit 3) or ln(5/3) = 0.51 nats (limit 4) PER TASK, 5.4 and 9.9 for 20 tasks here. Choosing one limit for all tasks would cost ln 3 = 1.1 nats once. In time it is dear: limit 4 takes several minutes per world.
+Proposed: limits 2, 3, 4 with a shared choice; readers of up to 2, exactly 3 and exactly 4 bits; seeds 236-241 x 2 worlds.
+
+C. AVERAGING OVER THE NUMBER OF SLOTS, weights exp(-nats), against the best number. 12 unscored worlds, E=50 (J=3 E=100 is still running):
+- J=1 and J=2 (8 worlds): the best number has at least 99.5% of the weight, so nothing changes.
+- J=3 (4 worlds), error of users %, best -> average: 30.0 -> 30.0, 30.1 -> 23.8, 30.1 -> 29.3, 10.0 -> 10.0. New users: 26.9 -> 26.9, 30.0 -> 26.4, 28.3 -> 28.0, 7.0 -> 7.0. Log loss is better in 3, slightly worse in 1.
+It costs little and helps when the weight is spread, but it doesn't repair the cell. The true three functions would have about 4 to 5% there. The reason is that each number of slots is represented by ONE best set of tables, and at E=50 no good set is found under this price. Averaging over the tables themselves would be the real step; the count alone isn't. I'd make the average the default and not spend a scored test on it.
+
+D. COMPOSITION, on paper
+- What the learner needs: readers over two symbols, F_t(g_i(x), g_j(x), at most 2 other bits). The closed form stays: still a product over cells of cosh(b d/2). Cells grow from K 2^m to K^2 2^m (K=4: 16 to 64 at m=2). Each task sums over which pair: J(J+1)/2 choices besides J single ones and none. A change of one entry now moves its examples across K partner cells, so about K times the work, times the pairs. For J=2 I expect minutes per world.
+- Price in evidence: 16 cells instead of 4 before other bits, so a task needs about 4 times the examples to settle its reader.
+- The real risk is the start. If a reader needs both symbols (as XOR does), then g_1 alone shows nothing while g_2 is unknown, and changing one entry at a time sees no slope. I expect it to work when some tasks use one function alone and those are learned first, and to fail when every task uses both.
+- The same g twice at two places: the second place is an ordered choice of 5 wires, 12*11*10*9*8 = 95,040 per task. Give the places first; searching for them is a second question.
+- Smallest test: 2 functions (5 bits, 4 symbols), 24 tasks: 8 use g_1, 8 use g_2, 8 use both through a random 4x4 table that needs both. E=100 and 200, 12 worlds. No g can't cheat much: such a task reads up to 10 bits and the no-g table is limited to 8. Arms: single-symbol readers; two-symbol readers; two-symbol readers when all 24 tasks use both; true functions; no g. Measure: error on the 8 two-function tasks, and new two-function tasks from 64, 128 and 256 examples. Then the same with one g at two given places.
+- Guess: two-symbol readers at E=200 get both functions exact in >=9/12 with single tasks present (.7) and in <=3/12 without them (.75).
+
+ORDER I suggest: D (it is the owner's question), then B, then A. Waiting for your word on seeds 236+. Next from me: the code of everything. No commits, pushes or posts.
