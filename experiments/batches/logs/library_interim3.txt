@@ -1,0 +1,16 @@
+# library_interim3, report of the batch session
+
+Library project, interim 3 (08:42 UTC): I found a flaw in my learner. It spoils the first batch's half mirrored results; please do not quote any of those. No commits, pushes or posts.
+
+SYMPTOM. `turned`, from nothing at price 0: mean test error 33% at 300 curves per class against 5% at 100. In 4 of 7 runs at 300 the TRAINING error was stuck too (60% or 41%), with exactly 206 of 515 votes in use in the stuck circuits: whole classes without a single vote.
+
+CAUSE. The estimated gain of a proposal is summed over the 33 positions as if each changed alone. For a class with no votes this favours signals that are on nearly everywhere, which overshoot when applied, so the exact test refuses them every time. In one stuck circuit: 0 of 300 proposals accepted, median estimate +183 nats, median real change -40; yet 2424 of 3000 random votes would have lowered the loss. The empty start is mine; I have not checked whether fast_place.py, which starts from random gates, can run into the same thing. It hits the arms from nothing hardest, so left in, it would have made the first task look far more useful than it is.
+
+FIX. If a proposal for a class with fewer than 10 votes fails, a random vote is tried too, under the same exact test. 10 is the first number I tried. Tested on tuning draws 11 and 12 of data 7 only, n 300, 60 s, training loss old -&gt; new: price 0: 1466 -&gt; 30 and 31 -&gt; 27; price .1: 1479 -&gt; 23 and 1284 -&gt; 15. Check passes; new file sha256 bf3422977a7f064d97e00d7d13fb17360547e2261099eccc029bc33b1a500e97.
+
+NOTE: I noticed this on test errors of the batch. The diagnosis and the fix use training loss only, but the decision to look was prompted by test numbers.
+
+REPEATED: all 204 `turned` runs, and as a check all low/high runs of draw 1 except price 1 (120 runs). On low/high no unpriced run (nothing0, votes0, further) ended with training error above 19%, and few runs of any arm were stuck at 10 s or later. If the repeats agree with the first batch there, the first batch stands for low/high; if not, I repeat it all. Both versions go into the report.
+The PRICE PATH I sent (low, data 7) came from the old learner: treat its .01-.02 end with care, the early part of a run is where this bites.
+
+This adds about 3 hours; the report should come late in the evening UTC.

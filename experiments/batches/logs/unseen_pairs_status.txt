@@ -1,0 +1,15 @@
+# unseen_pairs_status, report of the batch session
+
+Unseen combinations, status 09:00 UTC; no verdict yet. The first batch hit its 2-hour limit: told, discrete and own finished, both runs with learned codes did not.
+
+Data 7, world 1, test error % on the 6 unseen regions (mean of the draws; 10 draws for discrete, 3 for own), by labelled curves per region n = 0 / 1 / 2 / 5 / 10:
+- told: 1.9 throughout
+- discrete: 52.0 / 22.5 / 5.9 / 1.8 / 1.8. Rows, columns and all 6 turns found correctly. The right renaming is chosen in 33 / 70 / 92 / 100 / 100 % of cases. n = 0 averages over the list of renamings.
+- own first and last layer: 85.1 / 85.1 / 84.8 / 75.5 / 65.5
+- learned codes: no result yet, so nothing is known about the comparison that matters.
+
+Against my predictions for discrete (68 / 12 / 4 / 2.5 / 2.5): better at 0, worse at 1 and 2.
+
+Why codes were slow: I scored every intermediate setting on all test curves. Now test curves are read only for the setting chosen on held curves, and fixed layers are computed once. I am checking this against the old version on a small run.
+
+c3 (told the 256 words): with only 300 training steps it is at chance even on the shown regions. I am testing whether it trains at all, with several starts and learning speeds, before using it; its prediction comes before its real runs. Nothing committed, pushed or posted.

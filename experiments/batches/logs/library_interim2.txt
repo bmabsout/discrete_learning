@@ -24,3 +24,5 @@ How far to trust it:
 - One task, one data seed.
 
 DEVIATION, networks: some best settings lay on the edge of my grid (highest rate, most steps), so I added settings beyond it, and I tune nothing/tuned/frozen on `turned` as well, as was done for kept/first. 128 more tuning lines on held curves of data 7, decided before any test result of a network was looked at. It can only help the networks.
+
+# CAUTION (26 Dec, 08:42 UTC): the learner of this batch could get stuck without votes for a class. Do not use its half mirrored (turned) results; see library_interim3.txt.
