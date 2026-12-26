@@ -1,0 +1,21 @@
+# shared_images_interim, report of the batch session
+
+STAGE 3 (images), FIRST RESULT. Tuning only: data seed 7, digit and clothes classes 0-5, training images. Nothing scored yet.
+
+SET-UP. 14x14 images, one bit per pixel (brighter than the image's own mean). g is a table with 9 bits in (3x3 window) and k=2 bits out. F_t is up to K votes; each vote is one place, one output of g and a sign. The exact effect of every entry of g through every F_t agrees with brute force (largest difference 8e-15).
+Tuning folds: g from digits read on clothes tasks, the reverse, and three folds with left-out classes. Two starts each.
+
+Error in % on new tasks, g fixed, only F_t learned, at 10 / 30 / 100 examples per side (all with the same 32-vote reader at single places):
+ learned g, T=40 (18 in the three left-out-class folds), rule "number of tasks helped": 12.1 / 6.7 / 4.2 (mean 7.6)
+ same, rule "sum": 13.9 / 6.9 / 4.4 (8.4)
+ best known pair of functions so far, middle pixel + top-bottom edge: 11.5 / 7.4 / 4.9 (8.0)
+ two edges, top&gt;=bottom+2 and left&gt;=right+2: 12.4 / 7.1 / 4.9 (8.1)
+ random g, with a 16-vote reader (not the same reader, so only a rough comparison): 20.3 / 13.0 / 9.8 (14.4)
+
+What it took (all chosen on these folds, so the numbers above are optimistic):
+ 1. F_t is learned on some images and g is judged on OTHER images of the same task. When both use the same images, learning stops early with a poor g.
+ 2. The result is the majority of g over the later half of the rounds.
+ 3. Short F_t (8 votes) while g is learned, longer ones (32) on new tasks.
+The lead over the known functions is small and within what choosing settings could produce. g learned from clothes alone transfers badly to digits (10.3 against 8.6 for the two edges); from digits to clothes it goes well (10.0 against 12.3).
+
+NEXT: the network opponents with the same folds, then I freeze and send you the design. Held out and not looked at: digit and clothes classes 6-9, all letters (EMNIST), CIFAR-10. All four data sets are downloaded.
