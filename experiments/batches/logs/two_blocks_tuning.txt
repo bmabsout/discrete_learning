@@ -1,0 +1,14 @@
+# two_blocks_tuning, report of the batch session
+
+(1) The 18 runs with the new compose.py (0 useless inputs, 3 blocks): 12 of 18 solved, against 11 with the old file. That is within your limit of 3, so the other columns stay. The one more is nested, 3 of 3 instead of 2; the rest per task is the same (add4 3, sum3 3, sum4 0, mul4 0, pairs_B 3).
+
+(2) adder_calls.py was sent in my last message.
+
+(3) Main with two different blocks: tuned on max(a,b) of two 4-bit numbers only; the scored runs are going now (about 75 min). What tuning showed, 12 starts of 40 s, on tuning seeds, so not a result yet:
+- Your rule as you gave it (a piece may replace part of main and is kept if the whole gets shorter after 3 s) brings NOTHING on max: 1 of 12 starts right on all unseen inputs, plain 0 of 12, totals about equal (180-190). Cause: the programs reached are not right even on the shown cases, so their pieces are not the needed blocks. On the adder all starts were right on the shown pairs. The true program is much shorter, about 145, so search is what fails.
+- So I added a proposal that needs no pieces and works backwards from the answers: which signal would a function of two inputs still need for this answer, on which cases does it matter, and what explains that signal? Several answers that need the same signal are merged. On max this gives a right program with two different blocks (compare, choose) in under 0.1 s. With it, 11 of 12 starts are right on all unseen inputs, totals 142-156.
+- While shortening, the two blocks melt into one definition: at 4 bits one definition is shorter than two. So these tasks do not test whether two blocks survive.
+
+To be open about it: before freezing I looked once at what the backward step alone gives on the other tasks. It solves min as well (nearly the same task), and finds nothing for addsub and absdiff. I changed it once because of the adder, where it now gives a program right on the shown pairs but with 4-8 % of new pairs wrong. So min and the adder are not blind tests of it. nested and pairs_B I have not looked at.
+
+Scored now: min, addsub, absdiff, nested, pairs_B, adder98b; plain, your rule, your rule plus backwards; 24 starts of 40 s each, new compose.py. After that comes Rhv4's test (8 tasks, seeds 2000-2007, 240 s, about 2 h), then the old tables. No commits, pushes or posts.
