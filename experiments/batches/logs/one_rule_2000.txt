@@ -1,4 +1,5 @@
 # one_rule_2000, report of the batch session
+CORRECTION by the session, sent just after: loss + code of the 18 all-paid runs is 4036-4625 nats, not 4076-4627.
 
 REPORT, one_rule.py at 2000 examples: all 126 registered runs done, none failed. The goal (within 1 point of the best specialised method on every task) is NOT reached. With every gate paid the circuit collapses on all six tasks (39-51% test). With the first version free it is within 1 point on border, three and aba, and 3 to 8 points behind on one, detail and strange. Finding regions works better than the errors suggest.
 
