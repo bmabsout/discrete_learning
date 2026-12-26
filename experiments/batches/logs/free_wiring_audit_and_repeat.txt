@@ -23,3 +23,7 @@ free_wiring.py 1527049940fcda3db6b950d977cccef53c13f4fd40312203345cb296b12511d5
 audit_wiring.py c72a13fb529bd712ced8e66c775ff2be231ffd4f730b366f7f4665b5ab754e74
 
 NOW RUNNING: sums of 4, 6, 8 bits (192 of 256, 1024 of 4096, 2048 of 65536 cells shown at random), names given and sought, about half an hour; then growing on the same with the names given, under your two hours. Then the frozen design with predictions. No commits or pushes.
+
+# CORRECTIONS from the same session
+- Sum, tuning: not 53 of 54. 64 successes, the new pairs of 61 are in the log: 60 had all 25 right, one had 8 % wrong.
+- Threes, tuning: 1 success in 880 s over four settings (0 of 1186, 0 of 1171, 0 of 335, 1 of 323 starts), then 0 in 1200 s with the renaming.
