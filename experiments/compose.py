@@ -50,6 +50,7 @@ from numba.extending import intrinsic
 
 DEFS, SL, ARG, OUT, PORT, FMAX, CAPS = 10, 128, 12, 12, 20, 3000, 24
 MAIN, ITEM = DEFS - 1, 1 + PORT
+RUNS = 280 + PORT  # longest list of runs of signals
 SIG = ITEM + SL * OUT
 NEXT, MOVED, SAME, OUTPUT, NEW = range(5)
 
@@ -483,8 +484,11 @@ def order_body(P, L, d, how, to, spare):
     """
     A valid order of the live items, without the others, into to[]. how 0: as before where
     possible, 1: random, 2: what the outputs need first comes first. False if there is a loop.
+    An argument beyond the last item (copied from a place that nobody needed) is no obstacle:
+    place() makes it 0
     """
     n, m = P.top[d], 0
+    end = sig(n, 0)
     left = np.zeros(n, np.bool_)
     for i in range(n):
         left[i] = is_live(P, L, d, i)
@@ -501,7 +505,7 @@ def order_body(P, L, d, how, to, spare):
             want[:] = False
             for o in range(P.no[d]):
                 s = P.O[d, o] >> 1
-                if L.outl[d, o] and s >= ITEM and left[(s - ITEM) // OUT]:
+                if L.outl[d, o] and ITEM <= s < end and left[(s - ITEM) // OUT]:
                     want[(s - ITEM) // OUT] = True
                     break
             for turn in range(m):
@@ -510,7 +514,7 @@ def order_body(P, L, d, how, to, spare):
                     if want[i]:
                         for p in range(2 if P.K[d, i] < 16 else P.np[P.K[d, i] - 16]):
                             s = P.A[d, i, p] >> 1
-                            if s >= ITEM and left[(s - ITEM) // OUT] and not want[(s - ITEM) // OUT]:
+                            if ITEM <= s < end and left[(s - ITEM) // OUT] and not want[(s - ITEM) // OUT]:
                                 want[(s - ITEM) // OUT] = more = True
                 if not more:
                     break
@@ -522,7 +526,7 @@ def order_body(P, L, d, how, to, spare):
             for p in range(2 if k < 16 else P.np[k - 16]):
                 if (q >> p) & 1 if k < 16 else L.used[k - 16, 1 + p]:
                     s = P.A[d, i, p] >> 1
-                    if s >= ITEM and left[(s - ITEM) // OUT]:
+                    if ITEM <= s < end and left[(s - ITEM) // OUT]:
                         ready = False
                         break
             if ready:
@@ -1108,7 +1112,7 @@ def move_run(P, L, D, d, i, p, size, h, now):
     """Arguments p .. p + size - 1 of a call become another run of signals"""
     live(P, L)
     length(P, L)
-    B = np.zeros((300, ARG), np.int64)
+    B = np.zeros((RUNS, ARG), np.int64)
     n = buses(P, L, d, size, B)
     old = P.A[d, i].copy()
     best, bm, value = now - (gumbel(h) if h > 0 else 1e-9), -1, now
@@ -1389,7 +1393,7 @@ def move_call(P, L, D, d, e, cuts, h, now, tries):
         if (cuts >> p) & 1:
             ns += 1
         sizes[ns - 1] += 1
-    B, nb = np.zeros((ns, 300, ARG), np.int64), np.zeros(ns, np.int64)
+    B, nb = np.zeros((ns, RUNS, ARG), np.int64), np.zeros(ns, np.int64)
     choices = 1.
     for x in range(ns):
         nb[x] = buses(P, L, d, sizes[x], B[x])
@@ -1515,7 +1519,7 @@ def move_call(P, L, D, d, e, cuts, h, now, tries):
     if stage:
         live(P, L)
         length(P, L)
-        T = np.zeros((300, ARG), np.int64)
+        T = np.zeros((RUNS, ARG), np.int64)
         nt = buses(P, L, d, no, T)
         after_ = P.no[d] - no + 1 if P.no[d] >= no else 0
         turns = min(choices * (nt + after_), tries / 20 + 100)

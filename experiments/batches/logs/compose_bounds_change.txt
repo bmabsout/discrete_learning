@@ -1,0 +1,86 @@
+# compose_bounds_change, report of the batch session
+
+COMPOSITION: correction to my last message, then the change.
+Correction: under "DO RESULTS CHANGE?" the words "and 1 ends... see the count below" are a leftover, ignore them; and it was the first 15 pairs, not 14. 5 of these 15 end at another total, the other 10 are identical. Three of the 5 end higher with the new version and two lower, or the reverse in places where seeds go either way; the full list of 112 pairs comes with the results.
+Precisely (old -&gt; new total): nested 3 library 947 -&gt; 1405; nested 5 from nothing 2029 -&gt; 2009; nested 6 from nothing 1765 -&gt; 1849; nested 6 library 2155 -&gt; 1710; nested 7 library 1884 -&gt; 2293. So 3 are worse with the new version and 2 better.
+
+Change (sha256 of the diff 091ebe1e8a32942b1421f7a8b1d34c6adeb7970601a0ae3169abbda7fe678aec, 3146 bytes with final newline; old file 6c953644e700…, new file 0e2a85b51cc3eb9114c5631302d887a5fadc0089dbd39c40f7c29d5eca5e9e23):
+
+```diff
+--- a/experiments/compose.py
++++ b/experiments/compose.py
+@@ -50,6 +50,7 @@
+ 
+ DEFS, SL, ARG, OUT, PORT, FMAX, CAPS = 10, 128, 12, 12, 20, 3000, 24
+ MAIN, ITEM = DEFS - 1, 1 + PORT
++RUNS = 280 + PORT  # longest list of runs of signals
+ SIG = ITEM + SL * OUT
+ NEXT, MOVED, SAME, OUTPUT, NEW = range(5)
+ 
+@@ -483,8 +484,11 @@
+     """
+     A valid order of the live items, without the others, into to[]. how 0: as before where
+     possible, 1: random, 2: what the outputs need first comes first. False if there is a loop.
++    An argument beyond the last item (copied from a place that nobody needed) is no obstacle:
++    place() makes it 0
+     """
+     n, m = P.top[d], 0
++    end = sig(n, 0)
+     left = np.zeros(n, np.bool_)
+     for i in range(n):
+         left[i] = is_live(P, L, d, i)
+@@ -501,7 +505,7 @@
+             want[:] = False
+             for o in range(P.no[d]):
+                 s = P.O[d, o] &gt;&gt; 1
+-                if L.outl[d, o] and s &gt;= ITEM and left[(s - ITEM) // OUT]:
++                if L.outl[d, o] and ITEM &lt;= s &lt; end and left[(s - ITEM) // OUT]:
+                     want[(s - ITEM) // OUT] = True
+                     break
+             for turn in range(m):
+@@ -510,7 +514,7 @@
+                     if want[i]:
+                         for p in range(2 if P.K[d, i] &lt; 16 else P.np[P.K[d, i] - 16]):
+                             s = P.A[d, i, p] &gt;&gt; 1
+-                            if s &gt;= ITEM and left[(s - ITEM) // OUT] and not want[(s - ITEM) // OUT]:
++                            if ITEM &lt;= s &lt; end and left[(s - ITEM) // OUT] and not want[(s - ITEM) // OUT]:
+                                 want[(s - ITEM) // OUT] = more = True
+                 if not more:
+                     break
+@@ -522,7 +526,7 @@
+             for p in range(2 if k &lt; 16 else P.np[k - 16]):
+                 if (q &gt;&gt; p) &amp; 1 if k &lt; 16 else L.used[k - 16, 1 + p]:
+                     s = P.A[d, i, p] &gt;&gt; 1
+-                    if s &gt;= ITEM and left[(s - ITEM) // OUT]:
++                    if ITEM &lt;= s &lt; end and left[(s - ITEM) // OUT]:
+                         ready = False
+                         break
+             if ready:
+@@ -1108,7 +1112,7 @@
+     """Arguments p .. p + size - 1 of a call become another run of signals"""
+     live(P, L)
+     length(P, L)
+-    B = np.zeros((300, ARG), np.int64)
++    B = np.zeros((RUNS, ARG), np.int64)
+     n = buses(P, L, d, size, B)
+     old = P.A[d, i].copy()
+     best, bm, value = now - (gumbel(h) if h &gt; 0 else 1e-9), -1, now
+@@ -1389,7 +1393,7 @@
+         if (cuts &gt;&gt; p) &amp; 1:
+             ns += 1
+         sizes[ns - 1] += 1
+-    B, nb = np.zeros((ns, 300, ARG), np.int64), np.zeros(ns, np.int64)
++    B, nb = np.zeros((ns, RUNS, ARG), np.int64), np.zeros(ns, np.int64)
+     choices = 1.
+     for x in range(ns):
+         nb[x] = buses(P, L, d, sizes[x], B[x])
+@@ -1515,7 +1519,7 @@
+     if stage:
+         live(P, L)
+         length(P, L)
+-        T = np.zeros((300, ARG), np.int64)
++        T = np.zeros((RUNS, ARG), np.int64)
+         nt = buses(P, L, d, no, T)
+         after_ = P.no[d] - no + 1 if P.no[d] &gt;= no else 0
+         turns = min(choices * (nt + after_), tries / 20 + 100)
+```
