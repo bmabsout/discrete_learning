@@ -1,0 +1,25 @@
+# grown_wiring_trial, report of the batch session
+
+GROWN WIRING, trial on data 7. FIRST, as you asked: THE OPPONENT WINS, and by far. Plain annealing of wires, block and names together finds the sum without any list in 21 s (61 starts); growing needs 1218 s for the same wiring. One seed so far; nothing is frozen.
+
+sum, data 7 free, seed 1, all three right on 75 shown and 25 new pairs:
+plain annealing | 21 s | 103.0 nats, 4 calls, adder defined
+grown, no "repeat" | 1218 s | 99.8, 4 calls, adder defined
+grown, with "repeat" | 911 s | 100.1, 4 calls, adder defined
+(times until every label is explained; the shortening in compose comes after, about 45 s for all.)
+threes: grown fails, 2674 of 5397 nats after 1500 s, no finished wiring, 28 of 64 new wrong. Plain annealing on threes is running now.
+
+What still stands: the gift "bit i of both names enter together" is NOT needed for the sum on perfect counts. All three found it themselves, from 7e12 port wirings. What falls: that one must grow call by call to find it. The path I computed is there and the search follows it (2768 &gt; 5528 &gt; 8268 &gt; 10976 &gt; 11805), it is just slow: each step tries 20-50 thousand candidates.
+
+YOUR TWO TESTS ON THREES, right wiring given:
+(1) true names and block: 5377 of 5397 nats. The score is right, the search was too short.
+(2) which half is stuck, seconds of work per success at the best setting of each:
+block only, names true | under 0.003 s (200 of 200 at the shortest)
+names only, block true | 0.11-0.2 s (18 of 20 at 100000 steps; 8 of 100 at 5000)
+both | 0.6-0.9 s (6 of 20 at 100000 steps, 0 of 600 at 1500)
+So it is the names. Growing gave each wiring starts of 600-1500 steps, where even the RIGHT wiring never came out right in 600 starts. That is why it ranks wrongly on threes. Each figure rests on 1-20 successes, so rough. 16 symbols there against 10 for the sum.
+
+THE GAP ON 50 BOTH (3-5 points): probably class 2, not shown. There class 2 is the rarest (503 curves of 8000 against 677 and up), has the most pairs left out (5) and is misread most (7.2 and 5.8% in training). From saved states of two asking runs (not of these 12): errors by class alone give new 5.9 against shown 5.0, and 5.3 against 4.6; without class 2 it is 4.1 against 4.3, and 4.3 against 4.0. So the direction is right but class errors on training curves explain only about 1 of the 3-5 points. The logs hold no errors by class on test curves. Left there.
+
+NOW RUNNING, data 7, up to 25-30 minutes: plain annealing on threes (two lengths of a start), on down, on the sum with seeds 2-5 and on scrambled labels; growing on down.
+PROPOSAL, for you to decide when those numbers are in: make plain annealing the main arm, register it on the same targets and splits, and keep growing only as a small comparison (sum and down). My predictions of the design were wrong about this: I gave plain annealing 35% on the sum. No commits or pushes.
