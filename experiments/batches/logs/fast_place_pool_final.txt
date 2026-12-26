@@ -1,0 +1,31 @@
+# fast_place_pool_final, report of the batch session
+
+fast_place_pool is complete: 12 of 12, "left: 0", no FAILED lines. By the rule fixed beforehand, both steps count as shown: 8000 to 16000 and 16000 to 32000 examples each lower the test error in all four cases, at equal time. The six data 98 lines, nothing dropped (the data 7 lines were in my earlier messages):
+
+fast_place.py learn --data 98 --pool 32000 --tests 10000 --examples 8000 --batch 4096 --seconds 9000 --gates 16384 --seeds 1 || in order, 8000 examples, 16384 gates, batch 4096 | seed 1 | wrong: train  0.00% test  1.47% | loss 1 at sharpness 1.4 | 9410 gates at work | 1430695 tries, 1129137 tested, 321380 accepted | after seconds: train/test (accepted): 30: 4.7/6.4 (2677), 60: 1.7/3.6 (4365), 120: 0.5/2.8 (6828), 240: 0.0/2.4 (10490), 480: 0.0/1.8 (16231), 900: 0.0/1.6 (24684), 1800: 0.0/1.6 (44028), 3600: 0.0/1.5 (97402), 5400: 0.0/1.4 (162718) | 9000 s
+fast_place.py learn --data 98 --pool 32000 --tests 10000 --examples 32000 --batch 4096 --seconds 9000 --gates 16384 --seeds 1 || in order, 32000 examples, 16384 gates, batch 4096 | seed 1 | wrong: train  0.00% test  0.98% | loss 193 at sharpness 1.4 | 11481 gates at work | 1193251 tries, 1148506 tested, 38114 accepted | after seconds: train/test (accepted): 30: 7.3/7.7 (2124), 60: 4.0/4.5 (3478), 120: 2.4/2.9 (5253), 240: 1.5/1.9 (7487), 480: 0.9/1.6 (10346), 900: 0.6/1.4 (13673), 1800: 0.2/1.3 (18458), 3600: 0.0/1.1 (24865), 5400: 0.0/1.1 (29688) | 9000 s
+fast_place.py learn --data 98 --pool 32000 --tests 10000 --examples 16000 --batch 4096 --seconds 9000 --gates 16384 --seeds 1 || in order, 16000 examples, 16384 gates, batch 4096 | seed 1 | wrong: train  0.00% test  1.25% | loss 12 at sharpness 1.4 | 11146 gates at work | 1302945 tries, 1176630 tested, 81645 accepted | after seconds: train/test (accepted): 30: 6.2/6.9 (2446), 60: 3.3/3.9 (3923), 120: 1.6/2.9 (5878), 240: 0.6/2.2 (8558), 480: 0.2/1.9 (12248), 900: 0.0/1.6 (16873), 1800: 0.0/1.5 (24102), 3600: 0.0/1.4 (36945), 5400: 0.0/1.2 (50298) | 9000 s
+fast_place.py learn --data 98 --pool 32000 --tests 10000 --examples 16000 --batch 4096 --seconds 9000 --gates 16384 --half-mirrored --seeds 1 || half mirrored, 16000 examples, 16384 gates, batch 4096 | seed 1 | wrong: train  0.00% test  2.09% | loss 147 at sharpness 1.4 | 11519 gates at work | 1337317 tries, 1172856 tested, 46749 accepted | after seconds: train/test (accepted): 30: 23.2/24.5 (2223), 60: 12.0/13.4 (3703), 120: 6.1/8.5 (5845), 240: 3.2/5.6 (8690), 480: 1.6/3.9 (12375), 900: 0.7/3.1 (16671), 1800: 0.1/2.6 (22578), 3600: 0.0/2.3 (30468), 5400: 0.0/2.2 (36598) | 9000 s
+fast_place.py learn --data 98 --pool 32000 --tests 10000 --examples 8000 --batch 4096 --seconds 9000 --gates 16384 --half-mirrored --seeds 1 || half mirrored, 8000 examples, 16384 gates, batch 4096 | seed 1 | wrong: train  0.00% test  2.56% | loss 6 at sharpness 1.4 | 11169 gates at work | 1441547 tries, 994749 tested, 110091 accepted | after seconds: train/test (accepted): 30: 18.7/22.3 (2475), 60: 8.5/13.1 (4131), 120: 3.6/7.9 (6620), 240: 1.1/5.3 (10208), 480: 0.1/4.1 (15131), 900: 0.0/3.3 (21121), 1800: 0.0/2.9 (30596), 3600: 0.0/2.7 (47623), 5400: 0.0/2.6 (65986) | 9000 s
+fast_place.py learn --data 98 --pool 32000 --tests 10000 --examples 32000 --batch 4096 --seconds 9000 --gates 16384 --half-mirrored --seeds 1 || half mirrored, 32000 examples, 16384 gates, batch 4096 | seed 1 | wrong: train  0.11% test  1.96% | loss 879 at sharpness 1.4 | 11353 gates at work | 1205327 tries, 1128381 tested, 34684 accepted | after seconds: train/test (accepted): 30: 25.7/26.6 (2066), 60: 14.6/15.5 (3397), 120: 7.8/8.9 (5376), 240: 4.5/5.5 (8000), 480: 2.7/3.6 (11364), 900: 1.8/2.8 (14877), 1800: 1.0/2.5 (19587), 3600: 0.5/2.1 (25151), 5400: 0.3/1.9 (28997) | 9000 s
+
+Paired on the same 10000 test curves. Errors at 8000 / 16000 / 32000 in %, then the two differences in points (smaller minus larger):
+- data 7 ordinary: 1.86 / 1.45 / 1.29; +0.41 +- 0.11, +0.16 +- 0.10
+- data 7 half mirrored: 2.86 / 2.49 / 2.14; +0.37 +- 0.15, +0.35 +- 0.13
+- data 98 ordinary: 1.47 / 1.25 / 0.98; +0.22 +- 0.11, +0.27 +- 0.09
+- data 98 half mirrored: 2.56 / 2.09 / 1.96; +0.47 +- 0.14, +0.13 +- 0.13 (86 against 73 curves)
+Means: first doubling 0.32 ordinary, 0.42 half mirrored; second doubling 0.22 and 0.24.
+
+Limits: one learning seed per case, and learning noise is not in the errors. The second step is the weaker one: two of its four differences are within 2 standard errors of zero (0.16 and 0.13), and four equal signs would come up by chance 1 time in 16 if there were no effect. Half mirrored at 32000 had not finished learning its examples (0.10 and 0.11 % training error).
+
+Tries, 8000 / 16000 / 32000: data 7 ordinary 1436881 / 1236216 / 1195466; data 7 half mirrored 1458366 / 1256800 / 1211730; data 98 ordinary 1430695 / 1302945 / 1193251; data 98 half mirrored 1441547 / 1337317 / 1205327. So the larger sizes won with fewer tries.
+
+Predictions (sha256 84de5986...):
+P1 sign held in 4 of 4. Ordinary mean 0.32 is in range; half mirrored mean 0.42 is below my range (0.5 to 1.4), so I expected too much there.
+P2 held: 4 of 4 positive, both means in range.
+P3 held: the second doubling gains less for both kinds (0.22 against 0.32, 0.24 against 0.42).
+P4 failed: data 7 0.37 against 0.41 (data 98 0.47 against 0.22 fits).
+P5 failed: 10 of 12 at 0.00.
+P6 failed in all four: 16 to 17 % fewer tries at 32000 (limit 15 %).
+
+Unusual: one container restart at about 21:41 UTC on 25 December, continued from states saved within about a minute; six stops at the task limit, all continued. 4 CPUs, two at a time. The 12 circuits with their answers per test curve are saved here in this session's scratch folder only, and are lost with this container. The repository is clean at d440ce0; nothing committed, pushed or posted. Nothing is running now.
