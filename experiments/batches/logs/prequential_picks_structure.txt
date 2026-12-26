@@ -1,0 +1,56 @@
+# prequential_picks_structure, report of the batch session
+
+PART 2: DOES THE SHORTEST PREQUENTIAL LENGTH PICK THE TRUE STRUCTURE? All 171 runs done, none failed. The file follows in the next message.
+
+ANSWER. Yes where the rules really differ: in 34 of 36 repetitions on one, border, three and aba the shortest of the four structures is the true one, without any price for gates. The two misses are border, where separate circuits win by 55 and 8 nats. No on detail: 0 of 9, one circuit is always shorter in total, although in the last block alone the true structure is shortest in 7 of 9.
+
+TOTALS, nats for 2000 labels, mean of 9 (data 7, 50, 98 x 3 orders/circuits/borders), 1024 gates, versions free. Guessing 4605.
+task     one    told (true regions)  separate  wrong borders   shortest is the true one
+one      977*   -                    1363      1278            9 of 9
+border   2108   1250*                1301      1848            7 of 9
+three    2735   1493*                1627      2652            9 of 9
+aba      2851   1266*                1351      2919            9 of 9
+detail   1117   1230*                1307      1368            0 of 9
+(* true. Knowing regions AND rule would cost 977 everywhere.)
+
+DIFFERENCE TO THE TRUE STRUCTURE, paired: mean (sd over 9), how often in the right direction
+task     one               separate        wrong borders
+one      -                 +386 (41) 9     +301 (40) 9
+border   +859 (584) 9      +51 (50) 7      +598 (235) 9
+three    +1241 (55) 9      +134 (48) 9     +1158 (52) 9
+aba      +1585 (50) 9      +85 (24) 9      +1653 (78) 9
+detail   -114 (38) 0       +77 (41) 9      +138 (37) 9
+The same differences computed from 2000 test curves instead of the blocks are within 20 nats of these means. So they are a property of the learned models, not luck of the labels.
+
+FROM HOW MANY CURVES ON (true one shortest of all four, of 9, running total)
+curves    160   320   640   1280   2000
+one        9     9     9     9      9
+border     5     4     6     6      7
+three      5     9     9     9      9
+aba        8     7     9     9      9
+detail     0     0     0     0      0
+One circuit is given up early: told is ahead of it on average from 160 curves on and by 200-400 nats at 640. Sharing against separate is the close question: about 20-60 nats at 640.
+
+DETAIL: THE KNOWN WEAKNESS SHOWS
+Mean difference one - told by total: 160: -29, 320: -61, 640: -92, 1280: -129, 2000: -113. It turns between 1280 and 2000: by the last block alone told is shortest in 7 of 9 (at 1280 2 of 9). Test error of the last model, learned on 1280 curves: 10.1 told, 10.7 one. So this is not simply a wrong answer. With few curves one circuit really predicts better, and the total keeps that debt. For "what should I use now?" the recent blocks are the better question; for "what is the shortest account of all labels?" the total is.
+
+WHAT IT MEASURES, AND WHAT NOT
+1. It judges structure TOGETHER WITH the learner. A false border costs 301 nats in task one, much more than the 13 nats that name a border, because versions are free here and the learner splits its data for nothing. With a learner that prices versions this will shrink, and detail may change. Checks with price .1 are running, but only for told, so they will not show the change for a false border.
+2. Regions, seeds and borders change together, and there are 3 data seeds; the 9 repetitions are not 9 independent data sets.
+3. The large spread of border against one (sd 584) has a reason: seed 1 draws a border that leaves only the last 8 of 33 positions in the second region, and there one circuit is only 19-178 nats worse.
+4. The candidates were given. This shows that the criterion can JUDGE structures, not that it finds them.
+5. The agreement with the 1055 nats of free energy is encouraging but they are different quantities: mine depends on the learner and falls from 1008 to 794 nats with 2048 gates.
+
+PREDICTIONS
+3 told shortest on border, aba, three (90%): held in 25 of 27, 93%. By more than 100 against one (85%): 25 of 27, held. Against wrong (80%): 27 of 27, held. Against separate (70%): FAILED, about a third of the runs. Sharing gates between regions is worth less than I thought when the rules differ strongly.
+4 detail not separated: FAILED in an informative way; the total decides clearly, against the true regions, by 114 nats.
+5 one against a false border only 10-60 nats: FAILED, it is 301 and right 9 of 9. Against separate by more than 150: held.
+6 told passes one from about 320 on: earlier, 160. "separate behind from the start": wrong, level until about 320.
+
+FOR RSjk AND RdsT
+- Usable for choices of about 100 nats or more at 2000 curves. The sd of a paired difference is 24-58 nats (border apart), so for smaller differences take several orders and pair by order AND seed.
+- Always pair: same curves, order, seed, steps. Report the total and the last block; if they disagree, say so.
+- Give every candidate the learner it would have in use, including its price.
+- Cost: about 95 s per run at 2000 curves and 1024 gates, 4 at once.
+
+NEXT: checks (order alone, price .1, 2048 gates, 33 circuits), then question 3 with CONTINUED circuits: fork.py copies one circuit learned on 500 curves, goes on as one / true regions / false regions, and every 100 new curves are predicted by all three before all learn them. Its predictions are written. Then part 1 up to 8000 curves. main.log sha256 1f2912d7... No commits, pushes or posts.
