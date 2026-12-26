@@ -80,3 +80,5 @@ Training time of the large relaxed network, four runs at once on this machine: a
 No code changed: baselines.py is as you committed it. The runs came from small job lists calling its run_all. The new-bits log follows as text in the next message.
 
 # CORRECTION (26 Dec): "the circuits win over every gate network" no longer holds on half-mirrored curves. With sharpening at 2048 channels the relaxed network has 10.51 against 11.65 %, with about 12 times the gates in use. See relaxed_2048.txt.
+
+# UPDATE (26 Dec): the relaxed network with sharp 4 at 2048 channels has 7.18% on ordinary curves (6.02% before conversion), see relaxed_2048_ordinary.txt. It replaces 8.8% as the best relaxed figure there.

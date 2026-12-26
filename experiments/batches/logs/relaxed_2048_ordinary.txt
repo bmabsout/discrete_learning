@@ -1,0 +1,55 @@
+# relaxed_2048_ordinary, report of the batch session
+
+Ordinary curves: the circuits keep their lead. The relaxed network with sharp 4 at 2048 channels has 7.18% test error, against 3.30% for the circuits. By the reading fixed beforehand (above 3.80), "the circuits lead on ordinary curves" stays, limited to the networks tested (up to 2048 channels).
+
+FINAL (test error %, ordinary, 4000 examples; before the discrete step in brackets)
+run      sharp 4, 2048ch   no annealing, 1024ch
+d50 s1   7.20 (6.55)       9.75 (8.35)
+d50 s2   7.70 (6.50)       8.90 (7.55)
+d50 s3   7.25 (6.55)       9.75 (7.95)
+d53 s1   6.05 (5.20)       7.60 (6.30)
+d53 s2   6.95 (5.50)       8.00 (6.15)
+d53 s3   7.90 (5.85)       8.75 (7.05)
+mean     7.18 (6.02)       8.79 (7.22)      circuits: 3.30
+- 1.62 points better than the earlier 1024 network, better in all six runs. Channels and sharpening changed together, so the gain can't be split between them.
+- The note about conversion is not needed: the error before the discrete step is 6.02, already well above 3.80, so a perfect conversion of this network would not close the gap.
+- Gates in use: 480,085 in 87,292 distinct (needing both inputs: 253,853 / 41,628). The 1024 network: 267,119 / 45,547.
+- The CNN stays at 1.28.
+
+PREDICTIONS (sent before the runs) AND OUTCOME
+- test error 7.0 -&gt; 7.18; before conversion 6.1 -&gt; 6.02
+- 1% for 3.80 or lower, 15% for below 6.0 -&gt; neither happened
+- better than the 1024 network in all six runs (85%) -&gt; yes
+- gates in use 470,000 / 85,000 -&gt; 480,085 / 87,292
+
+LIMITS
+Two data seeds, three training seeds. 16000 steps, not 32000, and no tuning at 2048 channels on ordinary curves. Error was still falling from 1024 to 2048 channels, so a larger network may do better; the claim is about the sizes tested.
+
+SAFE WORDING
+"On ordinary curves the circuits lead clearly: 3.3% test error, against 7.2% for the best relaxed gate network we trained (2048 channels, sharpened, about 480,000 gates in use). Its error is 6.0% even before conversion to discrete gates." This replaces the 8.8% and the "sharpening was not tested there" in my previous wording.
+
+POSITION BITS
+C is noted: 32768 gates, fixed before its finals; it fits. Folds 0 and 1 with position bits are at step 21000 of 32000 and fold 2 has just started; no results yet. I expect all three in about 3 hours. With C's finals, please also send its gates in use (places and distinct, and those needing both inputs), counted as for the 11.65 circuits, so that the size comparison is like for like: 32768 gates per window at 33 positions could be a large number of places too.
+
+CHECKS
+Settings identical to the earlier ordinary finals except channels, head and sharp. None of these six runs paused. Nothing committed, pushed or posted.
+
+COMPACT LOG (md5 d8c9ed6aaedaf797fc26cdd4fa375ff0, with final newline)
+```
+# sharp2048o.jsonl
+## gates good ordinary 4000 | batch channels head lr sharp steps tau wd z
+64 2048 32000-16000 0.03 4 16000 0.6 0.05 5 | d50s1:7.2/r6.55/u473880,251274,86834,41403 d50s2:7.7/r6.5/u487550,260358,87786,42125 d50s3:7.25/r6.55/u478034,250177,87279,41616 d53s1:6.05/r5.2/u483554,254820,87566,41791 d53s2:6.95/r5.5/u480013,254668,87544,41948 d53s3:7.9/r5.85/u477479,251819,86742,40883 | 5047s built 1276800,148352
+```
+
+SHARP2048O.PY (544 bytes, sha256 0c5609025e8ffa0a4362db5822b2c00f1e48ee67fbf985f6fda4e8f2ae6e2e01, with final newline)
+```
+# sharp2048o.py: sharp 4 at 2048 channels on ordinary curves, 16000 steps, data 50/53 seeds 1-3. Each call runs or resumes the first four unfinished runs
+import anneal as a, baselines as b
+from edge import G
+S=a.S; log=S+'log/sharp2048o.jsonl'
+s={**G(2048,[32000,16000],16000,.6),'sharp':4.}
+jobs=[{**a.J(s,d,-1,k),'kind':'ordinary'} for k in (1,2,3) for d in (50,53)]
+if __name__=='__main__':
+    done={b.key(r) for r in b.read(log)}; todo=[j for j in jobs if b.key(j) not in done]
+    print(len(todo),'left',s,flush=True); a.go(todo[:4],log)
+```
