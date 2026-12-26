@@ -1,0 +1,20 @@
+# free_energy_interim2, report of the batch session
+
+Interim numbers; full report when the lists end. All 2000 curves; "greedy" = my search at the full price 1.
+
+FOR one_rule, FIRST: JUDGING ON A BLOCK AND THE EMPTY CIRCUIT MATTER MOST SO FAR. Short trials, 256 gates, data 7, one seed, 1e6 proposals, loss + code at the end (guessing 4605):
+baseline 2010 | dead places frozen 2374 | dead places paid as well 2821 (that sum includes them, so it is not comparable) | judged on one random quarter of the curves (scaled to all) 3131 | start with constant gates only 4793, stuck | empty + frozen + quarter 2594.
+- Judged on a quarter, the accepted changes promise 44905 nats and really give 1990. This is your estimate bias, only larger: my proposals are random, so nearly every accepted one near zero is luck.
+- The empty circuit is a trap for single exact changes: no single gate pays for itself. 4793 is close to one_rule's collapsed 4766. A guess, not shown: noise dissolves working gates and the way back is closed.
+The same switches with 1e7 proposals, 256 and 1024 gates, 2 seeds, are running (28 runs).
+
+FULL PRICE, 3e7 proposals (10 min): 256 gates, seeds 1 and 2: greedy 1401 and 1948 (test 14.7, 21.7%); hot start 1770 and 1778 (19.5, 22.3%); starting from the descent's circuit, 1.5e7: 2122 (19.1%). 1024 gates, greedy: 3279 and still 272 gates, test 23.9%. So no collapse, but larger circuits are not found cheaper: the search has not removed their gates.
+
+SAMPLER: more evidence against. 1024 gates, descent 5.2%, average of 20 samples along the chain / single sample: beta 1 12.3 / 15.2; beta 4 8.7 / 11.8; beta 16 10.2 / 12.4 (one chain each). Even cold, a random walk over circuits that fit moves away from the descent's good place. So temperature is not the difference; among circuits that fit, most generalise worse. Two independent descents averaged: 4.15% (each 5.25 and 4.95); averages of the two chains together 7.5%.
+
+FREE ENERGY, seeds of data (forward upper bound / reverse, 3e7 steps): 1024 gates: data 7 1055/927, 50 1091/956, 98 1079/914. 256 gates: data 7 1215/926, 50 1178/877. The reverse is a lower bound only if its start was in equilibrium, which is not shown.
+SIMULATED LABELS: 1024 gates, 1e7 steps: 902 to 1082, a proven interval of 180 nats (460 with 3e5 steps). At 256 gates the interval is 5.0 to 5.1, but that random circuit gave all curves the same class, so it says nothing. I now take the most varied of 256 random circuits as teacher; that moves the bound by at most ln 256 = 5.5 nats.
+
+MY PREDICTIONS: (1) below 1800 at 256 gates: one of two seeds. (2) below 2300 and under 150 gates at 1024: wrong. (3) beta 16 within 2 points of the descent: wrong. (4) averaged descents beat averaged samples: right so far, with 2 of 4. (5) gap below 50 at 256: not testable with that teacher; 1024 open.
+
+Your margin test at equal training loss and the prior mass of wide margins are written and queued. No commits, pushes or posts.
