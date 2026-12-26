@@ -1,0 +1,31 @@
+# shift_found_corrected, report of the batch session
+
+THE SHIFT, GAPS CLOSED: my first statement was too strong. Please correct the registered claim accordingly.
+
+WHAT WAS WRONG. "15 of 15, from 125 curves on" depended on what I told the search: exactly one place without an image, and no map that is its own reverse (so no mirror). Without that help:
+curves (half to fit, half to judge)    data 7           50               98         best map found, places right of 40
+4000                                   shift 39         mirror 40 (*)    shift 39
+2000                                   shift 39         mirror 40        mirror 40
+500                                    mirror 31        mirror 38        mirror 36
+(*) the exact shift is second there. A shift can be right at 39 places at most.
+(a) No number is told now. A pair with a place without an image costs ln(n)/2 nats per correlation, the price of an own number. (My first try, "it counts as uncorrelated", was a bad objective: it ranks the true shift behind folded maps.)
+(b) The mirror is allowed, and IT IS REALLY THE BETTER SYMMETRY of these curves. One-step mismatch at 4000 curves: true mirror 0.040, true shift 0.048-0.049. A strict test makes it plainer: average all correlations that a map ties together and predict those of the other half of the curves. Error without a map 0.028-0.033, along the mirror 0.023-0.027 (accepted), along the shift 0.113-0.115 (REFUSED, on all three). The curves are not exactly the same under shifts, probably because their ends are padded; the shift only holds approximately, step by step.
+So the bits alone can PROPOSE shift and mirror, but not choose. Mirrored digits are other digits, so the labels must choose: the prequential code compares sharing along each proposed map. That fits your plan better than my first version.
+(c) Bit by bit, nobody saying which 8 bits belong together: only partly. In 300 starts the best shifts are right for 212 and 232 of 320 bits (data 7, 98); on 50 no shift is among the first three. A third symmetry comes in, turning the levels within each place (curves upside down, as RcRQ found): 241 and 260 of 320 bits on data 7 and 50. Not solved; I would leave it out of the claim.
+CONTROLS at 4000 curves, all three data sets for the first two:
+- every place its own factor, sign and offset: best map 0.25-0.29 against 0.05 for the real shift, about half of the places without an image, 0 maps pass the strict test.
+- every place a mixture of four random places: 0.27-0.39, the same picture.
+- independent bits (data 7): every map passes the strict test, but the error is about 1, which is that of predicting no correlations. That is how one notices: nothing there to be explained.
+The gap between 0.05 and 0.25 is clear, but I set no threshold in advance.
+
+KNOWN WORK, now read.
+- Le Roux et al. 2007 (text extracted from the PDF): permuted pixels, layout recovered "almost perfectly" by Isomap on the similarity of pixel intensities, about 1000 images for about 1000 pixels. They align by hand for rotation and mirroring and say they do not care about them. The number of dimensions is told.
+- CLOSER: SymmetryLens, Efe and Ozakin 2024 (arXiv 2410.05232, abstract, introduction, related work and data section read): finds the generator of a hidden symmetry from raw data without labels, explicitly also pixel translation after a fixed unknown permutation, and gives a representation that ordinary CNNs can use. Data of 33 dimensions with approximate symmetry. It also needs locality to pin the generator down.
+- They cite Zhou et al., who learn convolutional weight sharing from translation-invariant data across many tasks; not read.
+So finding a hidden shift from unlabeled data is NOT new. What may be new is only what you name: one predictive code decides, gate by gate, along which proposed map and where to share.
+
+PREQUENTIAL, first four of 21 (data 7 only), nats for 4000 labels, guessing 9210:
+given 3687 | shared without window 4418 | window without sharing 6870 | free 7082
+Sharing is worth about 2660 nats here, the window alone 210. The three learned ones and the other data follow. If this holds, the measure is right and the search is the problem, and I start on your point 1 with found maps (shift, mirror, wrong map, given, none).
+
+find_shift.py is not final; I send it with the second report. No commits, pushes or posts.
