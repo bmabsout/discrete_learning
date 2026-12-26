@@ -1,4 +1,4 @@
-# predict_rule.py (b8115dcb) repeated by the coordinating session: learn --task three --data 7 --seed 1, one thread. Reported test error 7.6 %
+# predict_rule.py (b8115dcb) repeated by the coordinating session: learn --task three --data 7 --seed 1, one thread. Reported test error 7.6 % (explained at the end: other number of final steps)
 three predict_rule data 7 seed 1 | wrong: train 0.0% test 8.5% | loss 124 | code of the structure 31 | labels paid while learning 1483 | gates 862, split 605 | zones 3 agree 1.00 | steps 2240+1500, rivals took 59 s | processor 198 s | 198 s
 true  AAAAAAAAAAAABBBBBBBBBBBCCCCCCCCCC same upside backwards
 zones AAAAAAAAAAAABBBBBBBBBBBCCCCCCCCCC
@@ -14,3 +14,6 @@ block 707 known, 293 new, 0.644 nats each: zone 2 into 0 saves -16+-14 code -6; 
 block 1000 known, 414 new, 0.645 nats each: zone 2 into 0 saves -43+-16 code -6; 23-30 to zone 1 (gone) saves -18+-13 code +0; 23-26 to zone 1 (gone) saves -8+-12 code +0; 17-19 setting 5 (gone) saves -8+-10 code +0; unchanged saves -4+-11 code +0 -> none
 block 1414 known, 586 new, 0.514 nats each: zone 2 into 0 saves -71+-20 code -6; 23-29 to zone 1 (gone) saves -20+-10 code +0; 17-18 setting 5 (gone) saves 14+-12 code +0; 18-19 setting 5 (gone) saves 2+-11 code +0; unchanged saves 8+-10 code +0 -> unchanged instead of none
 exit 0
+
+# Repeated with --steps 2000, as in the reported runs (the report had left this argument out). Equal to the reported line:
+three predict_rule data 7 seed 1 | wrong: train 0.0% test 7.6% | loss 91 | code of the structure 31 | labels paid while learning 1483 | gates 868, split 620 | zones 3 agree 1.00 | steps 2240+2000, rivals took 61 s | processor 260 s | 261 s
