@@ -1,0 +1,11 @@
+# unseen_pairs_codes_starts_design, report of the batch session
+
+All three conditions adopted. Plan:
+- Stage A, data 7 world 2 only: 8 settings x 3 starts of the softmax codes (4, 8, 16 layers; noise 0, 0.5, 1; three combinations of start and speed; one with 12000 steps). One setting is chosen by the share of starts that recombine on the unseen regions, which is generous to the codes.
+- Stage B: that one setting from 8 starts on all four cases, data 50 world 2 untouched until then, and discrete from the same 8 starts on all four.
+- "Recombines" is fixed now, before the runs: at n = 10 at most 4 points above told.
+- Per case I report the share of starts that recombine, and the start picked by the error on curves of shown regions that were not trained on, with how well that error separates good starts from bad.
+
+Predictions for stage B: codes recombine in 75 % of starts in world 1 and 25 % in world 2; discrete in 100 % of all 32. Shown-region error picks a recombining start in world 2: 45 %; it separates good from bad cleanly in no case: 60 %.
+
+It starts when the c3 and "own" runs finish. No commits, pushes or posts.
