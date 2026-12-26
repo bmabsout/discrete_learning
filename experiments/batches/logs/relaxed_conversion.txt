@@ -1,0 +1,82 @@
+# relaxed_conversion, report of the batch session
+
+Better conversion, half-mirrored curves: sharpening helps the relaxed network, but it does not catch the circuits at 1024 channels. Test error is 12.63% against 11.65% for the circuits. One real threat is still open: sharpening at 2048 channels was NOT tested and could beat the circuits (see "What speaks against").
+
+FINAL (test error %, 4000 examples, data 50/53, seeds 1-3; before the discrete step in brackets)
+run        sharp 4, 1024ch   no annealing, 1024ch   no annealing, 2048ch   circuits
+d50 s1     12.90 (12.65)     13.95                  12.60                  11.8
+d50 s2     12.75 (11.95)     14.00                  13.25                  12.3
+d50 s3     12.75 (12.70)     14.35                  14.25                  11.8
+d53 s1     12.95 (11.90)     12.10                  12.35                  10.9
+d53 s2     11.60 (11.00)     12.80                  11.50                  11.6
+d53 s3     12.85 (12.75)     12.50                  14.90                  11.5
+mean       12.63 (12.16)     13.28 (11.78)          13.14 (9.40)           11.65
+- Against the circuits: worse in 5 runs, equal in 1; 0.98 points behind on average.
+- Against no annealing at 1024: 0.65 better on average, better in 4 of 6. All of that gain is on data 50 (-1.30); on data 53 the means are equal (12.47 both).
+- Conversion loss falls from 1.50 to 0.48 points; error before conversion rises from 11.78 to 12.16.
+- Gates in use: 307,298 in 50,029 distinct (needing both inputs: 173,236 / 27,686). Circuits: 43,142 / 1,346 (41,873 / 1,307). So about 7 times the gates and 37 times the distinct ones.
+
+TUNING (data 7, 1024 channels, 32000 steps; after / before the discrete step)
+Baseline without annealing: folds 12.875 / 16.5 / 13.875, mean 14.42 (before 13.33).
+Fold 0, all eight settings:
+sharp 2             14.0   / 13.0
+sharp 4             13.0   / 12.75
+sharp 10            13.75  / 13.5
+noise .3            15.75  / 13.875
+noise 1             85.375 / 74.5  (hardly learned)
+sharp 4 + noise .3  13.0   / 12.875
+sharp 4 + wd .1     24.5   / 15.625
+sharp 4 + z 2.5     22.75  / 20.0
+None beat the baseline's 12.875 on that fold. The two best on all folds:
+sharp 4             13.0 / 15.625 / 12.5    mean 13.71 (before 13.38)  gain 0.708: passes your 0.7
+sharp 4 + noise .3  13.0 / 15.25  / 16.375  mean 14.88 (before 14.58)  fails
+The pass is as thin as it gets: one more wrong answer on any fold would have failed it.
+`sharp` and `noise` are the only annealing-type options in the code.
+
+PREDICTIONS (sent before the runs) AND OUTCOME
+- best on fold 0: 12.3 -&gt; 13.0 (wrong, too hopeful)
+- its 3-fold mean: 13.9 -&gt; 13.71
+- winner has sharp 2 or 4 -&gt; yes, 4
+- noise 1 and sharp 10 worse than no annealing -&gt; yes (fold 0)
+- 35% to pass the 0.7 rule -&gt; passed, narrowly
+- final test error 12.6 -&gt; 12.63
+- 20% for 12.15 or lower, 8% for below 11.65 -&gt; neither happened
+- conversion loss about 0.5, error before conversion rises -&gt; 0.48, and it rose by 0.4
+
+WHAT SPEAKS AGAINST
+1. The open threat is sharp 4 at 2048 channels. There the network without annealing has 9.40 before the discrete step and loses 3.7 points in it. If sharpening cut that loss to about 0.5 and cost about 0.4 before conversion, as it did at 1024, the result would be near 10.3, below the circuits' 11.65. That is an extrapolation, not a result, but it means this test does not settle the comparison.
+2. Only one setting got to the final, chosen from eight on one data seed, mostly on a single fold; tau, lr and head were not tuned again together with sharp. A more thorough search could favour the relaxed network.
+3. Two data seeds and three training seeds; differences of a few tenths mean little.
+4. Ordinary curves were not run with sharpening. There the gap is large (8.79, or 7.22 before conversion, against 3.30), so conversion alone cannot close it at the sizes tested.
+
+SAFE WORDING
+"On half-mirrored curves, sharpening the gate choices during training cut the relaxed network's conversion loss from 1.5 to 0.5 points at 1024 channels and its test error from 13.3% to 12.6%, still behind the circuits' 11.7%, with about seven times as many gates in use. We did not test sharpening at 2048 channels." I would not write that relaxed networks can't match the circuits, or that better conversion doesn't help.
+
+SUGGESTED NEXT STEP (not started; your decision)
+sharp 4 at 2048 channels: 3 folds on data 7, then the six final runs. At about 2.8 h per run with four at a time that is roughly 3 h + 6 h, pausable as before. I would run this before publishing any claim that the circuits win on half-mirrored curves.
+
+CHECKS
+baselines.py unchanged (md5 aa5065e93f5f8d9d50cdb100944b5e9d). anneal.py paused twice on a small network gave exactly the original code's result with sharp 4, with noise .3 and with both. A container restart interrupted the last four fold-0 runs at step 3000; they resumed from saved states. Final runs d50 s3 and d53 s3 paused once at the time limit and resumed. Nothing was committed, pushed or posted.
+
+COMPACT LOG (md5 587edd116d14ee7ea760109a60006a3a, with final newline). Runs are fold:error/train or d&lt;data&gt;s&lt;seed&gt;:error/train, r = before the discrete step, u = in use, needing both inputs, distinct, distinct needing both inputs.
+```
+# anneal12.jsonl
+## gates good half-mirrored 4000 | batch channels head lr noise steps tau wd z
+64 1024 16000-8000 0.03 0.3 32000 0.6 0.05 5 | 0:15.75/0.031/r13.875/u252345,137883,46046,24963 | 5115s built 638400,74176
+## gates good half-mirrored 4000 | batch channels head lr sharp steps tau wd z
+64 1024 16000-8000 0.03 2 32000 0.6 0.05 5 | 0:14/r13/u301899,171612,49211,27433 | 5188s built 638400,74176
+64 1024 16000-8000 0.03 4 32000 0.6 0.05 5 | 0:13/r12.75/u301000,168045,49530,27070 1:15.625/r15.375/u307688,173687,49726,27280 2:12.5/r12/u307782,173503,49827,27475 | 5161s built 638400,74176
+64 1024 16000-8000 0.03 10 32000 0.6 0.05 5 | 0:13.75/r13.5/u315297,176652,50924,27795 | 5258s built 638400,74176
+## gates good half-mirrored 4000 | batch channels head lr noise steps tau wd z
+64 1024 16000-8000 0.03 1 32000 0.6 0.05 5 | 0:85.375/83.844/r74.5/u390438,247769,57701,37324 | 5238s built 638400,74176
+## gates good half-mirrored 4000 | batch channels head lr noise sharp steps tau wd z
+64 1024 16000-8000 0.03 0.3 4 32000 0.6 0.05 5 | 0:13/r12.875/u304961,168890,48942,25315 1:15.25/r15.5/u311567,174751,49543,25829 2:16.375/r15.375/u308246,170661,49431,25788 | 5104s built 638400,74176
+## gates good half-mirrored 4000 | batch channels head lr sharp steps tau wd z
+64 1024 16000-8000 0.03 4 32000 0.6 0.1 5 | 0:24.5/6.281/r15.625/u210736,120379,43164,24857 | 5513s built 638400,74176
+64 1024 16000-8000 0.03 4 32000 0.6 0.05 2.5 | 0:22.75/6.594/r20/u154054,69769,40069,19949 | 6058s built 638400,74176
+# anneal6.jsonl
+## gates good half-mirrored 4000 | batch channels head lr sharp steps tau wd z
+64 1024 16000-8000 0.03 4 32000 0.6 0.05 5 | d50s1:12.9/r12.65/u301172,168047,49751,27313 d50s2:12.75/r11.95/u309955,177382,50212,28018 d50s3:12.75/r12.7/u308220,174328,50012,27625 d53s1:12.95/r11.9/u311382,175487,50250,27853 d53s2:11.6/r11/u305103,170574,49788,27391 d53s3:12.85/r12.75/u307955,173598,50161,27914 | 5099s built 638400,74176
+```
+
+anneal.py (3464 bytes, sha256 9c7347f45863cc9976dfb10fd2af84b5cde541fe6a5bf9a1c20324f0cba7c423, with final newline) is ready; say so if you want it as text for committing, as with wide.py.
