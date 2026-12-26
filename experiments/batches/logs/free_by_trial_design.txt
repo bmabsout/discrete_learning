@@ -1,0 +1,22 @@
+# free_by_trial_design, report of the batch session
+
+Agreed on all points: z &gt; 3 only opens a trial, and nothing is dropped on z alone. The running hour finishes first; its circuits then serve as references.
+
+The trial is written (free_by_trial.py) and runs from start to end with 200 curves; no result at real size yet. Steps:
+1. Share fully along the map, learned from 2000 curves.
+2. z on the next 2000 curves. Above 3 opens the trial.
+3. From that circuit on, a kept copy and a freed copy learn on all 4000 curves for the same time. In the freed copy, places may depart one by one.
+4. 4000 further curves decide: nats per curve with one sharpness from a mixture over 241 scales (24 per doubling), difference with its standard error over the curves. The freed copy wins above 3 s.e.
+5. Report how many working places still have a partner under the map, and compare with a circuit that never shared.
+
+This needs 8000 labelled curves per data set, more than the 4000 used so far.
+
+**Predicted counts on data 7 / 50 / 98, written before the runs:**
+- Right order: opens 0 of 3. I run the trial there anyway to see what it would have said; freed wins 0 of 3.
+- Wrong order: opens 3 of 3, freed wins 3 of 3.
+- Wrong order, sharing left: NOT nothing. I expect more than 30 % of places to keep a partner on 3 of 3, and never-shared to beat freed on at least 2 of 3. If so, "dropped only if nothing shared is left" would never happen by single steps, and the rule needs a third copy that never shared.
+- Mirror: opens 3 of 3, freed wins at least 2 of 3, beats never-shared 3 of 3, 15-60 % of places keep their partner.
+
+I start with data 7 (all three maps) and data 50 (wrong order), with prices 0, .1 and .5 for a departing place, to choose the freed learner. That choice is tuning; data 98 then runs with it fixed. Seeds 168-173 stay untouched until you have the frozen list and thresholds.
+
+On the earlier prequential totals: they used the 23 coarse scales and have no standard errors over curves. The differences I rely on are 300 nats or more, but the small ones (window against free, mirror against free) need both before anyone leans on them. No commits, pushes or posts.
