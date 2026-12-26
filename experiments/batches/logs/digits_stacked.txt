@@ -1,0 +1,57 @@
+# digits_stacked, report of the batch session
+
+Digits, stacked against single layer at equal time: NO, the stack does not beat the single layer at 3600 s or at 7200 s. At 7200 s it is worse by .50 points (paired 95% interval .07 to .92); at 3600 s it is .25 worse, which is not clear of zero (-.15 to +.68).
+
+SETTINGS
+- one: images.py setting, 6x6 windows, fixed copies, place given, depth 4, regions 2, 8192 gates, pick 64, single changes, .8 throughout.
+- stack: 512:8:2 512:1:1 512:1:1, plain, 50 votes at .8, pick 8.
+- Both: 20000 training images, 4 bits, eight compare offsets, 2000 tuning images. The test images were not used. One image = .05 points in one seed.
+- Time is processor time of learning, one thread each, the two programs side by side on this machine.
+
+TUNING ERROR, % (seed 1, seed 2, mean); difference = stack minus one, positive means the stack is worse
+time   | one              | stack            | difference (95% over images)
+ 900 s | 2.00 2.20 2.100 | 2.35 2.55 2.450 | +.35 (-.10 to +.80)
+1800 s | 1.90 2.20 2.050 | 2.05 2.35 2.200 | +.15 (-.22 to +.53)
+3600 s | 2.00 1.95 1.975 | 2.05 2.40 2.225 | +.25 (-.15 to +.68)
+5400 s | 2.05 1.80 1.925 | 2.00 2.40 2.200 | +.28 (-.12 to +.68)
+7200 s | 1.90 1.70 1.800 | 2.15 2.45 2.300 | +.50 (+.07 to +.92)
+Per seed at 3600 s: +.05 (-.40 to +.50), +.45 (-.10 to +1.00). At 7200 s: +.25 (-.25 to +.75), +.75 (+.20 to +1.35).
+You asked for 3600 and 7200 s; the other three times come free from the same runs. The stack is ahead only once, seed 1 at 5400 s, by one image.
+
+WHAT THE LOGS SHOW
+- Training error is 0.00% for both from 1800 s on, so the gap is in generalisation, not in fitting.
+- The stack has almost stopped: 95 and 96% of its steps in the last fifth change nothing (.2 changes kept per step averaged over the run). The single layer still changes at every step (58 kept). The stack gained little after 1800 s; the single layer's mean kept falling, though seed 1 only moved between 1.90 and 2.05.
+- Size favours the stack: about 3510 different gates at work against 14150, and 22100 copies against about 140000 (5600 to 5640 per position x 25 positions). So this is equal time, not equal size. It does not say which is better per gate.
+- Steps at 7200 s: one 5540 and 5440, stack 93179 and 92706. Peak memory, measured earlier: one 5.3 GB, stack 1.6 GB.
+
+PREDICTIONS (written 20:29 UTC, before any run beyond 200 steps)
+1. one 1.85 (1.5-2.2) at 3600 s, 1.75 (1.4-2.1) at 7200 s: got 1.975, 1.80. Right.
+2. stack 2.3 (1.8-2.9), 2.25 (1.75-2.85): got 2.225, 2.30. Right.
+3. difference +.45 (-.1 to +1.0), +.5 (0 to +1.0), stack does not win 88%: got +.25, +.50, does not win. Right.
+4. training error one 0.00, stack .1 (0-.4) then .05 (0-.3): got 0.00 everywhere. Inside the ranges, but at their edge: the stack fits better than I expected.
+5. idle steps in the last fifth at 7200 s, stack above 60%, one below 5%: got 95-96% and 0%. Right.
+Rule fixed beforehand: the stack wins at a time only if better in both seeds and the interval excludes 0. It was better in neither seed at either time. I set no rule for calling the single layer the winner, so read the 7200 s interval as evidence, not a passed test.
+
+LIMITS
+- Two seeds. The intervals cover the choice of images, not the seed; seed 1 alone shows no clear difference at any time.
+- Several times were looked at, and they are not independent: they are the same runs.
+- The settings differ in more than depth: 6x6 windows with place against 8x8 windows without, 4 times the gates, and a different learner. This compares the two settings, not stacking as such.
+- The stack is idle, so more of the same time is unlikely to help it. Whether a larger stack or a gentler sharpness would use the time better is untested.
+
+CONDUCT
+- Code f1a2ee1, unchanged, in a separate worktree. The runs went through a small wrapper of mine, timed.py, which counts time, saves circuits and can pause (background tasks here stop at 2 hours). sharp0 = sharp means no schedule, so the state at 3600 s equals a 3600 s run; one run per seed gives both times.
+- Checks: after 40 steps the wrapper gave the same errors and gate counts as your programs; paused and continued runs gave identical circuits (one after 40 steps, stack after 200).
+- Each seed was paused and continued once. Nothing was restarted or dropped. The errors in the table were recomputed from the saved circuits and match all 20 logged lines.
+- Bootstrap: 10000 redraws, seed 0, on the mean over seeds per image.
+- sha256 timed.py 80860e7ff2ed0804ad11383dda59045b42e012690e0093d45cc1e8e351883806
+- No commits, pushes or posts.
+
+FULL LINES at the two times
+one seed 1 | 3611 s | 2610 steps | tuning 2.00% train 0.00% | at work per position 5747, different gates 14105 | steps without a change 0 0 0 0 0% | kept 55.1
+one seed 1 | 7212 s | 5540 steps | tuning 1.90% train 0.00% | at work per position 5644, different gates 14163 | steps without a change 0 0 0 0 0% | kept 58.3
+one seed 2 | 3602 s | 2490 steps | tuning 1.95% train 0.00% | at work per position 5753, different gates 14099 | steps without a change 0 0 0 0 0% | kept 54.9
+one seed 2 | 7202 s | 5440 steps | tuning 1.70% train 0.00% | at work per position 5600, different gates 14151 | steps without a change 0 0 0 0 0% | kept 58.3
+stack seed 1 | 3600 s | 44014 steps | tuning 2.05% train 0.00% | at work 22308 copies, different gates 3497 of 3536 | steps without a change 33 73 84 88 91% | kept 0.5
+stack seed 1 | 7200 s | 93179 steps | tuning 2.15% train 0.00% | at work 22028 copies, different gates 3517 of 3536 | steps without a change 55 87 92 94 95% | kept 0.2
+stack seed 2 | 3600 s | 43393 steps | tuning 2.40% train 0.00% | at work 22412 copies, different gates 3498 of 3536 | steps without a change 35 72 82 90 92% | kept 0.5
+stack seed 2 | 7200 s | 92706 steps | tuning 2.45% train 0.00% | at work 22180 copies, different gates 3508 of 3536 | steps without a change 55 87 93 94 96% | kept 0.2
