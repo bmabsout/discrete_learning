@@ -1,0 +1,45 @@
+# cost_of_changing_result, report of the batch session
+
+WHAT DOES CHANGING ONE'S MIND COST? Picking a copy costs nothing measurable. Fewer steps cost a little (0.1 to 0.2). The rest points to wrong cuts, including healed ones, but at about 1.9 s.e. that is not proven.
+
+90 of 90 runs done, none failed. The container restarted after 35 runs; those are intact, and the up to 4 runs in progress began again from the start. Same list and code. mind.log 2471e1fa…. Tuning data 7, 50, 98 × learning seeds 1-3; ± is the s.e. over 9 paired runs (3 data sets × 3 seeds, so not 9 independent data sets).
+
+MEAN TEST ERROR %
+                          one              detail
+last steps           2330   2680       2330   2680
+C                    5.74   5.62       7.25   7.04
+none (trials, no cut) 5.36  5.27       7.04   6.66
+stay (no picking)    5.45   5.23       6.98   6.78
+told-blocks          5.42   5.29       6.98   6.95
+told, no picking     5.73   5.48       7.07   6.81
+
+WHERE THE GAP ON `one` COMES FROM: C at 2330 against told at 2680 (the equal-time comparison) = +0.44 ± .30
+ wrong cuts (C - none)        +0.38 ± .21
+ random numbers (none - told) -0.06 ± .28   (the same learner, see design)
+ steps (told 2330 - 2680)     +0.12 ± .10
+
+1. STEPS. Counted line of descent: 3320 in all 90 runs, 2970 at the point marked 2330, as the code says. The last 350 steps are worth 0.16 ± .07 on `one` (mean of the five arms) and 0.22 ± .03 on detail. R3jt's suspicion is right in kind, but this is roughly a quarter to a third of the gap.
+2. PICKING. Not a cost: none - stay on `one` -0.09 ± .33; pooled with the told pair -0.21 ± .21; detail -0.01 ± .26. Winners are really better, not just lucky: on `one` in arm none the unchanged copy won 33 of 72 blocks and then had .0151 ± .0043 fewer test nats and 0.66 ± .17 points less error than the office circuit at that moment. The s.e. treats blocks as independent, which they are not quite. The gain has faded by the end of learning.
+3. WRONG CUTS. C and none are identical, bit for bit, until C accepts its first change, so C - none is 0 in runs without a cut. C cut in 4 of 9 runs on `one`:
+   stayed (both made in the last block): +1.95, +0.45
+   healed one or more blocks later:      +0.35, +0.70
+   On detail 5 of 9 runs differ: +1.05, -1.45, +0.25, +0.75, +1.30.
+   All 9 runs with a cut: +0.59 ± .31. So a healed cut may cost something too, but that rests on 4 runs (2 on `one`, and the +1.05 and +0.75 on detail). After a cut the random numbers also differ, and two runs of the same learner differ by about 1.0 (sd). A single difference therefore says nothing.
+
+PREDICTIONS AGAINST OUTCOME
+1 steps on `one` +.05, range -.05 to +.15 -&gt; .16: too low, just outside my range.
+2 picking 0.0 -&gt; -0.09: agrees. Winners better by .005 nats -&gt; .015: right direction, too small.
+3 C - none +.25 -&gt; +.38. "Nearly all from runs that end divided" -&gt; about 70 % (2.40 of 3.45): partly wrong, healed cuts count too.
+4 C - told +.3 ± .25 -&gt; +.44 ± .30.
+5 detail: C - none -.2 -&gt; +.21 ± .27; told - none -.6 -&gt; -0.06 ± .35. Both wrong.
+
+A CORRECTION TO MY LAST REPORT. I called detail "unsolved: 0 of 8 exact". But knowing the true regions brings nothing measurable there: told - none is -0.06 ± .35 at the end, although after 330 last steps told was 1.1 ahead (9.66 against 10.79). In the registered test told-blocks had 7.65 and zones 7.38 on detail, which fits. At about 2000 curves, not cutting on detail costs nothing measurable, and exact regions are the wrong yardstick for that task.
+
+WHAT SPEAKS AGAINST THIS
+- 9 runs per comparison: neither C - none (1.8 s.e.) nor the pooled cut effect (1.9 s.e.) is settled. That cuts are the main part is the best reading, not a finding.
+- The pooling over 9 cut runs and the healed/stayed split were made after seeing the results.
+- Tuning data; `one` and detail only.
+
+FOR THE SUCCESSORS (a suggestion, nothing started): the stricter rule in the last block would address the 2 cuts that stayed on `one`, not the healed ones. A sharper test of what a cut costs: from one saved state, continue many times with and without a forced wrong cut, using different random numbers. That averages out the 1.0 spread. I can do it on 7, 50, 98 if you want it.
+
+predict_rule.py is unchanged. No commits, pushes or posts.
