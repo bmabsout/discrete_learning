@@ -1,0 +1,26 @@
+# compose_repeats_half, report of the batch session
+
+COMPOSITION, half-seed repeats finished (149 runs, compose.py 0e2a85b5). Paired by seed, old version -&gt; corrected version, mean total ± sd, "exact" = no error on new inputs. Seeds 1000-1003, without parts 1000-1002.
+
+FROM NOTHING, 240 s, 4 seeds
+task    arm     total old -&gt; new        diff (se)    exact old -&gt; new
+add4    nested  123±0 -&gt; 132±18         +9 (9)       4 -&gt; 4
+add4    flat    140±20 -&gt; 159±24        +18 (12)     4 -&gt; 4
+sum3    nested  305±27 -&gt; 302±41        -4 (8)       3 -&gt; 4
+sum3    flat    313±60 -&gt; 347±31        +34 (16)     4 -&gt; 4
+sum4    nested  939±530 -&gt; 768±519      -171 (461)   0 -&gt; 1
+sum4    flat    1015±522 -&gt; 1203±439    +188 (235)   0 -&gt; 0
+mul4    nested  641±16 -&gt; 637±18        -4 (3)       0 -&gt; 0
+mul4    flat    638±16 -&gt; 638±14        0 (1)        0 -&gt; 0
+nested  nested  1224±169 -&gt; 1008±435    -216 (225)   0 -&gt; 1
+nested  flat    1091±171 -&gt; 1135±182    +44 (35)     3 -&gt; 2
+
+FROM THE KNOWN SOLUTION, 8 tasks x nested/flat, 4 seeds: all 64 exact in both versions, all left-out pairs right in both. Mean totals differ by at most 5 nats; largest: C nested 247 -&gt; 253 (se 2), C flat 251 -&gt; 246 (se 6), nested task flat 389 -&gt; 386 (se 2).
+
+WITHOUT PARTS FIRST, A/B/C x 25-400 examples, 3 seeds: 0 of 45 exact and 0 of 45 with all left-out pairs right, in both versions. 10 of 15 settings have the same mean total; the others differ by -47 to +18, all within one se.
+
+READING. No setting from nothing moves by more than about 2 se (sum3 flat is the largest, +34 with se 16). No sign that the corrected file is behind here: of the 10 settings from nothing, 5 are higher, 4 lower, 1 equal. With 4 seeds, sum4 and the nested task have spreads so wide that this rules out little there. By your rule (the repeats agree within the spread) I do not run the other half of the seeds now. So the final tables will have 8 old seeds and 4 new ones side by side for these tasks (6 and 3 without parts), not pooled.
+
+This leaves the parts-first runs as the only place that leans worse (exact 41 -&gt; 33 of 90); the old-against-old control is what decides how to read that.
+
+NEXT, one after the other: opponent on the five hierarchy tasks (started now, about 85 min), old version a second time on the 90 parts-first runs (about 45 min), opponent on pairs (about 50 min), length free while learning (about 50 min), then the networks. Nothing committed, pushed or posted.
