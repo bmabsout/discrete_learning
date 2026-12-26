@@ -19,3 +19,5 @@ STRUCTURE, trial so far (data 7, seed 1): in the world "add, subtract in turn" t
 
 CORRECTION to my report: hidden at 4000 and at 8000 are not paired. curves() draws other training and test curves for each size; only the machine is the same.
 Question session NsVw is answered. My draft of the opponents is dropped. Nothing committed, pushed or posted.
+
+# NOTE (26 Dec, 09:45 UTC): "fails by search, not for lack of data" is weakened: in 2 of 8 cases a wrong table scored below the figure for the true one (which had a third of the tries). See read_loop_repairs.txt.

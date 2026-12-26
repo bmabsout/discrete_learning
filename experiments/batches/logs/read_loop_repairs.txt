@@ -1,0 +1,41 @@
+# read_loop_repairs, report of the batch session
+
+HIDDEN AT 4000 CURVES: NEITHER REPAIR WORKS. By my rule I stop here, so there will be no new registered test; data seeds 162 to 167 are untouched.
+
+RULE (written 06:34 UTC, before any result was read): 12 cases (machines 7, 1, 2, 3 x search seeds 1, 2, 3; data 7, same sequences), 240000 tries per arm. Pass = update alone without error at 4..256, for the arm's model with the lowest loss + tables. "Works" = at least 8 of 12 AND at least 4 more than today's learner with the same total tries.
+STOPPED EARLY: 8 of the 12 cases are done. The better repair has 2 passes, so it can reach 6 at most. I did not run search seed 3.
+
+(a) rounds = 80000 tries, then 8 x 20000: soften the tables, learn on, keep if the score is lower. (b) fresh = best score of 3 starts of 80000. long = today's learner, one run of 240000.
+
+loss + tables in nats (wrong with the update alone at 4 / 256, %; "shared" = two classes share a symbol = failed)
+machine seed   true table*   rounds              fresh                long
+7       1      375           336 PASS            392 (1.9 / 8.8)      960 shared
+1       1      357           335 PASS            505 (11.2 / 21.8)    806 shared
+2       1      362           356 (1.2 / 6.2)     598 shared           784 shared
+3       1      380           863 shared          857 shared           871 shared
+7       2      375           362 (3.8 / 10.9)    450 (6.9 / 19.9)     594 (36.0 / 48.2)
+1       2      357           602 shared          666 shared           799 shared
+2       2      362           620 shared          731 (33.2 / 44.4)    939 shared
+3       2      380           746 shared          801 shared           937 shared
+passes                       2 of 8              0 of 8               0 of 8
+mean score                   528                 625                  836
+* started from the true table, one search seed, only 80000 tries. Not a bound.
+
+WHAT IT SHOWS
+- Rounds score lower than long in 8 of 8 cases and lower than fresh in 7 of 8, so they beat simply trying longer on the score. They do not reach the right machine reliably, and that was the condition.
+- One long run is worse than three short ones in 7 of 8 cases (all but... none on the mean: 836 against 625).
+
+WHAT SPEAKS AGAINST MY EARLIER STATEMENT "fails by search, not for lack of data"
+- In two cases a WRONG table scored below the figure for the true one: 356 against 362 and 362 against 375. This is not a fair comparison, since rounds had three times the tries; the true table with 240000 tries might be lower again. But I can no longer say that the score ranks the truth first on every machine. What still holds: in 5 of the 8 cases rounds ended 240 to 480 nats above the true table, and there the search is the limit.
+- Four machines, one data seed.
+
+PREDICTIONS: long 2 of 12, fresh 4, rounds 6, a repair works 40 %. All three pass counts were too high.
+
+CORRECTION: I told you 200000 tries for rounds and 240000 for fresh. Both are 240000.
+
+STRUCTURE, rest of the first trial (data 7, nats for curves 2001-4000, guessing about 1842)
+world add/subtract in turn: loop 1509 | table per step 1498 (level)
+world every second curve mirrored: one reader 1646 | reader per step 1736 (the wrong one ahead; neither is learned)
+So 4000 curves do not settle either world.
+Started now, still tuning on data 7: 8000 curves, blocks 2000, 4000, 8000, all three worlds x all four structures, 12 runs. Written before: choice = lowest total, a lead under 10 nats = undecided; right in sum10 95 %, in turn 75 %, mirrored 40 %, all three 30 %. After that the written prediction for data 50 and 98, then the report with the changed read_loop.py.
+The statement on the 2025 paper that I could not read stays in the report. Nothing committed, pushed or posted.
