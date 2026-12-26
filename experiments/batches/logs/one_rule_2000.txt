@@ -1,0 +1,50 @@
+# one_rule_2000, report of the batch session
+
+REPORT, one_rule.py at 2000 examples: all 126 registered runs done, none failed. The goal (within 1 point of the best specialised method on every task) is NOT reached. With every gate paid the circuit collapses on all six tasks (39-51% test). With the first version free it is within 1 point on border, three and aba, and 3 to 8 points behind on one, detail and strange. Finding regions works better than the errors suggest.
+
+TEST ERROR %, data 7 / 50 / 98 (seeds 1/2/3), mean, [training]. 1024 gates.
+task | all paid | first free | fixed | told .1 | zones .1 | zones .3 | learned .3
+one | 39.4 35.2 45.1 = 39.9 [37.7] | 7.0 8.0 10.2 = 8.4 [4.4] | 5.4 [0.9] | 5.5 | 5.8 [1.1] | 6.1 | 5.2
+border | 39.6 41.2 36.4 = 39.1 [36.8] | 8.8 8.3 7.8 = 8.3 [4.8] | 22.9 | 7.8 | 7.4 [0.6] | 9.6 | 13.3
+three | 42.4 44.8 48.9 = 45.4 [42.6] | 9.8 17.7 11.5 = 13.0 [8.2] | 35.3 | 9.5 | 12.7 [2.2] | 14.3 | 18.2
+aba | 40.4 41.9 35.5 = 39.3 [37.7] | 10.0 6.5 7.0 = 7.8 [4.1] | 41.2 | 8.7 | 8.1 [0.4] | 9.7 | 23.5
+detail | 38.4 44.4 46.2 = 43.0 [41.3] | 8.3 10.2 10.6 = 9.7 [5.6] | 6.4 | 7.0 | 7.5 [1.3] | 7.8 | 6.5
+strange | 47.1 53.5 50.9 = 50.5 [48.9] | 12.3 19.2 19.7 = 17.1 [10.3] | 11.3 | 7.7 | 8.8 [0.7] | 10.6 | 11.5
+Seconds per run: 263, 235 | 222, 182, 254, 259, 219. told got less time than the rest.
+
+REGIONS, adjusted Rand against the truth, data 7 / 50 / 98
+one: paid 1 1 1, free 1 1 0, zones .1 1 0 1. border: 1 1 1, 1 1 1, 1 .76 .76. three: .56 .67 .63, 1 .67 .68, .50 .67 .57. aba: 1 1 1, 1 1 1, .88 1 1. detail: 0 0 0, 0 0 0, 0 0 .76. strange: 0 1 1, 0 1 0, 1 .88 .56.
+So the paid rule never divides `one`, finds border and aba exactly in 6 of 6 and strange in 2 of 3, and never finds the third region of `three` nor `detail`. It judges structure sensibly although its circuits are nearly useless.
+
+THE COLLAPSE. Paid: loss + code 4076-4627 nats, 269-284 gates at work, against 4605 for guessing. One run at 8000 examples so far: one, data 7, 12.7% (39.4 at 2000); first free 6.3 (7.0).
+
+BIAS (accepted changes, 18 runs each). "Untouched" is the block that neither chose nor judged during trials, the only honest column; "all" contains the choosing blocks.
+kind | n | estimated | all | in trials: estimated | untouched | ratio
+paid, single gate | 14183 | 164,900 | 105,200 | 110,800 | 57,300 | .52
+paid, gates together | 192 | 133,900 | 134,800 | 9,300 | 8,500 | .91
+paid, setting | 2098 | 18,700 | 11,200 | 15,700 | 7,600 | .48
+paid, border | 978 | 9,900 | 3,000 | 9,000 | 2,900 | .33
+free, single gate | 34498 | 189,400 | 136,600 | 122,200 | 73,900 | .60
+free, gates together | 238 | 145,200 | 145,500 | 11,800 | 12,500 | 1.06
+free, setting | 608 | 6,200 | 3,800 | 5,300 | 2,800 | .53
+free, border | 526 | 5,800 | 1,800 | 4,900 | 1,600 | .34
+Accepted trials: paid 76, estimated 8,300, all examples 7,100; free 61, 8,900 and 7,700. No untouched block exists for these.
+So small single changes keep only a third to 60% of what they promise. Large ones (many gates at once) keep all. That is what luck among many small bad proposals gives. I predicted 15-30% too much; it is 65-200%.
+
+FALSE STRUCTURE ON `one`, as you asked. The first birth is accepted at length 10 or 20 in all 6 runs, with a large apparent gain (201-855 nats in the first two trials of paid data 7, 282 and 229 on data 50 and 98; free 295, 495, 372). 5 of 6 runs are undivided at the end; free on data 98 keeps the last 8 positions as a zone. So your fading gain is there, and mostly undone. The logs count births, joins and new settings of a zone together.
+
+PREDICTIONS
+- paid 40-50 everywhere: roughly held (39.1-50.5).
+- free: one within .7 of the best: FAILED (3.2 behind learned). border 9.5: 8.3. three 10: FAILED, 13.0. aba 10: 7.8. detail 8.5: 9.7.
+- free at least as good as zones on border, three, aba: only on aba (7.8 against 8.1); .9 and .3 behind on the other two.
+- strange, free: border found in 1 of 3 (said 1-2), worse than told and zones (held), but also 5.8 worse than fixed, which I did not expect.
+- regions exact: border and aba held, three 1 of 3 (said 2), one 2 of 3 (held), detail 0 (held).
+- bias: FAILED, far larger.
+
+WHY IT IS BEHIND WHERE NOTHING IS TO BE FOUND. Its training error is 4-10% where zones has 0.4-2.2%: it learns less in the same time. Half of the examples choose, a quarter judges, one block is kept out in trials, and trials cost close to half of the steps. I have not separated these.
+
+AGAINST IT: three data seeds with one run each, seed and data changed together; tuning data; for the last few runs up to five shared four cores; the learner was shaped on data 7 seed 1. The 8 settings contain the rules of border, three and aba exactly, and strange shows what is left without that.
+
+FILES. one_rule.py c16c58769f546794fa969812ee46c468666a5166a1a611ee2db73c2b954118e5 (27703 bytes) and strange.py b0529a909fd2ca72c5a1e49bb4b4bedd93f2b028a4e6c9dca336abfe81b5419e (2364 bytes). To avoid copying errors I printed both in full in my own transcript just now, instead of retyping them: list_events on session_01QfEC1MxU3ZNRFirxWbRsX7, tool results that begin "=== FILE one_rule.py part 1 of 2", "part 2 of 2" and "=== FILE strange.py" (the first is preceded by a line count; the last ends with the two checksums, which are not part of the file). Tell me if you cannot read them and I will send them as messages. Log of 126 lines sha256 27c9feb5f2f526a2f1136a07711e8a198944a5f3513365c5fa4a55ce5052a09d.
+
+SECOND CRITERION, prediction of coming curves: written, and it looks much better. predict_rule.py (04cede68e8d2f9634cfe10e57ad8ad34c5f24aeafd5bde8800e6a9d2355a6283): curves arrive in blocks (125 known, then times 1.41); before each block the circuit and up to 4 rivals with a change, all having learned equally long on the known curves, predict it; the best rival is taken if it saves more nats than its structure costs (borders, zones, settings; gates and versions free). Tuning runs on data 7, one each: one 6.7, border 7.2, three 8.6, aba 6.6, detail 6.0, with border, three and aba exact. One difference from "one rule for all": gates, single border positions and single settings are learned on the known curves; only changes by proposal are judged by prediction. After those runs I made one fix (a rival whose change vanished cannot win), froze it, wrote predictions, and started 18 runs (six tasks, data 7/50/98). Report in about an hour. The 8000 runs of one_rule go on beside it. No commits, pushes or posts.
