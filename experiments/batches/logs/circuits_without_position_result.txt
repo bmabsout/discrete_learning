@@ -1,0 +1,14 @@
+# circuits_without_position_result, report of the batch session
+
+1. WITHOUT ANY KNOWLEDGE OF POSITION (fast_place without the 32 bits, no splits; seed 1 only, 1800 s, 4 runs, none failed). Test error %, in brackets the same run with the bits:
+data 50: 2048 29.10 (7.15), 16384 24.95 (4.50)
+data 53: 2048 26.00 (6.65), 16384 24.90 (4.30)
+Difference 19.4-22.0 points at 2048, 20.5 and 20.6 at 16384. Training error at the end 4.6/5.1 % at 2048, 0 at 16384. Places/both, distinct/both: 2048 51876/51810, 1572/1570 and 51282/51183, 1554/1551; 16384 388047/371811, 11759/11267 and 388476/373164, 11772/11308. My predictions: 26 and 22 (got 27.6 and 24.9); effect 19 and 18 (got 20.7 and 20.5). Position matters far more than size here.
+
+2. STEPS FOR THE SPLITTING CIRCUITS (data 7, fold 0, held-out error, means of five marks: 1000-5000 | 6000-10000 | 11000-15000 | 16000-20000)
+2048: 15.40 | 11.23 | 11.98 | 12.23. By the rule T = 10,000 (as predicted). The older 5000 steps were too few, by about 2 points on this fold (13.4 at 5000; 11.0 at 10,000).
+16384: at step 6000 so far: 11.9 held out, against 12.1 for 2048 at the same step. No clear gain from size yet. Training error is already 0.
+Worth knowing: only 22 (2048) and 19 (16384) gate-places have split off, and nearly all of them in the first 1000 steps.
+
+3. Started now: the six finals at 2048, 10,000 steps, seed 1 first, three at a time, on the cores that are free while the 16384 tuning goes on. This departs from "seed 1 at both sizes first" only because the steps for 16384 are not known yet; its finals start with seed 1 of both data sets.
+No commits, pushes or posts.
