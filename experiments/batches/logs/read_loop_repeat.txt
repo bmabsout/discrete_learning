@@ -1,4 +1,9 @@
 # read_loop.py (0f3f7725) in the coordinating session
 Correction: the message of commit da37020 says "two tuning runs repeated". That is wrong. `check` passed (exit 0), but both runs
 (learn --rule sum10 and --rule parity, --data 7 --curves 4000, 80000 tries) were stopped by a limit of 590 s without a result.
-They were started again with more time; their lines follow here when they are done.
+They were started again with more time and finished. These are the frozen defaults with 80000 tries; the lines in read_loop_small.txt
+had 40000 tries, so the numbers are comparable, not meant to be equal. Both rules are exact here too:
+
+sum10, data 7, 4000 curves, lengths 1,2,3,4, even 0.5, soft 0.6, tries 80000 | seed 1 | the learned machine is EXACT, classes without a symbol: 0 | reader wrong: 4.2% | wrong at length (certain, soft, true rule with this reader, calculated): 4: 16.2 16.1 16.2 16.0, 8: 28.4 28.3 28.4 29.0, 16: 47.4 46.9 47.4 48.3, 32: 70.7 71.4 70.7 70.0 | tables alone, true classes, wrong at 4, 8, 16, 32, 256: 0.0 0.0 0.0 0.0 0.0, cells never seen: none | loss 335 of 1600 sequences, tables 305 nats | 1350 gates at work, 7763 of 80000 tries accepted | 626 s
+
+parity, data 7, 4000 curves, lengths 1,2,3,4, even 0.5, soft 0.6, tries 80000 | seed 1 | the learned machine is EXACT, classes without a symbol: 0 | reader wrong: 5.1% | wrong at length (certain, soft, true rule with this reader, calculated): 4: 17.4 15.9 17.4 17.6, 8: 28.6 26.7 28.6 29.0, 16: 41.4 39.4 41.4 41.1, 32: 47.8 48.0 47.8 48.4 | tables alone, true classes, wrong at 4, 8, 16, 32, 256: 0.0 0.0 0.0 0.0 0.0, cells never seen: none | loss 166 of 1600 sequences, tables 17 nats | 1293 gates at work, 7032 of 80000 tries accepted | 651 s
