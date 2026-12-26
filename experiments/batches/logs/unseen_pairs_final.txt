@@ -1,0 +1,79 @@
+# unseen_pairs_final, report of the batch session
+
+FINAL REPORT: unseen combinations, regions given only by number. All planned runs are done. Nothing was committed, pushed or posted.
+
+RESULT. The discrete way recombined in 32 of 32 starts. Learned codes did so in 14 of 32: 12 of 16 in world 1, 2 of 16 in world 2. Both world 2 successes are seed 3. If you run 8 starts and keep the one with the lowest error on SHOWN regions, the codes recombine in all four cases, but world 2 rests on that one seed. Codes do not match the discrete way everywhere, so your stop rule is not met.
+
+0 STEPS (the line you asked to have on top). My prediction "codes are best with 0 steps at n = 1 and 2" (65 %) was wrong. "Steps" means the setting picked on held curves, which may also be 0 steps. Mean unseen error over the 4 cases and 8 starts, n = 1/2/5/10:
+- codes: 0 steps 42.5/32.1/23.3/22.2, steps allowed 39.0/30.2/22.8/21.4
+- c3 (told the 256 words): 0 steps 36.8/22.7/12.1/11.7, steps allowed 34.2/20.4/9.4/7.2
+For codes, pure choice is nearly as good from n = 5 on. Steps help a little at n = 1 and 2, and do not rescue a start that failed. For c3, steps do help.
+
+FRAME. Test error in % on the 6 unseen regions. Chance 90. Told 1.9-2.0 everywhere. Own first and last layer: 64.5-66.4 at n = 10.
+"Recombines" = at most 5.9 % at n = 10 (4 points above told). I set that rule, not you, before these runs; calling it your rule earlier was my slip.
+
+STARTS THAT RECOMBINE (seeds 1-8)
+case (data/world): 7/1, 50/1, 7/2, 50/2
+- discrete: 8, 8, 8, 8 (rows, columns and all 6 turns right in every start; all names right at n = 10)
+- codes: 7, 5, 1, 1
+- c3: 5, 4, 2, 2
+
+ERROR AT n = 0/1/2/5/10
+Discrete, mean of 8 starts:
+- 7/1 52.1/22.5/5.9/1.8/1.8
+- 50/1 50.8/20.3/8.4/2.0/2.0
+- 7/2 52.6/17.4/5.7/1.8/1.8
+- 50/2 53.6/19.0/4.4/2.1/2.1
+Codes, mean of 8 starts:
+- 7/1 61.4/22.6/12.0/6.1/6.1
+- 50/1 61.2/21.7/16.5/11.2/11.0
+- 7/2 81.2/55.9/48.1/42.2/39.7
+- 50/2 76.7/55.8/44.1/31.5/28.7
+Codes, start picked by shown-region error:
+- 7/1 60.3/21.8/10.1/3.7/3.7
+- 50/1 62.4/17.5/10.6/4.1/4.1
+- 7/2 71.2/25.5/9.1/4.1/4.1
+- 50/2 63.0/38.3/18.0/4.6/4.6
+c3, mean of 8 starts:
+- 7/1 62.9/27.4/16.6/6.5/4.8
+- 50/1 63.9/26.2/19.6/8.3/6.4
+- 7/2 76.8/34.9/17.4/12.0/8.8
+- 50/2 75.6/48.1/28.1/10.6/8.6
+c3, picked start:
+- 7/1 61.0/21.6/11.2/3.0/3.0
+- 50/1 60.4/15.8/7.4/3.5/3.5
+- 7/2 70.7/38.7/10.8/6.4/5.2
+- 50/2 76.0/38.7/13.7/4.6/4.6
+Mean over the 4 cases, picked codes against discrete: 64.2/25.8/12.0/4.2/4.2 against 52.3/19.8/6.1/1.9/1.9. From n = 5 on, much of the gap is there on shown regions too (picked codes 3.3-4.2 %, discrete 1.7-2.0 %), so it is mostly a weaker network, not failed recombination.
+
+CAN THE NETWORK KNOW? Yes, by comparing starts. With both codes chosen from labels, every recombining start has a lower shown-region error than every failing one, in all 4 cases, for codes and c3. The margins are often thin: codes 50/1 good up to 4.68, bad from 4.88; c3 7/1 good up to 4.16, bad from 4.30. There is no fixed threshold: 4.80 is a failure in 7/2 while 4.97 is a success for c3 in 50/2. One start alone does not tell you.
+
+WEAK SPOT, WORLD 2. The codes setting was chosen in 7/2 on seeds 1-3, and it was chosen because seed 3 worked. Seed 3 also starts from the same weights in 50/2, so the two successes are not independent. I therefore added 16 runs you did not ask for (seeds 9-16, both data sets): 0 of 16 recombine. Over all seeds not used for the choice (4-16) it is 0 of 26. Picking among seeds 4-16 by shown-region error gives 61.0 % (7/2) and 21.3 % (50/2) at n = 10. So "8 starts and a pick are enough" is shown in world 1 only.
+
+HOW IT FAILS. In most failing world 2 starts one region (the unseen cell of hidden row 0) is at 80-94 % and the others vary widely. In 2 of the 15 failing seeds (12 and 15) that region is not the clear outlier. This is a description, not a tested cause. It corrects my earlier "about 92 %".
+
+TUNING MATTERED. With free-mixture codes the opponent stayed at 51 % (4 codes) and 23 % (8 codes) at n = 10 in 7/1. Softmax codes brought it to 3.7 %. Untuned, we would have reported a false win.
+
+PREDICTIONS
+- codes recombine in 75 % of starts in world 1: 12 of 16, right
+- 25 % in world 2: 2 of 16, too high
+- discrete 32 of 32: right
+- shown-region error picks a recombining start in world 2 (45 %): it did, both times, both seed 3
+- shown-region error separates cleanly in no case (60 %): wrong, it does in all 4
+- extra starts, 1 or 2 of 16: wrong, 0
+- original, codes within 2 points of discrete at every n &gt;= 2 (45 %): wrong
+- original, discrete finds rows and columns in all 4 cases (80 %): right
+- original, own above 50 % at n = 10 (75 %): right
+
+CAVEATS
+- Discrete and c3 are given the language of turns; codes are not. c3 has it and still recombines in only 13 of 32 starts, so that alone does not explain the gap.
+- Codes and c3 use 3 draws of the labeled curves and at most 30 steps here, discrete 10 draws; differences at n = 1 and 2 are noisier for the networks.
+- Network settings are chosen on 2000 held curves of the unseen regions, which favours the networks. Discrete gets none.
+- Shown-region error was measured on test curves placed in shown regions, not on a separate held set.
+- The setting for all four cases was tuned in 7/2. World 1 had been used for tuning earlier, and c3's setting comes from 7/1 only.
+- 4 codes is the true number of rows and columns.
+- Two worlds, one network size, 7 and 50 only. The rate in world 2 against world 1 rests on one world each.
+
+WHAT I WOULD CLAIM: with a list of renamings and turns, recombination was reliable from every start; with learned codes it depends on the start and the world. I would not claim that networks with codes cannot do it: they did in most world 1 starts.
+
+FILE: the final script is unseen_pairs.py, 768 lines, 41995 bytes, sha256 c9a760ebf7979aacd92ac78e1d6f85496205f888f38c9084707c85b208508222. I have not included it here. Say if you want it and I will send it as text.
