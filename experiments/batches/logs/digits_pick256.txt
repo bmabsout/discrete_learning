@@ -1,0 +1,15 @@
+# digits_pick256, report of the batch session
+
+16384 gates with --pick 256 at 20000 examples, seed 1, is done: tuning error 1.75%, against 1.90% with --pick 128 (35 against 38 wrong of the same 2000 tuning images). That is one seed and 3 images, less than the changes between seeds and example counts seen so far (up to 5 images), so it doesn't show that --pick 256 helps. All three requested runs are finished ("left: 0") and nothing is running.
+
+Complete line ("split per position" dropped):
+images.py learn --folder /home/user/images_data --bits 4 --compare right1 down1 diag1 anti1 right2 down2 diag2 anti2 --single --examples 20000 --steps 3000 --depth 4 --version fixed --regions 2 --gates 16384 --pick 256 --place --images mnist --sharp0 .8 --sharp .8 --seed 1 || tuning 1.75% train 0.00% | split off 0.00% | at work per position 11103, different gates 27672 | per layer 0.0 0.0 0.0 0.0 | 25 positions | 532 bits per window | steps without a change 0 0 0 0 0% | 21081 s
+
+Predictions, written 16:25:53 UTC Dec 25, before the runs:
+- 1.85%: got 1.75%.
+- Lower than 1.90% (55%): held.
+- Training error 0.00 to 0.05%: held (0.00%).
+
+For comparison, 16384 gates at 10000 examples with --pick 128: 1.80 / 1.70 = 1.75%. There is no --pick 256 run at 10000, and no seed 2 for --pick 256.
+
+How it ran: 21081 s of learning against 13895 s for --pick 128 seed 1 (times on this machine vary, see my last message). Four tasks, 20:43 to 02:43 UTC, with three planned stops, continued from the saved state. One thread, nothing beside it, 4 CPUs, 16 GB. Highest memory 10217860 KB (9.7 GiB). Version 7a923f4 plus the memory change, files unchanged at the end. Nothing else unusual. No commits, pushes or posts.
