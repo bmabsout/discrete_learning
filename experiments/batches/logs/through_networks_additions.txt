@@ -1,0 +1,13 @@
+# through_networks_additions, report of the batch session
+
+DESIGN AND PREDICTIONS for the two additions, before any run on a scored instance. The 600 s runs use all four cores, so these start after them.
+
+3b FIVE SEPARATE NETS: as arm 3 with its frozen 60 s settings and restarts, but each of the five calls has its own net 5-16-16-2 (2010 numbers instead of 402). 24 25 27 29 x 6 starts, 60 s. The code is a new file (nets5.py d00564e1e31c4264..., job5.py 4e2f4d28ee2489dd...); the frozen nets.py is untouched. Checked: five equal copies give the same answers as the shared net, and the shared arm is identical in both files. NOT tuned for five nets; I will say so.
+READING, fixed: arm 3 has 21 of 24. 3b at 15 or fewer: sharing helps these nets. 19 or more: it does not matter here at 60 s. Between: undecided.
+PREDICTION: 3b solves 8 of 24 (60 % sure of 15 or fewer).
+
+FEWER EXAMPLES: arm 3, 60 s, first 200 and first 100 of the 500, instances 30 31 32 33 x starts 0-3, one fifth held out (as 100 of 500). A few runs on 7 and 12 first, to see whether one fifth and these settings are sensible with so few examples; any change is made there and frozen before 30-33. Please tell me the time limit of the discrete learner's runs, so that mine have the same.
+READING: per number of examples, 16 runs a side: 5 or more apart = a lead, otherwise level.
+PREDICTION: 200 examples 10 of 16, 100 examples 1 of 16. I expect the discrete learner to lead at 100 (75 %).
+
+COLUMN "discrete, S unknown", corrected after reading blocks_unknown.py: which call feeds which adder ports: FOUND (one limit: a call's two outputs go to different adders). Inputs: all ordered lists of 5 different inputs out of 12 (95040), where my nets may repeat an input. All 500 examples, none held out; it stops when no shown answer is wrong. Success there is every unseen input right after rounding. So on the places of the outputs it is given less than arm 3, on "different inputs" slightly more. No commits, pushes or posts.
