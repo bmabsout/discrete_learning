@@ -1,0 +1,42 @@
+# circuits_larger_mirrored_design, report of the batch session
+
+DESIGN: do our circuits gain from more gates at 4000 half-mirrored examples? Started now, at 3ec5acb (a copy in my scratchpad; no tracked file touched). Expected: about 4-5.5 hours in all, under your 8.
+
+=== TWO THINGS TO KNOW FIRST ===
+1. The quoted 11.65 is NOT fast_place.py. Those runs were discover_sharing.py --window 8 --stride 1 --pick 8 --steps 5000 --gates 2048 --price .3 --together: the circuit does NOT see its position and has to learn splits. fast_place.py always gives the position (32 extra bits, the same for every curve) and has one shared circuit. So a 2048 run here will not be near 11.65, but clearly lower, and that difference comes from the position input and the learner, not from gates.
+2. For data 50 the answer is largely in the repository already (discover_sharing.py --place, 4000 examples, half mirrored, 10000 steps, seeds 1/2; place_size_grid.txt, place_scale_small.txt):
+   gates  2048: 8.5/7.7 | 4096: 5.9/6.7 | 8192: 5.5/5.5 | 16384: 5.9/5.2
+   That is below the relaxed network's 10.51 already at 2048 gates (45,969 / 45,705 places in use). So half of my finals (data 50) are not blind; data 53 with the position is new as far as I found. Correct the relaxed_2048 wording "the relaxed network beats the circuits" with care now: it beats the circuits WITHOUT the position input.
+Is the position a fair input? It says nothing about the curve. The relaxed network has its own way to know the place: its random layers after the convolutions are wired to fixed places (tied = 0). I will state it as a difference all the same.
+
+=== DATA, CHECKED ARRAY BY ARRAY (before any run) ===
+Data 50, 53 and 7: 4000 training and 2000 test curves; classes in order equal; all 112 bits per place, training and test, equal between baselines.py ("good") and my arrays at every place a window reads; my arrays equal ds.prepare as fast_place.py uses it. Only difference: the 32 position bits. fast_place.py check passes.
+
+=== TOOL ===
+big.py (scratchpad), learner = fast_place.Fast unchanged. Added: the folds of baselines.py (fold f of data 7: 3200 curves to learn, thresholds from these only, 800 held out), processor time as clock, margins and mixture nats, and gates counted as in baselines.used / discover_sharing.sizes: places in use, distinct, both for gates that need both inputs. Speed hardly depends on size (20325 to 18790 tries in 60 s); memory .45 to 1.96 GB, so four at a time.
+
+=== TUNING: data 7 only, folds 0, 1, 2 (those of the relaxed network), test curves never read ===
+A. Size: 2048, 8192, 16384, 32768; seed 1; 1800 s; sharp 1.4, batch 2048. 12 runs, 90 min. Error on held-out curves at 60 ... 1800 s.
+   Choice: lowest mean held-out error at 1800 s over the three folds; if several are within .2 points, the smallest of these. (2048 cannot be chosen; it is the comparison.)
+B. At that size: --sharp .7, and --silence .25 from try 100000. 6 runs, about 60 min. A setting is taken only if its mean is at least .3 lower and it is lower in at least 2 of 3 folds. Batch is not tuned.
+C. Time: 1800 s; 900 s if the mean at 900 s is at least .3 LOWER than at 1800 s (overfitting); 3600 s if the mean still fell by at least .3 from 1350 to 1800 s. The same time for 2048.
+2400 held-out curves give a standard error of about .5 points, so small differences decide nothing; hence the thresholds.
+
+=== FINALS: once, no choice on them ===
+Data 50 and 53, seeds 1-3, all 4000 curves: the chosen size and 2048 gates, 12 runs, same time. 2048 keeps sharp 1.4 and no silence. The test curves are read only at the end of a run.
+
+=== READING, FIXED ===
+- "We match or beat it": mean of the six at the chosen size at most 10.51.
+- "Bigger helps": lower than MY 2048 run with the same data and seed in at least 5 of 6.
+- If 2048 is itself at most 10.51, I will say that more gates were not needed to beat the relaxed network, and that the position input or the learner did it.
+- Sizes: "fewer gates" only if both places and distinct gates in use are lower than 502,100 / 89,478.
+
+=== PREDICTIONS ===
+- Held out, data 7 (3200 to learn), mean of 3 folds: 2048 10; 8192 7.5; 16384 7.2; 32768 7.2.
+- Chosen size: 16384 40%, 32768 35%, 8192 25%.
+- Held-out error does not rise by .3 or more after 900 s at any size: 80%.
+- Sharp .7 not taken: 65%. Silence not taken: 75%.
+- Finals: 2048 8.0; chosen size 5.5. At most 10.51: 97%. Bigger helps in at least 5 of 6: 92%.
+- Gates in use at 16384: about 365,000 places, 11,000 distinct.
+
+big.py sha256 is in the final report with the file. No commits, pushes or posts.

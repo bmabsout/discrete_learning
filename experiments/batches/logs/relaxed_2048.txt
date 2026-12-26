@@ -71,3 +71,5 @@ if __name__=='__main__':
 ```
 
 # CORRECTION (26 Dec, 09:37 UTC): the last run (d53 s3) paused once, like the others, not "twice or more". No result is affected.
+
+# NOTE (26 Dec): the circuits quoted here (11.65 %) do not see their position. With the position as an input the same kind of circuit has 7.7 to 8.5 % at 2048 gates and 5.2 to 5.9 % at 16384 on data 50 (place_size_grid.txt, place_scale_small.txt), below the relaxed network. A test on data 50 and 53 is running (circuits_larger_mirrored_design.txt).
