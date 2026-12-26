@@ -78,3 +78,5 @@ At your size, by the announced rule the 50000-step setting is the chosen one. It
 Training time of the large relaxed network, four runs at once on this machine: about 54 min per ordinary run and 100 min per half-mirrored run. Yours logged about 15 min.
 
 No code changed: baselines.py is as you committed it. The runs came from small job lists calling its run_all. The new-bits log follows as text in the next message.
+
+# CORRECTION (26 Dec): "the circuits win over every gate network" no longer holds on half-mirrored curves. With sharpening at 2048 channels the relaxed network has 10.51 against 11.65 %, with about 12 times the gates in use. See relaxed_2048.txt.

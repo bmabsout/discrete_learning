@@ -60,3 +60,5 @@ ONE CHANGE TO YOUR CODE: I ran a copy of 778392b in which discover_sharing.py al
 STEP 2 is running now: tuning on data 7 only, with your new bits. One addition I plan: your logs have your learner on the new bits for data 50, seeds 1 and 2 only (3.8, 3.8 ordinary; 11.8, 12.3 half-mirrored). For a fair table I will run it on data 50 and 53 with seeds 1 to 3, both kinds, 12 runs with sizes. That uses no other data seeds.
 
 Nothing was committed, pushed or posted.
+
+> **Correction (26 Dec):** on half-mirrored curves a larger relaxed network, trained with sharpening, now has a lower error than the circuits (10.51 against 11.65 %) with about 12 times the gates in use. See relaxed_2048.txt.

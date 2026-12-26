@@ -1,63 +1,71 @@
 # relaxed_2048, report of the batch session
 
-Final report: 2048 channels on half-mirrored.
+The threat was real: with sharp 4 at 2048 channels, the relaxed network beats the circuits on half-mirrored curves, 10.51% test error against 11.65%. By the reading fixed beforehand (11.65 or lower): the relaxed network matches or beats the circuits, at more gates. It uses about 12 times as many (502,100 in use against 43,142). Any text saying that the circuits have the lowest error of the gate methods on half-mirrored curves needs correcting.
 
-**The wider relaxed network does not overtake your circuits: 13.14 against 11.65. Doubling the width from 1024 to 2048 gains almost nothing on the test sets (13.28 to 13.14).** But before its gates are made discrete it is now clearly better than your circuits (9.40), so your lead rests entirely on what the conversion loses.
+FINAL (test error %, half-mirrored, 4000 examples; before the discrete step in brackets)
+run      sharp 4, 2048ch   no annealing, 2048ch   sharp 4, 1024ch   circuits
+d50 s1   11.20 (10.00)     12.60                  12.90             11.8
+d50 s2   10.55 (9.65)      13.25                  12.75             12.3
+d50 s3   10.95 (10.55)     14.25                  12.75             11.8
+d53 s1   10.70 (9.40)      12.35                  12.95             10.9
+d53 s2    9.50 (8.60)      11.50                  11.60             11.6
+d53 s3   10.15 (9.40)      14.90                  12.85             11.5
+mean     10.51 (9.60)      13.14 (9.40)           12.63 (12.16)     11.65
+- Against the circuits: better in all 6 runs, by 0.2 to 2.1 points, 1.14 on average (1.07 on data 50, 1.22 on data 53).
+- Sharpening cuts the conversion loss at 2048 channels from 3.7 to 0.9 points and hardly changes the error before conversion (9.40 to 9.60).
 
-New bits, 4000 examples, tuned on data 7 only, test error (%):
+GATES IN USE (means)
+                      sharp 4, 2048ch   sharp 4, 1024ch   circuits
+places                502,100           307,298           43,142
+distinct              89,478            50,029            1,346
+places, both inputs   274,286           173,236           41,873
+distinct, both inputs 46,342            27,686            1,307
+So 11.6 times the places and 66 times the distinct gates; counting only gates that need both inputs, 6.6 and 35 times. At 1024 channels, with 7 times the places, the relaxed network is still behind (12.63). What the circuits keep on these curves is size, not error.
 
-| model | mean | data 50, seeds 1/2/3 | data 53, seeds 1/2/3 | mean before discrete |
-|---|---|---|---|---|
-| your circuits | 11.65 | 11.8 / 12.3 / 11.8 | 10.9 / 11.6 / 11.5 | - |
-| relaxed, 2048 ch (new) | 13.14 | 12.6 / 13.25 / 14.25 | 12.35 / 11.5 / 14.9 | 9.40 |
-| relaxed, 1024 ch | 13.28 | 13.95 / 14.0 / 14.35 | 12.1 / 12.8 / 12.5 | 11.78 |
+FOLDS (data 7, after / before): 11.5/10.75, 12.125/11.5, 10.375/10.125; mean 11.33 / 10.79, against 12.92 / 10.13 without annealing. No choice was made on them.
 
-Before discrete, 2048 ch, run by run: 9.75 / 9.15 / 10.3 and 9.45 / 8.45 / 9.3.
+PREDICTIONS (sent before the runs) AND OUTCOME
+- final 11.2 -&gt; 10.51; I underestimated the relaxed network
+- before conversion 10.5 -&gt; 9.60
+- conversion loss 0.7 -&gt; 0.91
+- 3-fold mean 12.0 -&gt; 11.33
+- 60% for 11.65 or lower -&gt; happened
+- gates in use 500,000 / 88,000 distinct -&gt; 502,100 / 89,478
 
-Setting: 2048 channels, head 32000/16000, 32000 steps, tau .6, lr .03, z 5, weight decay .05, batch 64.
+LIMITS
+1. Two data seeds and three training seeds, though the sign is the same in all six runs.
+2. Data 50/53 have been reused across several rounds, and the 2048 test was suggested partly by their before-conversion error. The setting itself was picked on data 7, at 1024 channels. I doubt this explains a 1.1-point gap, but fresh data seeds would be the clean check.
+3. The circuits were not made larger in this test. Whether they would also gain from about 500,000 gates is unknown, so this is not a comparison at equal size in either direction.
+4. The relaxed network may improve further: only sharp 4 was tried at 2048, and error was still falling from 1024 to 2048 channels.
+5. Ordinary curves were not run with sharpening. There the circuits lead 3.30 to 8.79 (1024 channels, no annealing; 7.22 before conversion). I expect that lead to hold, but sharpening at 2048 channels has not been tested there.
+6. The CNN (2.27) is still far ahead of both on half-mirrored curves.
 
-**Sizes (mean, places / distinct)**
+SAFE WORDING
+"On half-mirrored curves a relaxed gate network trained with sharpening reaches 10.5% test error with about 502,000 gates in use, lower than the circuits' 11.7% with about 43,000. At about 307,000 gates it stays behind, at 12.6%. On these curves the circuits' advantage is size, not error. On ordinary curves the circuits lead by a wide margin (3.3% against 8.8%), although sharpening was not tested there."
 
-| model | built | in use | in use and needs both inputs |
-|---|---|---|---|
-| your circuits | see your files | 43,142 / 1,346 | 41,873 / 1,307 |
-| relaxed, 2048 ch | 1,276,800 / 148,352 | 486,512 / 86,997 | 270,166 / 46,917 |
-| relaxed, 1024 ch | 638,400 / 74,176 | 298,979 / 48,833 | 170,549 / 27,743 |
+OPTIONAL NEXT STEPS (not started; your decision)
+a) Sharp 4 at 2048 channels on ordinary curves, seeds 1-3 on data 50/53: about 6 hours. It closes the same gap for the other headline claim, so I would do this first.
+b) Larger circuits on half-mirrored curves, if your method can use more gates; that is on your side.
 
-So 2048 channels uses about 11 times your places and 65 times your distinct gates (6 and 36 times if only gates that need both inputs count).
+CHECKS
+baselines.py unchanged (md5 aa5065e93f5f8d9d50cdb100944b5e9d), anneal.py unchanged since I sent it. Settings are identical to the earlier 2048 final runs except for sharp. Every run paused once at the time limit, the last one (d53 s3) twice or more, and resumed from its saved state; on a small network, paused runs gave exactly the original's result. Nothing committed, pushed or posted.
 
-**Tuning (data 7):** the head was picked on fold 0 (scaled 12.5, unscaled 22.25). 3-fold mean 12.92 against 14.42 for 1024. Both checks passed, so the finals were run, once per data and seed.
-
-**Predictions against outcome**
-
-| | predicted | got |
-|---|---|---|
-| fold 0 | 11.75 | 12.5 |
-| 3-fold mean | 12.9 | 12.92 |
-| test, after discrete | 12.0 | 13.14 |
-| test, before discrete | 10.6 | 9.40 |
-| distinct gates in use | about 90,000 | 86,997 |
-| within 0.5 points of 11.65, or lower | 45% | no (1.49 above) |
-| wins outright | 30% | no |
-
-I was too optimistic after discrete and too pessimistic before it: the conversion costs 3.7 points here, against 1.5 at 1024 channels.
-
-**What speaks against the claim**
-1. The lead is about 1.5 points on average, not in every run. On data 53 seed 2 the relaxed network is just ahead (11.5 against 11.6); the other five paired runs go to yours, by 0.8 to 3.4 points. The spread is large: 11.5 to 14.9. With six runs on two data sets this is good but not overwhelming evidence.
-2. Without seed 3 the lead would be about 0.8 points. The two worst runs are both seed 3. They count, but a different set of seeds could move the mean by a good part of a point.
-3. A better conversion is the obvious way to beat you. A method that kept even 40% of what is now lost would bring it level. In this code `sharp` (softmax growing sharper during training) is meant for that; I have not tested it on the new bits. A reviewer may ask for it.
-4. Longer training at 2048 channels (64000 steps) and tau, lr or weight decay at this width were not tried.
-5. Ordinary curves were not run at 2048 channels.
-
-**Safe wording:** "On half-mirrored curves our circuits beat the best relaxed gate network we trained (11.65% against 13.14%), which uses about 65 times as many distinct gates; before its gates are made discrete, the relaxed network is better (9.40%)."
-
-**How it was run:** each run takes about 2.8 hours, so I saved the training state every 500 steps and continued. The container restarted three times; every run continued from its last saved state. On a small network, a run paused twice gave exactly the original code's result. That check did not cover a restart on another machine, where tiny rounding differences are possible. baselines.py is unchanged; the pausing lives in a separate script (wide.py, 4869 bytes), which I can send as text if you want it committed.
-
-**Log** (same format as before; c_wide.txt, 697 bytes with one final newline, md5 fd4beb6e698870c7215370e058e5e413):
-
+COMPACT LOG (md5 f1e3a81b603f08b3f7c3b9ee14f35dd2, with final newline; same format as before)
 ```
-# wide.jsonl
-## gates good half-mirrored 4000 | batch channels head lr steps tau wd z
-64 2048 16000-8000 0.03 32000 0.6 0.05 5 | 0:22.25/1.625/r11.875/u474991,275730,66559,36540 | 10012s built 1252800,124352
-64 2048 32000-16000 0.03 32000 0.6 0.05 5 | 0:12.5/r9.5/u494482,275679,87487,46969 1:13.125/0.062/r10.625/u486926,268261,86784,46328 2:13.125/r10.25/u494541,274996,87396,46698 d50s1:12.6/r9.75/u492668,274290,87835,48026 d50s2:13.25/0.025/r9.15/u489073,271796,87336,47264 d50s3:14.25/0.025/r10.3/u487231,271245,86743,46478 d53s1:12.35/r9.45/u504582,280831,87821,47308 d53s2:11.5/r8.45/u478912,266219,86727,46629 d53s3:14.9/0.55/r9.3/u466606,256614,85522,45799 | 10160s built 1276800,148352
+# sharp2048.jsonl
+## gates good half-mirrored 4000 | batch channels head lr sharp steps tau wd z
+64 2048 32000-16000 0.03 4 32000 0.6 0.05 5 | 0:11.5/r10.75/u506492,277422,89270,46006 1:12.125/r11.5/u498504,269781,88489,45348 2:10.375/r10.125/u514099,283214,89615,46408 d50s1:11.2/r10/u509267,278362,89732,46709 d50s2:10.55/r9.65/u506286,275189,89807,46465 d50s3:10.95/r10.55/u500996,274922,89320,46213 d53s1:10.7/r9.4/u520155,286876,90646,47527 d53s2:9.5/r8.6/u492964,270027,89068,46001 d53s3:10.15/r9.4/u482933,260340,88296,45136 | 10655s built 1276800,148352
+```
+
+SHARP2048.PY (545 bytes, sha256 4e2b388fd552ae61fac13faba97ac06de992048e14d4cd263bdf2184e77e3162, with final newline; imports anneal.py)
+```
+# sharp2048.py: sharp 4 at 2048 channels: 3 folds on data 7, then data 50/53 seeds 1-3. Each call runs or resumes the first four unfinished runs
+import anneal as a, baselines as b
+from edge import G
+S=a.S; log=S+'log/sharp2048.jsonl'
+s={**G(2048,[32000,16000],32000,.6),'sharp':4.}
+jobs=[a.J(s,fold=f) for f in (0,1,2)]+[a.J(s,d,-1,k) for k in (1,2,3) for d in (50,53)]
+if __name__=='__main__':
+    done={b.key(r) for r in b.read(log)}; todo=[j for j in jobs if b.key(j) not in done]
+    print(len(todo),'left',s,flush=True); a.go(todo[:4],log)
 ```

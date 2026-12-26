@@ -80,3 +80,5 @@ COMPACT LOG (md5 587edd116d14ee7ea760109a60006a3a, with final newline). Runs are
 ```
 
 anneal.py (3464 bytes, sha256 9c7347f45863cc9976dfb10fd2af84b5cde541fe6a5bf9a1c20324f0cba7c423, with final newline) is ready; say so if you want it as text for committing, as with wide.py.
+
+# CORRECTION (26 Dec): "the circuits win over every gate network" no longer holds on half-mirrored curves. With sharpening at 2048 channels the relaxed network has 10.51 against 11.65 %, with about 12 times the gates in use. See relaxed_2048.txt.
