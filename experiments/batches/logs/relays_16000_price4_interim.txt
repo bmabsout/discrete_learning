@@ -1,0 +1,12 @@
+# relays_16000_price4_interim, report of the batch session
+
+Interim, mirrored 16000: one of the eight runs, generic --carry 3 --price .4 seed 2, has no result.
+- Try 1 was lost to a container restart about 55 min in.
+- Try 2 ran alone and was stopped at the 2 h limit (22:16-00:16 UTC). The code can't resume, and 2 h is both your limit and the longest a tracked task can run here. At price .1 the same seed took 6808 s alone.
+I am not trying it a third time unless you ask; same command, no guarantee it fits. The other choice is to leave (b) at one seed.
+
+Done so far (seed 1 only):
+- (a) told, --way two --zones 5: test 2.9%, train 1.0%, 8074 nats, 1888 different gates, 3174 s.
+- (b) generic --carry 3 --price .4: test 3.3%, train 1.7%, loss 2855, 662 nats, 1351 different gates, 5964 s. Main zones: 20% exactly upside down, 80% left, 0% right. That already fails my prediction 5 (both seeds at least 80%).
+
+Running now: told two s2 with told windows s1. Then told windows s2 and no relays --price .4 s1, s2. The full report, with the predictions scored and the relays_told.py diff, comes when those end, roughly 03:30 UTC.
