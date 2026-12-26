@@ -1,0 +1,18 @@
+# compose_bounds_fix, report of the batch session
+
+COMPOSITION: fix for the out-of-bounds access in compose.py, and what it means for my results.
+
+The fault is real, but it is on another line than the one suspected. It is a read only; I found no write outside an array.
+- Place: `order_body`, the readiness test (`if s &gt;= ITEM and left[(s - ITEM) // OUT]`, line 525 of the old file), reached from `add_call` in `move_call`. Found by saving the state before failing steps and replaying them in plain Python; the replays that reproduced the failure all ended on this line. With only the suggested change (skip dead ports in the loop for how == 2) the same runs still went out of bounds.
+- Cause: a new trial call can get an argument that refers beyond the last item of the body. My reading is that it is copied from a run that nobody needed.
+- Effect: if the stray byte is false the call is tried and place() turns that argument into 0; if it is true the trial is rejected. In both cases total() judges a valid program, so every reported total and error rate is correct for the program it belongs to. But the search takes another path.
+- The loop you suspected had 0 stray reads in the 12 reported settings (100 s or less each) counted so far.
+- The lists of 300 runs cannot overflow at PORT = 20: `buses` checks the limit everywhere except in the loops over ports (at most 21 entries). The size is now 280 + PORT, still 300 here.
+
+Checks of the new file: `check` "all equal"; `check` with NUMBA_BOUNDSCHECK=1 "all equal"; 76 library runs of up to 15 s with bounds checks, 0 errors (old file: 6 of 29 failed).
+
+DO RESULTS CHANGE? Single runs do. Same seeds and a fixed number of steps, old against new, first 14 pairs: 5 end at another total, in both directions (nested seed 3 with library 947 old, 1405 new; seed 6 with library 2155 old, 1710 new), and 1 ends... see the count below. Stray reads per run in reported settings: 0 to 1274, 0 to 293 of them true. The arm without definitions makes no calls and is not affected. I expect the conclusions to stay, but have not shown that. So I repeat ALL reported descent runs that may use calls (nested, flat, with library, known start), same seeds, with the new version; only these will be reported as results, whatever they say, and the old ones will be shown beside them as a second sample. About 4 to 5 hours of batches for the repeats, before the opponent, price 0 and network runs.
+
+Please do not quote yet anything from the old version for arms with definitions.
+
+New sha256 of compose.py: 0e2a85b51cc3eb9114c5631302d887a5fadc0089dbd39c40f7c29d5eca5e9e23. The change against 6c953644e700… follows in the next message. I commit and push nothing.
