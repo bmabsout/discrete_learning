@@ -1,0 +1,19 @@
+# shared_known_network_finds_it, report of the batch session
+
+STAGE 3, PART B: THE REAL NETWORK FINDS THE PART. Your condition was right, and my light tuning (500-1500 steps) would have given a false claim.
+
+Seed 7, matched world, both layers learned together from nothing, 16 units, rate .03, constant. Each cell: held-out error | "is there an LL" error (blind 50, known answer about 4; known answer held-out 11.0)
+steps      3000          6000          12000         24000
+start 0    23.3 | 23.9   20.1 | 19.3   15.1 | 10.7   11.0 | 6.5
+start 1    34.0 | 47.9   33.8 | 47.4   32.3 | 43.1   21.4 | 20.2
+start 2    33.7 | 47.9   26.0 | 33.0   19.0 | 19.7   11.3 | 6.4
+start 3    19.9 | 19.6   20.4 | 20.7   13.3 | 8.8    running
+It is still falling at 24000, so I double to 48000. A start costs about 13 minutes for 24000 steps, against 30-40 s for one start of the learned tables (both on one CPU, machine shared).
+The binary network does not move so far: held-out 32-34, LL 44-49 at 24000 in 3 starts (start 1, the last to move, is at 31.8 | 44.3). It gets the same doubling.
+
+B6 ("learned better than BOTH networks", 5 of 6 seeds): new probability .05, was .8. I give it before looking at the scored table results. Seen so far, only through progress lines: a few pieces of seed 230 (known, g1given, kept, votes given) and one 5-task start each of seeds 230-233 at most; none of the 40-task results that decide B6.
+Split into its halves, for you to register if you want: learned better than the real network in at least 5 of 6: .05. Learned better than the binary network in at least 5 of 6: .8.
+
+This also changes the half page I sent with part A. I argued against soft tables because the real network sat at the blind level. That argument is gone: something soft, trained together and long enough, does find both layers here. So the soft start deserves a place as a fourth arm in the next step: both tables as rates between 0 and 1, sharpened together, then read as tables. I would add it unless you object.
+
+Seeds 236-241 noted as taken; I will ask before using 242 and up.
