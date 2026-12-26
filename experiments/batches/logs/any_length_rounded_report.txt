@@ -38,3 +38,9 @@ So the held-out error at training length is truly 0 and cannot show the holes.
 Predictions: right on a + b 500 (rounded = ours) and on the states. Wrong: I expected some rounded seeds right with wrong outputs (none), and ours at 4 of 8 on adders 2 with 50 examples (8). I expected 3 / 6 / 8 for the rounded network on a + b (8 / 8 / 8), so I underrated it there.
 
 Next, unless you say otherwise: parities 5 and delay 4 (running), then more updates for the rounded network on adders 3 (your rule: its error may still be falling, and this is the task where ours stands alone), then ALiBi, full check, final report with the file. New file with the modes `fewer` and `states`: sha256 7c41284b7196109bafa3883f3a2012cfa4f0f9d844daa7d74f1beddb5b340c35; only the new parts of the check have been run on it. Tree clean, no commits.
+
+# Corrections sent by the session one minute later (no count of "right everywhere" changes)
+Adders 3, middle wrong outputs at 100 times: 22 %, not about 34 %. Seconds per training: 405-466, but 168 on adders 3 (32 units there, 128 elsewhere).
+Tuning time of 80-100 min holds for a + b, adders 2, parities 2 and 3. States on parities 3: right in at least 99.988 % of visits.
+It had NOT predicted "rounded = ours on a + b"; what it had predicted (90 % of seeds right at training length are right everywhere; right less often than the GRU) was wrong:
+20 of 38 such seeds (53 %) are right everywhere, and the rounded network is right at training length at least as often as the GRU on every task.
