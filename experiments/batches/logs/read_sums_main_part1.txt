@@ -36,3 +36,6 @@ ASKING, now 12 of 12. Pairs until one answer is left, most disputed against rand
 Predictions (e): median at most 4: right, 3.5. Random at least twice as many: right in the 5 runs that asked at all. Right answer in at least 5 of 6: right.
 
 Noted for after the main batch: random among disputed pairs only, and 12 against 24 starts on 7 seed 2. The batch goes on unchanged: rest of seed 3, control, 1000 and 16000 pairs. Nothing committed or pushed.
+
+# CORRECTION (26 Dec, 08:18 UTC): the wrong gate programs HAVE 136 to 146 nats; they are one gate (10 nats) shorter than the shortest right one known on data 50
+# and equally short on data 98, where the search plays a part too. See read_sums_program_lengths.txt.

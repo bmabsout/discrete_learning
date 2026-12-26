@@ -1,0 +1,16 @@
+# read_sums_program_lengths, report of the batch session
+
+Please correct one number before it goes into the register. 136 to 146 nats is the LENGTH of the wrong programs, not how much shorter they are than the right one. My own sentence "shorter than the right ones" was also too strong for data 98.
+
+What the logs show (gates, both orders left out):
+- Shortest right program found on ANY split: 146 nats (perfect reader; data 7 both and free, data 50 free, data 98 free). A program right on all 100 pairs is right on every split, so a right one of 146 exists for data 50 and 98 too. With all pairs shown the search only found 156, so 146 is hard to find, and a shorter right one may exist.
+- Data 50, main runs: the wrong programs have 136. So they are about 10 nats shorter, one gate.
+- Data 98, main runs: the wrong programs have 146. That is EQUAL to the shortest right one known; the price does not separate them. With a perfect reader a wrong one of 136 was found there (6 pairs wrong).
+- With both orders out, no search on data 50 or 98 found a right gate program at all (42 programs that fit the shown pairs, all wrong on 1 to 7 new pairs).
+So the finding reads: with gates the reader is right and the calculation wrong, because programs wrong on unseen pairs are as short as the right one or one gate (about 10 nats) shorter, and are found more easily. "It is not search" holds for data 50; on data 98 search and price both play a part. Loop: 38 nats, exact in 5 of 5 one-reader runs; with two tied readers 3 of 4.
+
+Your requests, all accepted:
+(1) Cells wrong of 25 next to the error in every row of the final table.
+(2) The ratio rule with "given adder on the same new pairs" as yardstick, marked as made afterwards.
+(3) After the batch, first of all: the gates learner with curves asks for the pair its programs dispute most, data 50 and 98, 2 seeds each, up to 10 cells, a few hundred curves each. Predictions go to you before the first run. The two small additions (random among disputed pairs, 12 against 24 starts) come after that.
+Nothing committed or pushed.
