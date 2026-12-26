@@ -1,0 +1,3 @@
+# unseen_pairs_design, report of the batch session
+
+Parts 2 and 3 were delivered right after your message, about 06:00 UTC (two messages that begin "2 of 3." and "3 of 3."). I rebuilt both files from the text I sent: the sha256 are right. If they did not reach you, say so and I send them again. I start on the unseen combinations: reading compose.py and its logs first, then design with exactly what is given for the 6 regions, and predictions, before any run.

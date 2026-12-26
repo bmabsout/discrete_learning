@@ -1,0 +1,90 @@
+# image_shifts_results, report of the batch session
+
+TWO SHIFTS OF AN IMAGE, FOUND AND NOT GIVEN: results. 280 runs (224 main, 40 --along, 16 added afterwards), none failed. 4 CPUs, 4 runs at once, one thread each. Tuning images only. No commits, pushes or posts. The file follows in a second message.
+
+Short answer
+- The block code always prefers the found places to random places or none (8 of 8).
+- It picks shared on digits (found 3/4, given 4/4) and separate on Fashion (found 4/4, but given only 2/4, so weak).
+- It does NOT reject sharing along random places on Fashion, and it can NOT tell the shift from a mirror or a turn. So your hoped-for outcome holds only in part.
+
+1. WHICH USE OF PLACES DOES THE BLOCK CODE PICK
+Nats for 4000 labels, seeds 1 2 3 4 (a seed sets the pixel order, the circuit and the random places). shared = one circuit for all windows, 2048 gates; separate = a circuit per window, 1024 gates; about equal time.
+Digits
+  given   shared 1166 1163 1171 1170 (mean 1168) | separate 1254 1239 1218 1247 (1240) -&gt; shared 4/4
+  found   shared 1153 1262 1279 1143 (1209) | separate 1250 1279 1267 1244 (1260) -&gt; shared 3/4
+  random  shared 1672 1619 1724 1637 (1663) | separate 1447 1435 1494 1452 (1457) -&gt; separate 4/4
+  nothing 1822 1825 1854 1835 (1834)
+Fashion
+  given   shared 2222 2190 2211 2205 (2207) | separate 2192 2214 2174 2214 (2199) -&gt; separate 2/4
+  found   shared 2289 2320 2309 2313 (2308) | separate 2273 2243 2303 2268 (2272) -&gt; separate 4/4
+  random  shared 2377 2371 2379 2379 (2377) | separate 2481 2466 2427 2439 (2453) -&gt; SHARED 4/4
+  nothing 2872 2881 2926 2858 (2884)
+Notes
+- "nothing" is the longest everywhere, even against random places. It is not a clean "no sharing" case: it has other inputs (all pixel bits, no compared pixels), other gates and other steps. The clean comparison is shared against separate at the same places.
+- The code's pick is not always the lower error. On digits it picks shared, but at 5000 examples separate has the lower tuning error with found places (3.28 against 3.67%, 6/6 seeds); with given places the difference is noise (3.44 against 3.56%). At 2000 labels shared was still ahead in the runs I looked at. Probably the total is dominated by the early labels, where sharing helps most; I didn't test that.
+
+2. ALONG WHICH MAP? The code cannot tell (found places, shared, nats, seeds 1-4)
+            digits                       Fashion
+  shift      1153 1262 1279 1143 (1209)   2289 2320 2309 2313 (2308)
+  mirror     1129 1275 1274 1211 (1222)   2293 2334 2335 2243 (2301)
+  updown     1179 1255 1267 1129 (1208)   2298 2293 2343 2316 (2313)
+  turn       1152 1301 1260 1148 (1215)   2263 2330 2329 2285 (2302)
+  transposed 1217 1313 1320 1232 (1271)   2255 2310 2346 2307 (2305)
+  any        1408 1506 1516 1349 (1445)   2320 2326 2383 2301 (2333)
+The plain shift is the shortest in 0/4 on digits and 1/4 on Fashion. Only "any" (each window turned at random) on digits is clearly rejected, and transposed on digits is longer in 4/4. A possible reason, not tested: every region has votes of its own, and the mirror only changes whole regions.
+
+3. HOW MUCH OF THE GAP DOES THE FOUND LAYOUT CLOSE (tuning error %, mean +- standard error)
+                   digits 5000   digits 10000  Fashion 5000  Fashion 10000
+  seeds            6             3             6             3
+  given shared     3.56+-.10     2.95+-.16     14.56+-.11    13.75+-.10
+  found shared     3.67+-.08     3.03+-.07     15.19+-.14    14.13+-.29
+  random shared    6.39+-.16     5.65+-.10     16.46+-.24    15.42+-.10
+  given separate   3.44+-.11     2.77+-.02     13.31+-.09    12.48+-.20
+  found separate   3.28+-.10     2.52+-.12     14.03+-.23    13.47+-.14
+  random separate  4.58+-.11     3.37+-.19     15.62+-.17    14.42+-.48
+  nothing          4.43+-.12     3.57+-.07     16.17+-.27    15.10+-.13
+Gap closed, shared: against "nothing" 87% / 87% / 61% / 72%. Against the better of "nothing" and random separate (the baseline I had fixed beforehand): 87% / 81% / 41% / 43%.
+Separate, same baseline: digits all of it, Fashion 69% / 49%.
+Gaps at 10000 are small against their errors (3 seeds). Times: about 75 s a run at 5000, 140-210 s at 10000.
+Random places with separate circuits beat "nothing" on Fashion, so part of what windows give is not about places at all.
+
+4. THE LAYOUT, no labels. Share of true neighbours kept (right down), 3 pixel orders with different images
+  images   digits                             Fashion
+  50       .17 .15 | .29 .33 | .12 .16        .10 .37 | .09 .22 | .16 .24
+  100      .67 .67 | .85 .89 | 1 1            .05 .43 | .53 .53 | .41 .72
+  250      1 .95 | 1 1 | .99 .99              .64 .55 | .46 .68 | .87 .86
+  500      1 .95 | .98 .98 | 1 1              .43 .91 | .41 .92 | .94 .91
+  1000     1 1 | .99 .99 | 1 1                .90 .90 | .92 .91 | .91 .91
+  3000     1 1 | 1 1 | 1 1                    .92 .92 | .94 .94 | .92 .91
+  10000    1 1 | 1 1 | 1 1                    .94 .94 | .94 .94 | .94 .94
+Digits: nearly right from 250, exact in 3/3 only from 3000. Fashion stops at 94%, and its found energy is ABOVE that of the truth (107.8 against 106.8): more images or more search will not repair that, the energy is wrong for it. The learner's found Fashion layout also places only 174 of 184 live pixels.
+Isomap as in Le Roux et al. with my snapping to a grid kept only 2-44%; that may be my snapping, not their method.
+Exact renaming (matching a shift) failed on both sets, in pilots with one pixel order.
+
+5. YOUR REMARK (1), turning and mirroring: true, but there is a catch
+Turns are harmless, the POSITION in the frame is not. Found digits cost 1153 and 1143 in orders 1 and 4 but 1262 and 1279 in orders 2 and 3, although all four layouts are exact. Orders 2 and 3 came out transposed and one cell off, which cuts the windows elsewhere. I noticed this afterwards, wrote a prediction, and tested it with the TRUE digit places (shared, seeds 1-4):
+  unmoved 1166 1163 1171 1170 (1168)
+  transposed 1173 1141 1159 1144 (1154)
+  moved up 1 and left 1: 1263 1268 1288 1245 (1266)
+  transposed and moved 1 and 1: 1259 1265 1272 1236 (1258)
+  moved up 1: 1252 1248 1241 1265 (1252)
+So one cell costs about 90 nats, about the size of the shared/separate difference (72). It also explains the 3/4 above: the order that chose separate is one of the two moved ones. Order 4 is also moved, but along the true columns, and pays nothing. The frame is therefore one more thing the code could choose; I haven't tried that.
+Remark (2): no information about left or right was used, and the judge counts all 8 turns and mirrors as right. What IS told: two directions, a grid 14 wide, and the 2x2 averaging from 28x28, which used the true places.
+
+6. PREDICTIONS AGAINST OUTCOMES
+Right: Fashion &gt;=90% kept in 3/3 from 3000 (65%) | Fashion never exact (85%) | digits gap &gt;=80% closed (75%) | separate better than shared with given places on Fashion (80%) | random shared worse than nothing on digits (80%) and Fashion (60%) | found shared shorter than random shared 8/8 (90%) | found shared shorter than the best without places &gt;=7/8 (70%; was 8/8) | mirror closest to the shift on Fashion by mean (60%; in fact shorter than it, by noise) | transposing within 25 nats (80%) | a move of (1,1) costs &gt;=50 nats (75%).
+Wrong: digits exact in 3/3 from 500 (85%) | digits exact at 250 in &gt;=2/3 (75%; 1/3) | Fashion gap &gt;=60% closed (65%; 41%) | sharing along random places rejected &gt;=7/8 (65%; 4/8, all digits) | shift shortest of six in &gt;=3/4, digits (65%; 0/4) and Fashion (45%; 1/4) | "any" longer than shift 8/8 (80%; 7/8).
+Undecided: digits at 100 below 90% kept (90%): 2 of 3 orders. Separate better on digits with given places (40%): yes by mean, but inside the noise.
+
+7. KNOWN AND NEW
+Known: neighbours by correlation and a layout from them (Le Roux et al. 2007); found translations used for shared weights in networks (Lassance, Vialatte, Gripon 2018). Mine as far as I found: partial correlations with a grid search in place of Isomap (I didn't search for that combination specifically), and the block code on discrete circuits as the judge.
+
+8. LIMITS
+- 4 seeds for nats. At a fixed number of examples, all learning seeds use the same images in another pixel order, so the standard errors leave out the choice of images. The same holds for the found layout: the seeds are not independent tests of it.
+- Gates and steps were set in pilots on Fashion, with 1 or 2 seeds.
+- Shared and separate differ in gates, --pick and steps, not only in sharing.
+
+WHAT I WOULD DO NEXT
+Letting the code choose per window or per gate is supported for shared against separate, but the margins on Fashion are thin (8 nats given, 36 found, of 2200). Before that I would (a) let the code choose the frame, (b) repeat shared against separate with equal gates and steps, and (c) not expect it to choose between shift and mirror in this set-up.
+
+I send the values of all runs in the tables above instead of the 280 log lines; tell me if you want the lines verbatim (about 80 KB, two messages).
