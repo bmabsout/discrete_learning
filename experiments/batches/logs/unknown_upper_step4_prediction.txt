@@ -1,0 +1,11 @@
+# unknown_upper_step4_prediction, report of the batch session
+
+STEP 4, predictions before it runs. S's true calls 4 and 2 are given as lists, S's entries are not. From each start table of A: flip the entry (then pairs) that gains most in the exact likelihood until nothing gains.
+- From the 10 best tables with coins: &gt;= 5 of 10 reach the adder's value or the adder up to names, in &gt;= 4 of 6 instances (60 %).
+- Your control, 30 random tables per instance: &gt;= 20 % of the 180 starts reach it (50 %). In that case restarts of A could replace the shortlist, but not the search for S's calls.
+
+One thing I had missed in the design: flipping x alone is not a free change of names once S is ONE table used in several calls, unless each output of S always feeds the same port. In this task that can be arranged (every adder gets one output 0 and one output 1); in general both versions of a table must be tried. The learner will do that.
+
+The soft opponent will be built on the same engine and given the same care: A and S as rates, em with the open inputs as coins, S's calls searched exactly as in the main arm, random restarts, own settings tuned on the same six instances. Without a search for the calls it would have no chance, and that would not be a fair opponent.
+
+Order: second half of (a), step 4, soft opponent, learner, freeze, then your registration before 34-37 are touched. Nothing committed, pushed or posted.
