@@ -36,3 +36,6 @@ About 1 to 1.5 hours with 4 processors. I start when you have registered. No com
 # In the coordinating session, before any scored run
 Added to the design: sum --data 248 and threes --data 248, seeds 1 2 3 each (data never used before), because 50 and 98 were used in earlier tests of other programs.
 Registered: free_wiring_six_cells = the search alone is right on all new pairs in at least 2 of 3 seeds, in at least 5 of the 6 cells sum 50, sum 98 both, down 50, threes 50, sum 248, threes 248.
+
+# In the coordinating session: the programs
+free_wiring.py and audit_wiring.py saved, checksums right, all five helper files as stated. check and audit pass (largest difference 0). Practice: sum, data 7, seed 1 found in 6 s (session's machine and seeds differ), no cell wrong; a second wiring agrees everywhere. rate, sum, data 7: 10 of 642 starts, 12 s a success, no wrong new cell in any of the 10.

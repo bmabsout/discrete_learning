@@ -1,0 +1,15 @@
+# arc_nca_tune, report of the batch session
+
+arc_nca_tune. The score run has started (checksums OK, order changed as agreed before any score task was opened). NCA on the 85 tune tasks, about 10.6k parameters, 1 / 2 guesses:
+plain | 9 / 12 | fits 56, of these wrong 47 | 190 s per task
+8 symmetries (chosen by the rule) | 16 / 17 | fits 51, wrong 36 | 156 s
+8 symmetries + renamed colours | 0 / 0 | fits none | 105 s
+The paper reports 23 of 172 (13 %); ours has 20 % on tune, so this opponent is not weakened. Different from the paper: 8 rollouts per pair and step instead of 128, and two guesses. The colour variant renames ALL ten colours, background included; then a fixed output colour cannot be known, so 0 says that this augmentation is wrong for these tasks as I built it, not that colour names are worthless. I did not repair it.
+
+THE FOUR LINE TASKS
+d06dbe63 (staircase, a phase): SOLVED by the plain NCA, first guess. Not by the one with symmetries, not by ours, not by the trees. One seed, so it is one hint that a hidden state is what is missing there; it is also the task where our point would be to do it better or from less, not to do it at all.
+508bd3b6 (line turning at a wall): both variants fit the pairs, both wrong on the test.
+b782dc8a, d22278a0: not even fitted by either.
+Of the 17 tasks of the chosen NCA, ours has 15, and one (e73095fd) is solved by neither ours nor the trees.
+
+Score table follows as soon as it is in, about 2.5 h.

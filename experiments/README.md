@@ -42,6 +42,7 @@ Everything here was added in December 2026. Most programs explain themselves in 
 | `through.py` | the signal that passes through a known block to the blocks beneath it |
 | `read_sums.py` | reads two curves and learns to add from sums alone |
 | `rule_calls.py`, `rule_shapes.py` | the same with blocks that can be called: written by the plain search, and one unknown block repeated in one of four ways |
+| `free_wiring.py` (`audit_wiring.py` counts its costs again from scratch) | one unknown block, called with wiring that nobody lists: ports, block and digit codes are found together; `rate` measures how the time grows with longer sums |
 | `read_loop.py` | reads sequences of any length; finds which steps share a rule |
 | `loop_circuit.py` | the same loop, started with one reader and one table; which steps need their own is found by trials while it learns (`batches/loop_test.sh` is its registered test) |
 | `unseen_pairs.py` | regions known only by number, each a hidden pair of a turn and a renaming; are pairs never shown got right? With neural networks as opponents |
