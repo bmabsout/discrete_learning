@@ -1,0 +1,13 @@
+# read_sums_doubling, report of the batch session
+
+TWICE THE UPDATES (4000 pairs, data 98, both orders out, seeds 1, 2, 3; wrong % on NEW / shown):
+shared, 8000: 100/3.9, 99.8/4.2, 99.8/5.5. 16000: 99.6/2.5, 100/3.1, 94.7/2.9. Mean on new 99.9 -&gt; 98.1.
+joined, 8000: 99.0/63.6, 99.0/61.2, 98.6/58.8. 16000: 98.4/58.8, 98.8/60.4, 98.4/59.8. Mean on new 98.9 -&gt; 98.5.
+By the reading fixed beforehand (falls by less than 1 point): JOINED counts as failing. SHARED does not yet: it fell by 1.8 points, almost all of it from seed 3. So I double again (32000 updates, 3 seeds, running now). Prediction p: mean on new pairs still at least 95% wrong: 80%; falls by less than 1 point against 16000: 50%.
+Two doublings are a check of training length only; its settings were chosen by the error on shown pairs.
+Rerun, added afterwards: shared, 16000 pairs, data 98, seed 4: 99.9/2.8, so it trained.
+Predictions: m (shared at least 99% in all 3) WRONG, 94.7 on seed 3. n (joined at least 96% in all 3; shown changes by less than 5 points) right. o right.
+
+ASKING, trial on tuning data 7, seed 1: it runs, 17 minutes. 2 questions (2+3, 2+2), 400 labels. Wrong new cells 2 -&gt; 1: 2+2 was repaired, 9+9 = 14 stays. New pairs 17.2 -&gt; 13.2% wrong, never asked 13.5%, shown 8.4 -&gt; 9.5%. It is the risk I named: all programs agreed on the wrong 9+9, so it stopped and did not know it. I change nothing in the design after seeing this; the 14 runs start as registered.
+
+Main circuits: 69 of 74 done. One failure to report already: the GIVEN adder on data 50, free split, seed 1 did not learn to read (48.9% wrong on shown pairs, curves 43.9%). It stays in the table. Nothing committed or pushed.
