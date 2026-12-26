@@ -1,0 +1,183 @@
+# racing_copies_control, report of the batch session
+
+CONTROL DONE: YOUR CONDITION IS MET. Growing blocks alone gain nothing, and C is about as good as its own learner that is told the regions. The registered list for 186-193 is ready (below); I start nothing before your commit.
+
+CONTROL, tuning data 7, 50, 98, test %, mean of 3 (54 of 54 runs, none failed, blocks.log 0153f64a)
+          C     told-blocks  fixed-blocks   told   fixed   zones    D
+one       6.03    5.70          5.70        5.53    5.37    5.80   5.50
+border    6.93    7.13         23.07        7.77   22.87    7.40   6.83
+three     7.47    8.80         36.23        9.50   35.27   12.73   9.97
+aba       6.20    6.90         40.83        8.70   41.17    8.07   6.33
+detail    7.20    7.73          6.90        6.97    6.43    7.50   6.60
+strange   7.07    7.17         12.20        7.73   11.30    8.83   7.10
+random    7.10    6.67         11.13        8.37   10.00    8.00    -
+mean      6.86    7.16         19.44        7.80   18.91    8.33
+fixed-blocks - fixed +.52 +- .29: blocks alone cost a little. told-blocks - told -.64 +- .43. C - told-blocks -.30 +- .12. C - zones -1.48 +- .05.
+(+- is the standard error over 3 data sets, so rough.) On one, fixed-blocks and told-blocks agree in every digit, as they must.
+Predictions: right that blocks alone gain nothing and that told-blocks is near C. I said "about 1 point better than plain told", it is .6. C on random 7.1 instead of 8.3.
+WHAT IT SAYS: C's lead over zones comes from finding the regions AND from its learner; told-blocks is already 1.2 better than zones. So C against zones compares two whole methods, not two ways to search. That C is not worse than told-blocks means that the search costs no measurable error on average. That it is a little better is not explained: C tries more copies and keeps the best, that is my guess, not tested.
+LIMITS: told-blocks may propose settings for whole regions only, 3 data sets, tuning data, on which C was developed (except random).
+SOUND DIVISIONS on random, tuning: 0 of 4 accepted were sound as proposed, yet 2 of 3 ended exact, because pieces were joined later (data 50) or borders moved one by one (data 98). Data 7: never divided.
+Steps tried for these controls: one setting, the same as C's. Processor time, same batch: C 222 s, told-blocks 206, fixed-blocks 161, zones 245, fixed 206, told 169.
+
+REGISTRATION, data 186-193 (seed = data), 7 tasks, 4 methods, 224 runs. Files: registered2.txt 37010ab481c2dff93625c7a31333e86184ca9009fa75192ea5ad06690c3bcf9a made by registered2.py; verdict2.py c1dce98295f426858638c712b5b55003bf8196f090640f3dbcb1f8d3485562db; strange_blocks.py 75babbe6145ac3acad177ac5857a7d5f2a8ac534489703d8270d1e8e1e359edf. All other files as registered at 944069e, C = predict_rule.py 736f74b2 unchanged.
+CLAIM (a): with about 2000 curves C errs less than zones over the 7 tasks. D_s = mean over the 7 tasks of (C - zones) for data set s. Held if mean + 1.895 sd / sqrt(8) &lt; 0.   MY ODDS: 97%.
+CLAIM (b): C is safe with about 2000 curves. All three must hold: (b1) one divided at the end in at most 1 of 8; (b2) three exact in at least 6 of 8 (all 33 positions, so the third region, too: slightly stricter than your words); (b3) on no task is the mean of C more than 1.0 above that of zones, unrounded means of the printed values.   MY ODDS: 45% (b1 60, b2 95, b3 75; b3 can fail on detail).
+All 224 runs must finish, nothing added or replaced, results read only when all are done.
+Reported only: D, told-blocks (a fair "told", with C's learner), sound accepted divisions (sound.py a850804d), false cuts on `one` made and healed on the way, processor time. Predicted means: C 7.4, zones 8.6, D 8.1, told-blocks 7.5.
+Arguments: C, zones and D exactly as on 146-149. told-blocks gets 2680 final steps for about C's time. Expected times: C 271, zones 277, D 241 s as on 146-149, so D has about 10% less; I keep it as it was tested. About 4 hours, in three parts.
+verdict2.py was tried on the log of 146-149: it gives the means that you recomputed.
+
+=====BEGIN registered2.py
+"""The second registered list: python registered2.py &gt; registered2.txt. 7 tasks x data 186-193 (seed = data) x 4 methods at about 2000 curves.
+C: predict_rule.py, frozen, with the arguments it had on 146-149. zones and D: as on 146-149. told: true regions given, C's own learner (strange_blocks.py)."""
+for data in range(186, 194):
+    for task in ('one', 'border', 'three', 'aba', 'detail', 'strange', 'random'):
+        c = f'learn --task {task} --data {data} --seed {data} --examples 2000 --gates 1024 --pick 8'
+        print(f'timed.py strange_predict.py {c} --each 40 --rivals 4 --same 1 --steps 2330')
+        print(f'timed.py strange.py known {c} --method zones --price .1 --steps 3310')
+        print(f'timed.py strange_judge.py {c} --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000')
+        print(f'timed.py strange_blocks.py {c} --method told --each 40 --rivals 4 --same 1 --steps 2680')
+=====END registered2.py
+=====BEGIN verdict2.py
+"""python verdict2.py LOG LIST: the two claims on C. The one-sided 95 % t quantiles are for 3 and 7 degrees of freedom."""
+import re
+import sys
+
+T, M = 'one border three aba detail strange random'.split(), 'C zones D told'.split()
+runs, seen = {}, []
+for line in open(sys.argv[1]):
+    command, out = line.split(' || ', 1)
+    m = 'C' if 'strange_predict' in command else 'D' if 'strange_judge' in command else re.search(r'--method (\w+)', command)[1]
+    if m not in M:
+        continue
+    seen.append(command.strip())
+    key = re.search(r'--task (\w+)', command)[1], m, int(re.search(r'--data (\d+)', command)[1])
+    assert key not in runs
+    found, true = (re.search(name + r' +([A-Z]{33})', out) for name in ('/ zones', '/ true'))
+    runs[key] = float(re.search(r'test ([\d.]+)%', out)[1]), found and found[1], true and true[1], int(re.search(r'processor (\d+) s in all', out)[1])
+want = [w.strip() for w in open(sys.argv[2])]
+if len(sys.argv) &lt; 4:  # a fourth argument: only a try of this program on another log
+    assert sorted(want) == sorted(seen), f'{len(seen)} runs of {len(want)}'
+data = sorted({d for _, _, d in runs})
+n, mean = len(data), lambda x: sum(x) / len(x)
+sd = lambda x: (sum((v - mean(x)) ** 2 for v in x) / (len(x) - 1)) ** .5
+print('data', data, '\ntask    ' + ''.join(f'{m:&gt;8}' for m in M))
+for t in T:
+    print(f'{t:8}' + ''.join(f'{mean([runs[t, m, d][0] for d in data]):8.2f}' for m in M), '  ' + ' | '.join(m + ' ' + ' '.join(f'{runs[t, m, d][0]:.1f}' for d in data) for m in M))
+print('mean    ' + ''.join(f'{mean([runs[t, m, d][0] for d in data for t in T]):8.2f}' for m in M))
+for m in M[1:]:
+    x = [mean([runs[t, 'C', d][0] - runs[t, m, d][0] for t in T]) for d in data]
+    bound = mean(x) + {4: 2.353, 8: 1.895}[n] * sd(x) / n ** .5
+    print(f'C - {m}: {mean(x):+.3f}, by data', ' '.join(f'{v:+.2f}' for v in x), f'sd {sd(x):.2f}, upper bound {bound:+.3f}' + (f'\nCLAIM (a) C errs less than zones: {"HELD" if bound &lt; 0 else "NOT HELD"}' if m == 'zones' else ' (reported only)'))
+for m in 'C', 'D', 'zones':
+    exact = {t: sum(runs[t, m, d][1] == runs[t, m, d][2] for d in data) for t in T}
+    print(m, 'regions exact, of', n, exact)
+    if m == 'C':
+        divided, third = n - exact['one'], exact['three']
+worse = {t: mean([runs[t, 'C', d][0] - runs[t, 'zones', d][0] for d in data]) for t in T}
+parts = divided &lt;= 1, third &gt;= 6, max(worse.values()) &lt;= 1 + 1e-9
+print(f'(b1) one divided {divided} (at most 1): {parts[0]}; (b2) three exact {third} (at least 6): {parts[1]}; (b3) C - zones by task ' + ' '.join(f'{t} {v:+.2f}' for t, v in worse.items()) + f' (at most 1): {parts[2]}')
+print('CLAIM (b) C is safe:', 'HELD' if all(parts) else 'NOT HELD')
+print('processor time', {m: round(mean([runs[t, m, d][3] for t in T for d in data])) for m in M})
+=====END verdict2.py
+=====BEGIN strange_blocks.py
+"""
+Controls for predict_rule.py: the same learning in growing blocks, without the search for regions.
+
+  --method fixed   one circuit for all positions. No structure is proposed, only the unchanged copy still competes
+  --method told    the true regions are given and stay. Proposed is only that a whole region reads through another setting
+
+  python strange_blocks.py learn --method told --task strange ...     (all other arguments as for strange_predict.py)
+"""
+import sys
+
+import numpy as np
+
+import known_structure as ks
+import one_rule as o
+
+i = sys.argv.index('--method')
+method = sys.argv[i + 1]
+del sys.argv[i:i + 2]
+assert method in ('fixed', 'told')
+regions, birth, told = ks.regions, o.Evidence.birth, {}
+
+
+def known(task, seed):
+    out = regions_of(task, seed)
+    told['zone'] = np.asarray(out[0]).copy()
+    return out
+
+
+def settings_only(self, m, not_again):
+    """The first part of Evidence.birth: a whole zone reads through other settings"""
+    best, zones = (0., None), np.unique(m.zone)
+    for z in zones if len(zones) &gt; 1 else []:
+        i, j = m.zone == z, m.zone != z
+        for k in range(8):
+            score = (self.S[k] - self.now)[i][:, j].sum()
+            if score &gt; best[0] and (m.unit[z] != k).any() and (z, None, k) not in not_again:
+                best = score, (int(z), None, k)
+    return best
+
+
+o.Evidence.birth = settings_only
+o.Learner.border = lambda self, judge: None
+import strange
+import predict_rule as p
+
+regions_of, ks.regions = ks.regions, known
+source = open(p.__file__).read()
+line = "if len(zones) &gt; 1:  # the zone that can vanish"
+assert source.count(line) == 1
+exec(compile(source.replace(line, "if False:  # no zone vanishes").split("if __name__ == '__main__':\n")[0], p.__file__, 'exec'), p.__dict__)
+Free = p.Free
+
+
+def start(d, J, width, depth, rng, most):
+    """The circuit at the start: with the true regions, all of them the same circuit"""
+    m = Free(d, J, width, depth, rng, most)
+    if method == 'told':
+        for w in m.Z:
+            w[:] = w[0]
+        m.unit[:], m.zone = m.unit[0], told['zone'].astype(m.zone.dtype)
+        m.sync()
+    return m
+
+
+class Start(Free):
+    def __new__(cls, *x):
+        return start(*x)
+
+
+plain_learn = p.learn
+
+
+def learn(m, X, y, rng, a, watch=None):
+    zone = m.zone.copy()
+    out = plain_learn(m, X, y, rng, a, watch)
+    assert (m.zone == zone).all()
+    return out
+
+
+run_source = p.run
+
+
+def run(a):
+    p.Free, twin = Start, Free.twin
+
+    def copy(self, rng):  # copies of a circuit are made as before
+        p.Free = Free
+        try:
+            return twin(self, rng)
+        finally:
+            p.Free = Start
+    Free.twin = copy
+    run_source(a)
+
+
+p.learn, p.run = learn, run
+exec(compile(open('strange_predict.py').read(), 'strange_predict.py', 'exec'))
+=====END strange_blocks.py
+No commits, pushes or posts.
