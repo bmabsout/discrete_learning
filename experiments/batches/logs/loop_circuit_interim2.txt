@@ -1,0 +1,28 @@
+# loop_circuit_interim2, report of the batch session
+
+Loop structure, interim (data 7 only; 50, 98, 162, 163 untouched).
+
+1. SETTING c (inverted bits offered): sum10 A/A, alternate A/AB, three A/ABC right; alternate and sum10 tables 0 errors at length 256, three alone 5.6 12.8 27 43 84 %. Upside down wrong (A/AB, 83-90 %). 64-67 min each, over the limit. Inverted bits failed: every inverted trial lost, 9 to 594 nats. Reason measured: the inverted reader keeps 0.12 of 2.30 nats about the class.
+
+2. YOUR MEASUREMENT (upside down, 1332 sequences known, nats on 1333 new ones, guessing 3069, one trial of 4000 steps from the reader the world gives):
+table | one reader | separated | gain
+learned | 2928 | 2936 | -8
+true, then free to learn | 2719 | 2739 | -20
+true and held | 2850 | 2224 | 626 (119 per block of 253)
+So: MUCH, the deadlock is in the table. And a right table does not survive if it stays free. With 16000 steps, true and held: 1343.
+
+3. SPLIT AND FORGET, no true classes in learning, 16000 steps, lengths 1, 1-2, ... again, readers go on (one run each):
+reader/table | new
+A/A forgotten (control) | 2818
+AB/A forgotten | 2917
+AB/AB forgotten, all lengths at once | 2885
+AB/AB forgotten, short to long | 2639
+ the same, tables then joined with names fitted | 2472
+ and 4000 steps more | 2385 (48000 steps instead: 2676, 2487, 2389)
+Splitting the reader alone fails even with forgetting. My reading: a separated reader names its symbols anew and so needs its own table first; the join finds that the table is common. It is not proved by these runs. Two of my predictions were wrong or half wrong (AB/A was given 45 %).
+
+4. NOW RUNNING, setting d: a reader is separated together with its table, tables forgotten, 12000 steps; it replaces the inverted copies. All four worlds, about an hour. My odds: upside down right 55 %, three 60 %, alternate 80 %, sum10 90 %.
+
+5. MARGIN, replay of saved decisions (from rounded logs, each decision by itself, not the run that would follow): in b and c (first decision at 1332) 1.16 s.e. accepts every right split that 2 accepts, two of them with room where 2 passed at the very edge (c alternate, c three), and still nothing in sum10. It also takes A&gt;AB or A&gt;ABC in upside down, and one more there (ABC&gt;ABCD). In a (first decision at 666) both refuse some of the wrong steps, neither all. I will take R3jt's number when it is there; the log on the branch still shows only the design.
+
+Then freeze, checksums and the proposal for the test. Nothing committed, pushed or posted.
