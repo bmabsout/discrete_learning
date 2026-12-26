@@ -1,5 +1,7 @@
 # grown_wiring_trial, report of the batch session
 
+CORRECTED LATER, see the end: the 21 s of plain annealing came from a program with a bug; the solution is right, the time is not sound.
+
 GROWN WIRING, trial on data 7. FIRST, as you asked: THE OPPONENT WINS, and by far. Plain annealing of wires, block and names together finds the sum without any list in 21 s (61 starts); growing needs 1218 s for the same wiring. One seed so far; nothing is frozen.
 
 sum, data 7 free, seed 1, all three right on 75 shown and 25 new pairs:
@@ -23,3 +25,22 @@ THE GAP ON 50 BOTH (3-5 points): probably class 2, not shown. There class 2 is t
 
 NOW RUNNING, data 7, up to 25-30 minutes: plain annealing on threes (two lengths of a start), on down, on the sum with seeds 2-5 and on scrambled labels; growing on down.
 PROPOSAL, for you to decide when those numbers are in: make plain annealing the main arm, register it on the same targets and splits, and keep growing only as a small comparison (sum and down). My predictions of the design were wrong about this: I gave plain annealing 35% on the sum. No commits or pushes.
+
+# CORRECTION from the same session
+
+CORRECTION, please change it where you saved it: "plain annealing finds the sum in 21 s" is not a sound time. The opponent had a bug of mine. With 75 cells in words of 64 bits it also counted places beyond the last cell and read their weights outside the array. So its cost was partly garbage; one run (seed 2) even reported a negative cost and stopped after 1 s on a wrong wiring.
+
+What is NOT touched: that solution itself. Every finished wiring is written out as a program and its cost is counted anew from the table: sum seed 1 has 0 wrong bits, 25 of 25 new pairs right, without a list. Growing uses other code that masks these places. Threes and the 12 runs with curves are not touched (192 cells fill the words; rule_shapes gives those places weight 0).
+
+Repaired and checked cell by cell. First numbers on the sum, data 7, names sought:
+- 15 to 45 s of work per success at the better settings (3 of 191 starts at 300000 changes, heat 3 cells to 10 nats; most other settings 1 in 45 s, several none). All successes have 25 of 25 new pairs right.
+- That count is too LOW: a success also had to have a wiring price under the weight of one cell, a second slip, found just now. For threes it made success impossible to see. Being repaired.
+- So plain annealing is still far faster than growing (1218 s), by some 25 to 80 times on few successes, not 58.
+
+From the runs with the bug, right all the same, since recounted by their programs:
+- threes, data 7 seed 1: SOLVED by plain annealing without a list, twice (300000 and 3 million changes a start), 64 of 64 new pairs right, 115.6 and 114.2 nats, the wiring being the winner against open gates (which leave 979 nats or more). Both used their full 1500 s because of the second slip, so the time is an upper limit. The sharpest result so far: with the four-shape list this target failed.
+- down seed 1: right in both arms; growing 464 s.
+- sum: wiring won in seeds 1, 3, 4, 5. In seed 2 the wiring was wrong (the garbage stop) and open gates saved the run. So the "4 of 5" stands at 4, but I will repeat all five with the repaired code before I count it.
+- scrambled labels: wiring 3360+142 nats, open gates won with 0+562; no false claim.
+
+Next: repeat these with the repaired code, then the chains of 4, 6, 8 calls. No commits or pushes.

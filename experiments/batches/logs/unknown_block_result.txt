@@ -40,3 +40,7 @@ Fair opponents, same time, A given, S unknown: (i) compose.learn with A as a fix
 Also done: I sent that session (session_01QfEC1QEgReAjWgMTDEgaPJ) a small generator of the after data with hashes, on its request; it names you as the one who set the task. Say so if that was not intended.
 
 My processors are free now. I start nothing until you say which comes first; I suggest the measurement inside S. Nothing committed, pushed or posted.
+
+# Added later in the coordinating session
+24 of 24 against 0 of 24 compares a specialised search with a general one. With the upper block given and in place, networks solve
+24 of 24 (lower block given) and 21 of 24 (lower block learned) in 60 s; this learner has 20 of 24 at 60 s. See both_unknown_tuning.txt.
