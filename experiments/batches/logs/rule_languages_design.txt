@@ -1,0 +1,18 @@
+# rule_languages_design, report of the batch session
+
+Third language and asking for pairs: design and predictions, before the runs. File rule_languages.py (new, uses compose.py from the branch unchanged; check passes).
+
+CALLS. Perfect reader, digits as 4 bits each, the shown pairs 16 times each, compose.py `learn`, arm nested, 24 starts of 40 s for each of the 6 splits of my table and once with all pairs shown. The same again with arm none: same code, same search, but no definitions. That contrast matters more than my own gate language, which has another code and a weaker search. Length of the right adder = known one, shortened with all pairs shown. Also 4 runs that begin at the right adder with heat 2: do they leave for something shorter that is wrong on new pairs?
+A reservation about the language: it isn't told "repeat along the bits", but its code makes an argument cheap that moves on by one from the call before. So it knows a little about shifts.
+ASK. My gate language, three splits with both orders out, 2 seeds: search 12 times, ask for the pair on which the different answers disagree most, repair the refuted programs, search again, until one answer is left; against asking random pairs.
+
+SEEN ALREADY, so not predicted: two short tests on data 7, both orders out, 3 starts of 20 s. Nested: right adder 100 nats, stays there; found from nothing 134-137, right on all new pairs. Without definitions: right adder 126 or less; from it runs reach 116 (right) and 119 (2 new wrong).
+
+PREDICTIONS
+a. Nested: in no split is a program found that is shorter than the right adder and wrong on a new pair: 80 %.
+b. But from nothing the 100 nats are found in fewer than half of the starts in most splits: 75 %. So the shortest program FOUND is wrong on some new pair in at least one split: 55 %.
+c. Without definitions: a wrong program shorter than the shortest right one in at least 2 of the 6 splits: 65 %.
+d. Gap in nested between the right adder and the shortest wrong answer: over 15 nats in at least 4 of 6 splits: 65 %.
+e. Asking the most disputed pair: 4 or fewer in the median: 65 %. Random pairs need at least twice as many: 70 %. When one answer is left, it is right in at least 5 of 6 asked runs: 75 %.
+
+Correction to my last message: the main batch is 74 circuit runs, not 58 (I miscounted, and I added 8 runs with a free table, needed for "gates against table"). It is otherwise as described and starts after these. No commits, pushes or posts.

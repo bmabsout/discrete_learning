@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 *.so
 /experiments/new_region_*.npz
+/experiments/bench_*
