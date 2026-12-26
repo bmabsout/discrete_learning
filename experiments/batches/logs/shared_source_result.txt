@@ -1,0 +1,44 @@
+# shared_source_result, report of the batch session
+
+STAGE 3, PART A: RESULT. Both registered claims hold: A1 with A2, and A3. The source matters, AND one g learned half from each costs about nothing. 90 of 90 pieces exit 0, seeds 224-229, frozen programs.
+
+PREDICTIONS (vote reader, seeds 224..229; error %)
+A1 MET 6/6 (p .75). Letters at 30, drawings g 6.4 8.3 8.9 8.2 6.6 10.4 | photograph g 7.9 9.1 9.7 8.9 7.4 11.0. Mean gap .9
+A2 MET 6/6 (p .75). Photos, mean 30-300, photograph g 31.2 32.3 31.9 32.0 31.7 31.3 | drawings g 34.0 35.0 34.5 34.8 32.5 32.9. Mean gap 2.2
+A3 MET (p .5). Half and half minus the better single source: letters -.10, photos +.09 (means of 6 seeds, as registered). Per seed on photos the half g ranges from 1.1 better to 2.0 worse than the photograph g, so "no cost" is a statement about the average.
+A4 NOT met (p .7). I expected four strong edges to beat the photograph g on photos; they were lower in 0 of 6 (32.3 against 31.7).
+A5 MET 5/6 (p .6). The best order of known functions chosen on photographs beats the photograph g on photos: 31.3 against 31.7
+A6 MET 6/6 (p .9). Photograph g better than random on letters at 30, by 3.6 to 7.0 points
+
+MEAN ERROR at 10 / 30 / 100 / 300 per side, vote reader
+                       letters                 held classes            photos
+photograph g       13.2  9.0  6.3  5.2      7.3  5.3  4.0  3.2     37.1 34.5 31.0 29.7
+drawings g         12.0  8.1  5.7  4.5      6.4  4.7  3.4  2.8     39.2 36.5 33.7 31.5
+half and half g    12.1  7.9  5.6  4.5      6.8  4.9  3.6  2.9     36.9 34.3 31.7 29.4
+best order, photo  13.6  8.7  6.4  5.1      7.0  5.0  3.6  3.0     36.3 33.8 31.1 29.1
+best order, drawn  12.7  8.5  6.0  4.8      7.0  4.8  3.6  2.9     38.0 34.9 32.3 29.8
+best order, half   13.2  8.7  6.1  4.8      7.1  4.9  3.5  3.0     37.4 34.9 31.5 29.7
+four strong edges  14.3  9.7  6.5  5.1      7.8  5.1  3.6  3.0     39.3 35.7 31.9 29.3
+random             19.3 14.2 10.6  8.4     11.3  8.0  5.8  4.6     41.3 39.2 37.2 36.1
+The linear reader gives the same order for the three learned g on letters and photos (30/100/300 means), all 1-2 points lower or so.
+On held drawn classes, not part of A3, half and half (3.8) lies between drawings (3.7) and photographs (4.2), mean 30-300.
+
+WHAT THE PHOTOGRAPH g COMPUTES (exploratory). The same kind of thing as the drawings g: is the brightness change in the window mostly top-bottom ("flat" edge) or mostly left-right ("upright"), whichever side is bright, mixed with how many of the nine pixels are bright. Typical outputs: "not flat, and not nearly all bright"; "at least 3 bright and not upright". Two such descriptions joined explain 73-82% of an output (drawings g: 80-90%), a single one 66-79%. So the words fit the photograph g less well, and about a fifth to a quarter of each output is not explained.
+Likeness of two tables (best matching outputs, either sign): same source, different seeds 79%; photographs against drawings 74-76%; half and half against either 78-79%; random against learned 58%. So the two sources lead to nearly the same functions; the difference between sources is only a little larger than between two seeds. My reading is that the difference in error comes from how much weight goes to ink versus direction, but I have not tested that.
+In every seed the best order chosen on photographs contains flat and upright, plus an ink threshold.
+
+CAVEATS. 9 photo tasks from 4 classes, seen in my earlier scored tests. Photograph errors are high throughout (29% at best). Settings came from the drawings study; tuning suggested the photograph g might gain about 1 point with others. The half g saw 20 different tasks per source, not 40, with the same total.
+
+== THE NEXT STEP, if B5 holds and B4 fails (nothing run) ==
+Readers summed out fit the count reader better, I think. Soft tables trained together are close to what the real network already does here, and in the matched world it sat at the blind level in light tuning; the full tuning you asked for is running and could overturn that. Summing out also attacks the exact fault: at present each F_t is ONE fitted weight vector, often the wrong one while g is bad, and g is then shaped to serve it.
+How: per task, keep the threshold and scale on a small grid and all 13 weights for the output being learned (weights on fixed layers held). The loss is -log of the average likelihood over these readers, and the exact change per table entry is still computable, by one pass per reader.
+Cost: one start of g2 now takes 12-16 s. The full sum over roughly 100-400 readers would cost 20 minutes or more per start (estimate, not measured). First try: 8 readers per task drawn by their posterior weight, about 2 minutes per start; 4 starts on 4 CPUs plus the brute-force check, so about 10 minutes of running for a first yes or no on seed 7. Success = LL error &lt;= 10% in clearly more starts than now, on the known g1 first, then with g1 learned.
+Risk: with a random g2 the readers with weight + and - are nearly equal, so their pushes may cancel and the sum may stand still where a single wrong reader at least moves. Restarts remain necessary. A second cheap arm is therefore simply 16 starts of the present learner, at equal time. If that does as well, summing out is not worth its complexity.
+
+== PART B == Your registration arrived. The arms without networks started when part A ended (2 CPUs), and the network tuning runs beside them (2 CPUs): 2 kinds x 8 settings x 4 starts (16 and 64 hidden units; rates .003, .01, .03; with and without noise), then doubling the steps until the held-out error stops falling. By "noise" I understand normal noise added to the units while learning, falling to 0 at half time; say so if you meant noise in the pictures. That needed a changed copy of the network file, nets_b2.py; its sha256 and a new probability for B6 come before any scored network run.
+
+Code of part A in the next message.
+
+# CORRECTION from the same session
+
+Correction to the part A report, one sentence. I wrote that the linear reader gives the same order for the three learned g on letters and photos. That is wrong for photos. Linear reader, means over 30/100/300: letters: half and half 5.3, drawings 5.4, photographs 5.9; photos: half and half 30.1, photographs 30.6, drawings 32.3. With votes the photograph g is level with or just ahead of half and half on photos (31.7 against 31.8); with the linear reader half and half is ahead. A1, A2 and A3 point the same way with both readers. No registered number changes, since those use the vote reader.
