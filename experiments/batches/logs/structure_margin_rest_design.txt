@@ -1,0 +1,27 @@
+# structure_margin_rest_design, report of the batch session
+
+ARMS: started 15:47 UTC. Reading and predictions fixed first (READING sha256 2d875664…, code 5ec3aa74…). No commits, pushes or posts.
+
+CODE. Two switches on top of a8974a7b, off by default: `--margin 1.16` (every change in every block needs worth &gt; ln(1+tried) + 1.16 s.e.; neighbour shifts keep ln n, as nothing is learned there) and `--rest`. `check` and `check_map` pass, a stub confirms that a constant clear loser is tried at blocks 1, 3, 6, 11, and border 7 seed 1 `--last 1` repeats the saved run. That run was the only one before the predictions.
+Three details of resting that my design left open:
+- "Lost" means predicted worse by more than 3 s.e.; the price in code() does not count.
+- All rests end when the structure changes, since the loss was against another structure.
+- A resting change is replaced by the next proposal if there is one. So in zones resting buys other trials, not time; in maps there is no other proposal, so the main circuit gets the time.
+
+RUNS SAVED. If the margin would refuse no accepted change of an arm 0 run, arm 1 is the same run. So arm 1 is run only where a saved decision differs or lies within 3 nats of the limit. This should make both seeds affordable for arm 1 as well. My estimate is a bit under 6 hours in all.
+
+READING (yours, made exact). An arm is taken if, against arm 0:
+a) zones: mean test error over the 7 tasks at most .2 points higher;
+b) maps: mean of paid/paid(arm 0) - 1 at most +.5 %. The mean decides; I show the median beside it, because one bad landing like right 50 moves this mean by .8 %;
+c) bad accepted changes at most half of arm 0's, in zones and in maps separately. Bad = false (splits a true region that was whole, or lowers the agreement; for maps: forgets the right one, returns to the wrong one) or undone (a later accepted change leads back to an earlier structure).
+If both arms fail a), the margin is dropped and resting alone is the candidate. That is not one of the three arms, so it would need runs of its own.
+
+PREDICTIONS
+1 zones, arm 1: bad changes at most half, error within .2 points, nats within 1 %.
+2 at least half of the refused sound divisions come back in a later block; a refusal costs under 15 nats on average.
+3 maps, arm 1: right and wrong identical to arm 0 in 12 of 12; mirror at most 1 change of mind per run on average (arm 0: 3.7 with seed 1), nats within 1 %.
+4 mirror, arm 1: at least 1 of 6 ends with the map still there, with an error over 3 points worse than arm 0's.
+5 resting saves 50-200 nats on average on right and on wrong, against arm 1.
+6 resting on zones: within .1 points and 1 % of nats of arm 1, i.e. nothing visible (this agrees with your remark about MxU3).
+7 arm 2 passes a, b and c. Least sure: b, and c for maps.
+Report when all is in.
