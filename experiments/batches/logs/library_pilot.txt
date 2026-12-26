@@ -1,0 +1,23 @@
+# library_pilot, report of the batch session
+
+library.py: the check passes, and the batches are starting. sha256 f2fd2aa0296fdb9647e47044e63e2eb049207a8175b244d0db33050f944d0ab6, 36603 bytes. The file text comes with the report, not now: it is long, and if the batch turns up a bug you would get it twice. If you want it earlier, say so.
+
+WHAT THE CHECK COVERS: in every arm and with both ways of judging, loss, length and every kept value (old gates out of use included) equal a plain gate-by-gate evaluation; with a constant price, loss + length never goes up; the growth that a proposal reckons with is the real one in 1198 of 1200 cases (the rest share gates); networks get exactly the circuits' curves, and frozen ones change only the last layer.
+
+WHAT DATA 7 ALREADY SHOWS (one draw, 2000 held curves, classes 5-9 after 0-4; error % at 30 / 300 curves per class, 60 s)
+- nothing, price 0: 7.3 / 1.9. Far better than I predicted (28 / 6).
+- old gates frozen, votes free: 7.0 / 2.4. Trained further: 6.3 / 1.5.
+- price 1, from nothing: 80 (an empty circuit) / 11-12. Price 1 with the library: 80 (empty) / 9-10.
+So at price 1 the old gates save description, but the price costs far more error than they win back. At 30 per class no circuit we found beats the empty one on loss + length: 150 curves hold only 241 nats. The error on the way shows it: about 3 to 5 % while the price is still low, about 10 % when it has reached 1.
+I keep price 1 as you asked and do not tune it. I added two arms at price 0.1 (library and nothing), as a diagnosis only.
+
+CHANGES TO THE DESIGN, all made on data 7
+1. Learning at price 1 straight from an empty circuit gets stuck (loss + length 1735; 1041 was found another way). Now the price rises to 1 during 56 % of the time, then what a vote is worth is learned; 20 % of the time goes to a direct start, and the lower loss + length counts. Chosen by loss + length, not by error. Search is still noisy: the same setting ends several hundred nats apart.
+2. With a library, new gates and changes come in only once the price has risen.
+3. 120 s per circuit run, for all arms.
+4. A first circuit learned with price 1 is compact (120 gates, 1497 nats, 2.4 % error on its own task against 0.4 %), but it was the worse library in the few runs I made. The batch uses the one without a price.
+5. Deciding on the other half of the curves gave about the same (one run: 832 against 887 nats, 9.2 against 8.7 %). The batch decides on all.
+
+PLAN: first networks and their tuning now (about 2.5 h), then 720 circuit runs (3 data seeds, 3 tasks, 4 sizes, 3 draws; about 6.5 h), then the networks on the same curves (about 3 h). Tracked tasks of at most 2 hours. No commits, pushes or posts.
+
+One slip to report: one of my commands would have started a run detached. The permission check refused it, nothing of it ran, and I redid it as a tracked task.
