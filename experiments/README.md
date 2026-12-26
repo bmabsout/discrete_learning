@@ -12,6 +12,9 @@ Everything here was added in December 2026. Most programs explain themselves in 
 | `batches/logs/` | designs, frozen settings, raw results and reports, one text file each; corrections stand at the end of a file |
 | `batches/through_test/` | the programs of the tests with a chain of two blocks; `blocks_unknown.py` learns the unknown lower block from the ends alone (from here: `PYTHONPATH=batches/through_test:. python batches/through_test/run4.py 24 0 200 out tied`, needs the folder `out`) |
 | `shared_function.py`, `shared_fold.py` | one hidden function used by many tasks and never labelled; one hidden machine that takes each task's own function as its argument and applies it along a sequence |
+| `shared_slots.py`, `shared_count.py` | several shared functions, or none: how many there are and which task uses which |
+| `shared_net.py`, `fold_net.py`, `modules_net.py` | the neural networks these are compared with |
+| `shared_local.py`, `local_test.py`, `warn.py` | the shared function learned by a local rule with small counters; signals that warn when a learned function is wrong |
 | `batches/shared_images/` | the scored test of a function shared by 40 image tasks (`scored.py`) and its network opponents (`nets.py`); the learner is `shared_g.py`; `scored_lib.py` there learns several functions one after another and one on top of another (its `library.py` is not the one in this folder); `source.py` learns one from photographs, drawings or both |
 | `batches/network_scaling/` | the analysis of circuits against networks at 8,000 to 32,000 curves; it needs the saved answers, which are not in git; the table of runs is `batches/logs/network_scaling_table.txt` |
 | `circuits/`, `saved/` | saved circuits (`saved/` is not in git) |

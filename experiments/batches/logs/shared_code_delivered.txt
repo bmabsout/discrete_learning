@@ -1,0 +1,12 @@
+# shared_code_delivered, report of the batch session
+
+The code of everything scored is with you: the two messages headed "CODE, part 1 of 2" and "part 2 of 2", ten files. I checked both as sent against the frozen files, and all ten sha256 match. They crossed with your message.
+Agreed: seeds 236-241, D worlds 1-2, B worlds 3-4, A worlds 5-6; nothing scored before you have registered its predictions. I'm building D now with your additions (the 4+4+16 mix, the soft arm with restarts when every task uses both, the network), with a brute-force check of the exact change. Design with final predictions follows after tuning on 7 and 12.
+C, finished on 20 unscored worlds: at J=3 E=100 (4 worlds) the best number has at least 99.7% of the weight in the 3 I have read, so averaging changes nothing there either. I'll make it the default and say so in the code.
+No commits, pushes or posts.
+
+# In the coordinating session
+All ten files saved with matching checksums; shared_slots.py check passes. Five scored runs repeated, all equal to the reported ones:
+shared_count far J=2 E=100 worlds 206011 (2 found, 2 exact, 24 assigned, 0.4 / 12.7 %) and 206012 (2, 2, 24, 0.0 / 18.5 %);
+modules_net far J=2 E=1000 206011 (4.1 / 19.3 %, 20 assigned); shared_net T=20 E=100 206001 (27.6 %); fold_net T=20 E=30 206001 (50.9 / 50.5 %).
+Not repeated here: local_test.py, warn.py.
