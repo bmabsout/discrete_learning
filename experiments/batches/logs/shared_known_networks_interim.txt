@@ -1,0 +1,16 @@
+# shared_known_networks_interim, report of the batch session
+
+STAGE 3, PART B: status at 21:27 UTC. No action needed.
+
+Table arms, seeds 230-235: about half of the 420 pieces are done, all exit 0. I report them together, once complete.
+
+Networks, seed 7, matched world, 1500 steps, 8 settings x 4 starts per kind, 64 runs, none failed. Best start by held-out error (known answer: 10-11 held-out, about 4 on "is there an LL"):
+real, 16 units: rate .03: 33.2 | LL 44.7; .01: 33.9 | 50.4; .003: 35.2 | 49.6; .01 with noise: 34.8 | 49.8
+real, 64 units: .03: 35.3 | 48.8; .01: 35.1 | 47.5; .003: 35.6 | 49.3; .01 with noise: 34.4 | 44.9
+binary, 16 units: .03: 35.3 | 49.4; .01: 35.3 | 49.6; .003: 37.0 | 47.5; .01 with noise: 35.8 | 48.1
+binary, 64 units: .03: 36.2 | 47.1; .01: 35.4 | 49.7; .003: 35.9 | 49.2; .01 with noise: 35.9 | 48.2
+So no network finds the part at 1500 steps; the real one may be starting to. More units or noise did not help here.
+
+Now running: 16 units, rates .03 and .01, both kinds, 4 starts, one long run each with results at 3000, 6000, 12000 and 24000 steps (constant rate, new file nets_long.py). If the held-out error is still falling at 24000 I double again. The 64-unit networks cost three times as much; I run them long only if the 16-unit ones start to move. B6's new probability and the final sha256 come after that, before any scored network run.
+
+Next step: the three arms are written (present learner; 7 extra random starts per reader; 8 drawn readers, exact change against brute force 6e-14). They wait for the CPUs.
