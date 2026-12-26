@@ -1,0 +1,8 @@
+# splits_16384_partial, report of the batch session
+
+PARTIAL, balanced for seed 1: 16384 gates, position learned through splits, no bits, 20,000 steps (3.3 h each, none failed). Test error %, against 2048 (10,000 steps) and the relaxed network:
+d50 s1: 8.10 | 10.25 | 11.20
+d53 s1: 7.70 |  9.20 | 10.70
+d50 s2: 8.95 | 10.95 | 10.55
+Seed 1 of both: 7.90 against 9.73 and 10.95. Lower than both in all 3 pairs so far. Places/both, distinct/both, split off: 364947/346905, 11078/10530, 19 | 368247/350031, 11173/10621, 14 | 367059/349561, 11140/10602, 17.
+Not the final reading; that needs all six. d53 s2 ends about 20:50, both seeds 3 (started now) about 23:20 UTC. No commits, pushes or posts.
