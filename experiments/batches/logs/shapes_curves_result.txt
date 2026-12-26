@@ -1,0 +1,39 @@
+# shapes_curves_result, report of the batch session
+
+THE 12 REGISTERED RUNS WITH CURVES: DONE, 12 OF 12 RIGHT ON ALL 25 PAIRS NEVER SHOWN (and on all 75 shown).
+One unknown block, repeated in a way CHOSEN FROM A LIST of four, 4000 pairs of curves, only the sum as label.
+
+error in % on new curves of new / shown pairs, seeds 1 2 3
+data 50 free | 9.3/9.7  11.3/11.5  10.5/11.2
+data 50 both | 13.4/8.9  14.5/9.2  11.8/8.6
+data 98 free | 10.0/8.3  9.2/8.1  8.4/8.2
+data 98 both | 7.1/6.1  6.8/7.2  7.4/7.8
+Mean on new pairs 10.0%. What is left are misread curves: the program itself has every sum right.
+
+SAME SPLITS AND SEEDS, right on all 25 new sums: a block repeated in a chosen way 12/12; calls written by the plain search 5/12; open gates 3/12; loop (told that a cell is repeated) 12/12, new pairs 9.7%.
+
+PREDICTIONS
+A at least 2 of 3 in every cell of the table (80%): HOLDS, 3 of 3 in all four.
+B at least 11 of 12 (70%): HOLDS, 12.
+C "up" chosen in every right run (85%): HOLDS.
+D another shape chosen in some run (5%): did not happen.
+E new-pair error within 1 point of the loop's 9.7% (75%): HOLDS, 10.0.
+F on 98 both a wrong program under 99.9 nats wins (10%): did not happen. The 97.1-nat program did not come up, so the price was not put to that test here.
+
+HOW IT GOT THERE
+- 11 of 12 had the right sums after round 1, from readings of a reader that had only a table. 98 both seed 1 did not: open gates won round 1 with a wrong program (309 misread + 163 length = 472; the right adder would have cost 467, so the search missed it by a little). New pairs 21.9% wrong then, 7.5% after round 2, when the chain was found. So a wrong first program did not lock itself in here. One case.
+- Final length 99.8-103.0 nats, 4 calls, adder defined as a block in all 12. The shortest right adder I know has 99.9 (99.88), so the 99.8 ones are a hair shorter, not better in kind.
+- In no round was down, side or tree near: at least 1970 nats of wrong bits each.
+- 741-884 s a run, about 85 s of each round for the program.
+
+WHAT WAS GIVEN, to stand beside the number: the four shapes; a block of 3 ports and 2 outputs; names of 4 bits; that bit i of both names enters the same call. The last is the largest gift: to find it too, the ports must be free to read any bit of either name, which is 7e12 wirings instead of 4, and is what the grown wiring is for.
+
+LIMITS
+- 12 runs are 4 splits x 3 seeds, and both datasets have been looked at many times. 162-165 not touched by this.
+- "Four shapes" was in truth less of a choice: tree could never win as calls (reported before), and side has no carry. Real rivals of up were down and open gates.
+- data 50 both keeps a gap of 3-5 points between new and shown pairs with all sums right. I have not looked into why; which classes are left out there would be my first guess.
+- After the 12 were complete, my first runner had begun to repeat 50/seed 3 (two duplicates); I stopped them, nothing of them is in the log.
+
+FILES: rule_shapes.log 12 lines, sha256 4e404a044ea79963ad93360d1289b1857f3f393356d27b32a619f0b7f958d35a; rule_shapes.py a18816ab... as registered. Its text and the ask_curves.py diff follow in the next message.
+
+GROWN WIRING: written, self-check run once and NOT passed yet. For sum and down the right wiring explains all but 20 nats; for threes the annealing of names and block did not get there (2908 of 5397 nats) even with the right wiring given. I must settle that before any trial: either too short an annealing or a fault. Nothing committed or pushed.
