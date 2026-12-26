@@ -1,0 +1,19 @@
+# compose_repeats_interim, report of the batch session
+
+COMPOSITION, interim: first repeats with the corrected file (0e2a85b5…), same seeds, old -&gt; new.
+
+1. B, A, C from nothing, nested, 8 seeds, 240 s. Mean total ± spread between seeds (sd); mean wrong bits on left-out pairs; runs with all left-out pairs right:
+ B: 1096±188 -&gt; 1182±185 (known 353); 41.2 % -&gt; 40.1 %; 0 -&gt; 0
+ A: 721±138 -&gt; 777±140 (known 292); 54.3 % -&gt; 46.4 %; 0 -&gt; 0
+ C: 808±117 -&gt; 898±213 (known 299); 20.0 % -&gt; 26.6 %; 0 -&gt; 0
+ Holds in both samples: 0 of 24 compose, 0 of 24 reach the known total.
+2. Parts first, then 60 s on the composite, 6 seeds. Runs with all left-out pairs right, old -&gt; new, for 25 / 50 / 100 / 200 / 400 composite examples (parts' own examples, 200 for A and B, 500 for C, come on top):
+ B: 2/1/6/6/6 -&gt; 0/2/5/3/6
+ A: 1/5/6/5/1 -&gt; 0/3/5/6/1
+ C: 0/0/1/1/0 -&gt; 0/0/0/2/0
+ Without the parts first (old version): 0 of 90 at any size.
+ Holds in both: parts first is what makes A and B work, C mostly fails. NOT holding: "B always works from 100 examples on"; in both together it is 11, 9 and 12 of 12.
+3. Agreement: in each of the 18 settings the difference of the means is at most about 1.5 standard errors. But they lean one way: over the 90 parts-first runs 28 end higher, 12 lower, 50 equal, and 33 instead of 41 are exact on left-out pairs. I don't know if this is the fix (the stray byte sometimes threw out a trial with a senseless argument, which may have helped by accident) or chance (runs stop by the clock, so a repeat differs anyway). Control: I will run the old version a second time on these 90, about 45 min, after the other batches.
+4. Old against new at a fixed 60 steps, 112 pairs: 8 take another path (6 nested, 2 C), 3 better, 5 worse.
+
+By your rule the other repeats now run at half the seeds: 1000-1003 for the sums, product and nested task from nothing and for the known start, 1000-1002 for the runs without parts. Then the opponent, price 0, the control, networks. RcRQ and I agreed on a test of its proposal step on seeds 2000-2007 in a file of its own; compose.py stays frozen.
