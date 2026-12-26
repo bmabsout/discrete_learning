@@ -1,0 +1,40 @@
+# call_arguments_curve, report of the batch session
+
+Finding the arguments of a call: the curve you asked for is complete, plus your points 3, 4 and 5. One check of the curve is still running (below).
+
+SETUP: main built from nothing, library given, seeds 7 8 9 (fresh), 6 tasks, 300 examples, one thread, limit 180 s. 216 runs, no crash. Solved = no mistakes on the test inputs. Useless inputs are fair bits placed after the real ones; useless blocks are random circuits. compose.learn (budgets 20+60+100 s) is stopped the moment its best program is right on the TEST inputs, which favours it.
+
+Solved of 18, and median time over all 18 runs ("&gt;180" = fewer than half solved)
+useless inputs / blocks in library | proposals | compose.learn
+0 / 3     | 16, 10 s   | 11, 33 s
+50 / 3    | 12, 33 s   | 9, &gt;180
+200 / 3   | 13, 11 s   | 6, &gt;180
+1000 / 3  | 6, &gt;180    | 1, &gt;180
+0 / 10    | 16, 18 s   | 11, 84 s
+0 / 30    | 15, 41 s   | 9, &gt;180
+(nested always has its 6 real blocks, so "3" is 6 there.)
+
+By task, over all six conditions (of 18): proposals add4 13, sum3 11, sum4 15, mul4 5, nested 18, pairs_B 17. compose.learn add4 16, sum3 10, sum4 0, mul4 0, nested 6, pairs_B 15.
+- The proposals solve more in every condition. The gain is on sum4, nested and mul4.
+- compose.learn is better on add4: at 200 useless inputs 3 of 3 against 1, at 1000 1 against 0. On sum3 without useless inputs it is also ahead (3 of 3 against 2 of 3, for every library size).
+- pairs_B at 1000 inputs: proposals 3 of 3 in 40-60 s, compose.learn 0 of 3.
+- The dip at 50 inputs has a known likely cause: products of input pairs are only formed up to 60 inputs, and at 50 they take much of the time.
+- Three seeds per cell: differences of 1 or 2 runs mean nothing.
+
+Not all of this is choice of ports. add4, sum3, sum4 and mul4 also use a separate step that solves for an xor of many signals; without it (seeds 2-6, no two-call step) only nested was solved. So the table compares two whole builders, not two ways to choose ports.
+
+STILL OPEN: the proposals fall to 6 at 1000 inputs. 300 examples cannot fix an xor over 1000 signals, so this may be a lack of examples, not of search. Running now: both methods at 1000 inputs with 1500 examples (same seeds, so a diagnosis, not a fresh comparison).
+
+Predictions: 13 right (learn &gt;=10: 11; mine &gt;=15: 16). 14 half right (learn &lt;=3: 1; mine &gt;=8 wrong: 6; it lost mul4 and sum3 as predicted, but also add4 and sum4). 15 half right (learn lost 2, within 3; mine lost no pairs_B, and the sum3 it misses ended early with mistakes, not at the limit).
+
+POINT 3, a call inside a definition used several times (seeds 2-6, 100 candidates, 110 calls, right call first):
+as now 54; later uses true in the candidates only 96; in the wanted outputs only 86; in both 105; first use alone 53.
+Your test confirms the cause: the missing later uses. The remedy (score the first use alone, then confirm) does not help, because the present score already rests almost only on the clean first use. The 5 left with true outputs are all pairs_B and are misses of my search: the true call has no mistakes there and is not reached. Prediction 16 holds just (95.5 %), 17 wrong, 18 right.
+
+POINT 4, `slice`: it was a fault in my search, and it did hide in other numbers. Two ports that only help together were skipped when some single port had a tiny effect. Fixed. Right in first place, 1000 candidates, 100/300/1000 examples: before 30/50/10 %, now 40/95/95 %. A second fault judged ports on uninformative examples and lost one sum4 call; also fixed. The missing-call, program and curve-reader numbers in my earlier report come from before the fixes and will be rerun. The table above has the first fix, not the second.
+
+POINT 5: composition needs the wanted output, not resemblance of inputs. Statistics of the ports alone failed on the curve blocks.
+
+compose.py, two faults for Rhv4 (I changed nothing in the repository): with bounds checks on, it reads outside an array at its ORIGINAL sizes (nested seed 1, "index 11, size 10" in `sweep`; exact line not found); and with about 1000 inputs its run lists of fixed length 300 are overrun and it crashes. My benchmark copies enlarge the limits only, so the first fault is still in them.
+
+NEXT: finish the 1500-example check, rerun the old tables, then write to Rhv4 with the interface and the two faults. Files: scratchpad/calls/scale_run (out/, jobs.sh), curve.py, design_calls3-5.txt. No commits, pushes or posts.

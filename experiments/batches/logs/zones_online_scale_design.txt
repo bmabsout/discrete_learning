@@ -1,0 +1,23 @@
+# zones_online_scale_design, report of the batch session
+
+zones_online at scale: started 06:15 UTC. No results from the batch yet; predictions below were written before it. Commit 5ab1ba5 (contains 3df8783), zones_online.py sha256 f1e4c6a3..., its check passes.
+
+DESIGN
+- Data 7 and 50, seed 1, tasks one, border, three, gates 1024, 4096, 8192. 42 runs: found (defaults), never divided, told from the start (one: only found, which is the same run as never as long as nothing is cut).
+- Every run has 8000 curves and --block 100, so --block did NOT have to be scaled. The default order is nested, and I checked that a longer run repeats the shorter one block for block (2048 gates, 1500 inside 2500 curves). So the 2000-curve cell is the same run stopped at 2000: paired, not independent.
+- I use a scratch copy of zones_online.py that makes the same decisions and writes more down: z at the true cuts, z at false cuts (zones holding one region only: the proposal, halves, every second position), the time of judging, saved states. Original and copy gave identical lines in 4 runs (seconds aside). "Never" is --sure 1e9, so the judge still watches; "told" starts from the true zones with the same blocks and steps.
+- The never runs at 4096 and 8192 also judge 1024 gates beside the 256, only to look: that answers the --many question on the same circuits.
+- Longest run about 35 minutes, 3.8 GB. The whole list takes about 5 hours, found runs first; then more seeds for the cells that matter.
+
+PREDICTIONS
+Seen before writing, so not blind: default runs (1024 gates, 2000 curves, data 7, seed 1) of all three tasks; three at 2048 gates, data 7, seed 1, to 2500 curves (two zones, muddled); and the end of one timing run, three, 1024 gates, 8000 curves, data 7, seed 9: three zones, agree .90.
+1 one: 0 cuts in 6 runs, at every size, up to 8000 curves.
+2 border: exact at 2000 curves in 4 of 6 (cut in 6 of 6), at 8000 in 5 of 6. 8192 gates exact at least as often as 1024.
+3 three: third zone at 2000 in at most 1 of 6; at 8000 in 4 of 6 (3-6). Exactly right at 8000 in 2 of 6 (0-4). Data matter more than gates.
+4 z at the true cut (never divided, 256 gates judged, added up from curve 200): border at 2000 about 4 (2.5-6), at 8000 about 7 (4-11), slower than the root of the curves. At 8192 gates 0.6-1.0 of the z at 1024. Judging 1024 instead of 256 at 8192 raises z by 1.0-1.5.
+5 largest z at a false cut over all blocks: below 3 everywhere, about 2, no growth with gates or curves; final values mostly negative.
+6 --many 256 is enough for border at 8192; on three the third zone may come later.
+7 judging's share (known from timing, not a prediction): about 50 % at 1024, 30 % at 4096, 22 % at 8192 gates with 8000 curves.
+8 nats for 8000 labels: found below never in 12 of 12; found minus told +50 to +300 on border, +150 to +700 on three. More gates pay less in all three methods.
+
+One caution in advance: --steps 60 and --pick 8 stay as they are, so a bigger circuit gets fewer changes per gate.

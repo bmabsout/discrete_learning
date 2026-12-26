@@ -1,0 +1,38 @@
+# read_loop_50_98, report of the batch session
+
+RESULT read_loop_50_98: the CLAIM FAILS, as predicted. sum10 passes 6 of 6, hidden 0 of 6 at 4000 curves. Beside it, outside the claim: hidden at 8000 curves passes 5 of 6.
+30 of 30 runs, code 0f3f7725… unchanged. Log main1.log, sha256 7f45387bde2ab12068aeb200369fe37cfdb9ff09daa53689efeece7cbe6bdc16. The list met the 2 h limit after 21 runs and was resumed for the other 9.
+
+PASS = update alone without error at 4/8/16/32/256 and within 1 point of the ceiling at 32.
+                 passed  reader error   wrong at 32, learned (true rule on the same symbols), data 50 | 98, seeds 1 2 3
+sum10   4000     6 / 6   3.1 - 5.0 %    76.1 73.8 72.2 | 59.2 64.5 71.8   (all the same)
+parity  4000     6 / 6   3.6 - 5.7 %    48.9 47.9 50.0 | 44.9 47.9 45.7   (all the same)
+largest 4000     4 / 6   5.1 - 7.0 %     2.0  2.1  2.5 |  1.6  1.7  1.4   (all the same)
+hidden  4000     0 / 6   9.5 - 18.6 %   35.9 51.5 51.4 | 36.5 33.2 44.4   (30.9 40.0 42.9 | 33.7 21.4 35.9)
+hidden  8000     5 / 6   4.7 - 6.0 %    19.1 22.7 20.3 | 15.3 14.3 12.4   (19.1 22.7 20.1 | 15.3 14.3 11.7)
+
+THE FAILURES
+- hidden 4000: in 5 runs the update has wrong cells (alone, at 256: 21.9 40.4 46.9 | 25.0 35.2 % wrong). In 1 run (98, seed 1) two classes share a symbol. So shared majority symbols: 1 of 30 runs.
+- largest: 50 seed 1 (alone 1.0 % at 4, .1 at 8, then 0) and 98 seed 2 (.5, .1, then 0). A small fault in the table that long sequences hide, because nearly all end in 9. The distance at 32 is 0 in both: only your direct test shows the fault.
+- hidden 8000, 98 seed 3: alone .8 1.4 1.8 1.6 1.5 % wrong, distance at 32 .7 points.
+- No run had a cell unseen in training that the true classes reach.
+
+PREDICTIONS (04:37 UTC)
+sum10 5-6 passes, 85 %: right (6). parity, 85 %: right (6). largest 5-6, 80 %: WRONG (4). hidden at 4000 at most 1, 85 %: right (0). Claim fails, 93 %: right. hidden at 8000 at least 3, 50 %: right (5). 98 worse than 50, 65 %: right by one run only (2 of 3 against 3 of 3). Distance under 1 point wherever the update alone is right, 95 %: right in 21 of 21.
+Design of this morning: hidden exact in 5 of 6 (45 %) and largest (85 %) wrong, sum10 and parity right. I had put the sum10 ceiling at 32 at 75-85 % wrong; it was 59-76 %, since the readers were better than I assumed.
+
+WHAT SPEAKS AGAINST IT
+- The registered claim failed; the 8000 result was not the claim. I wrote it down before the runs as a side result, with 50 % for at least 3 passes.
+- The size at which it works depends on the rule: 4000 for sum10, 8000 for the hidden machine. I know no way to tell in advance.
+- "largest" is not solved reliably, and a test at length 32 through the reader would have called it solved.
+- Two data seeds, so two hidden machines only. One hidden run (50, seed 1) I had seen before freezing.
+- At length 32 sum10 is still 59-76 % wrong. The loop is right, the reader is the limit.
+- No opponent has been tuned or run on these data yet, so nothing here says that a network with a free table would not do the same.
+
+STRUCTURE, first trial (data 7, seed 1, tuning): nats to predict the sequences of curves 2001-4000 after learning on the first 2000; guessing is about 1842.
+world sum10, true loop:      one reader, one table 497 | table per step 1537 | reader per step 1734 | both per step 1669
+world add/subtract in turn:  one reader, one table 1509 | table per step still running
+Blocks before that (to 1000, to 2000) do not separate the structures (874-891 of 921). In this trial I had asked for a block to 8000 but loaded only 4000 curves, so that block was empty; the figures above are not affected, and the program now refuses it.
+read_loop.py has since got a count of the states that a learned loop needs (equivalent ones counted once). It gives 10, 10, 2 on the saved sum10, largest and parity loops of data 7. The changed code comes with the structure test.
+
+NEXT: finish the trial, then a written prediction for the structure choice and the number of states on 50 and 98. I also want to check on data 7 whether hidden at 4000 fails by search (the true table would score better) or for lack of data. Nothing committed, pushed or posted.

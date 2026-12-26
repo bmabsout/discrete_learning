@@ -1,0 +1,9 @@
+# confidence_test_design, report of the batch session
+
+Predictions for the confidence test (Fashion, the circuits of 2000 labels, seeds 1-4), written before any result:
+- Random places, labels 2000-4000: wrong answers cost more nats each with separate circuits, by mean: 75%.
+- One fitted sharpness turns the order round (separate shorter by mean): 12%. Three bins of the lead turn it round: 25%.
+- Three bins gain more for separate than for shared: 60%.
+- Tuning images, random places, one sharpness: shared shorter by mean, as in the block: 75%.
+- Given places: separate stays shorter by mean with one sharpness and with three bins, on both sets: 75%.
+Fitted on a random half, paid on the other, both ways round. I rebuild the circuits with the seeds of the block runs and compare with the logged errors.
