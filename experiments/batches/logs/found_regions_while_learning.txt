@@ -1,0 +1,35 @@
+# found_regions_while_learning, report of the batch session
+
+QUESTION 3: REGIONS PROPOSED AND JUDGED WHILE LEARNING. 252 runs as registered (not 207: my miscount), none failed. Data 7, 50, 98 x 3 seeds, 2000 curves, 1024 gates, one continued circuit. found.py sha256 d30d8db0..., predictions 03cfbcf0..., found1.log 720f278f...
+
+ANSWER. FINDING works where rules differ clearly, and so does accepting a true division. REFUSING does not: in task one 7 of 9 runs accept a false cut. The control says why: a mere COPY, without any division, is accepted in 9 of 9 runs on task one and 8 of 9 on detail. The present rule tests "does this copy predict better", not "is this structure better".
+
+NATS PAID for 2000 labels, mean of 9 (test error at the end)
+task     never divided  found         told from start  true given  false given
+one      1231 (7.8)     1243 (8.4)    -                -           1285 (8.8)
+border   2311 (25.7)    1563 (9.9)    1453 (9.8)       1544 (9.8)  2024 (17.3)
+aba      2995 (45.4)    1644 (10.2)   1477 (9.9)       1637 (9.6)  2956 (38.7)
+three    2906 (40.3)    1769 (11.9)   1709 (12.4)      1755 (11.6) 2681 (29.4)
+detail   1377 (10.0)    1370 (9.6)    1427 (9.6)       1359 (9.7)  1397 (10.6)
+Finding the regions costs only 7-19 nats more than being handed the true ones as a proposal at the same time. (Totals are higher than in part 2 because this circuit learns on with few steps; compare within this table.)
+
+FIRST ACCEPTED DIVISION: aba 9 of 9, at 400 curves, 5 of them exactly right, the others off by a few positions. border 8 of 9 good (Rand &gt; .4), 3 exact. three 9 of 9 (two regions told apart first, the third later).
+AFTERWARDS TOO MANY CUTS: at the end aba has Rand &gt; .7 in only 4 of 9, three in 7 of 9. Typical: AAAAAAAABBBBBBBBBBBBBBAAACCCCCCCC for a true AAAAAAAABBBBBBBBBBBBBBAAAAAAAAAAA. The superfluous cuts are accepted at 5-16 nats; the true first ones save 20-70 in the first 100 curves.
+
+PREDICTIONS (a)-(h)
+a first division: held. End agreement: three held, aba FAILED (4 of 9).
+b detail accepts something in 5 of 9: held. A good division at the end: 2 of 9, FAILED (said 4).
+c false cuts in task one in 3-5 of 9: FAILED, 7.
+d blank accepted in 3 of 9: FAILED badly, 9 and 8.
+e found within 150 of told: three yes (60), aba FAILED (167); far below one: held; within 40 of one on task one: held (+13).
+f true given, accepted at the first trial: 9 of 9 on aba, three and border; detail 2 of 9 (said 3).
+g false given: task one accepted in 7 of 9, FAILED (said at most 2). On aba, border, three 9 of 9, as expected: a wrong border still beats none, so "accepted" never means "right".
+h judged on curves already learned from: accepted in 9 of 9 on task one, held. It costs 170 nats and test error 11.4 instead of 7.8. detail +140 nats, 12.1 instead of 10.0. New curves are essential. This is what is missing in one_rule if its judging curves were learned from in earlier steps.
+
+YOUR PROPOSAL (divided against a blank copy): right question, but I think it does not suffice as it stands, for a reason I had not seen either. The main circuit IS a blank copy: when the trial starts both are the same circuit, then both make the same number of moves with random gates of their own. Blank against main already is blank against blank, and one of them wins by more than 5-15 nats most of the time. My 5% bound is not wrong; its assumption (candidate predicts no better) fails, because two learning runs really do differ in quality. More curves do not cure that: the difference persists. What can cure it:
+1. the same random draws for both, if that keeps their luck alike. I doubt it: circuits drift apart after a few steps.
+2. several pairs, and the mean difference judged by its spread BETWEEN pairs.
+3. the simple one is presumed right: a join is accepted unless the division earns its keep. Now a cut, once made, stays.
+Being measured now, predictions fixed first (a4ebe77b...): 45 runs, each 4 blank, 4 true and 4 false copies of one circuit, copy i with the same draws in every kind, 8 blocks each. From these every such rule can be computed without new runs. About an hour. Only then found2.py with one rule, including your border moves, and then the list for the registered test. A point for the other projects already now: A SINGLE PAIR OF LEARNING RUNS CANNOT SETTLE A DIFFERENCE OF 5-15 NATS, whatever the number of curves.
+
+No commits, pushes or posts.
