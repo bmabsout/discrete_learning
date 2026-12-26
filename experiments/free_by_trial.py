@@ -1,25 +1,27 @@
 """
-Keep, free in part, or drop a proposed sharing: a trial on new curves instead of a verdict.
+Keep a proposed sharing or forget it: a trial on new curves instead of a verdict.
 
   1  shared    a circuit learns with full sharing along the proposed map (right or wrong order of the places, or the mirror)
   2  judge     z of judge_sharing.py (`alone`) on new curves. z > 3 only opens a trial, it drops nothing
   3  trial     from that circuit on, two copies learn on all curves so far, for the same time:
-                 kept    goes on sharing fully
-                 freed   places may depart one by one; in one slot, places with the same gate may still change it together
-               and new curves decide: nats per curve, difference with its standard error over the curves. The best that beats kept by more than 3 s.e. wins, otherwise kept stays (trial.py)
-  4  left      how many places of the winner still have a partner under the map, compared with circuits that never shared
+                 kept       goes on sharing fully
+                 separated  starts from the same gates, but the map is forgotten: every place changes by itself
+               and new curves decide: separated must be ahead by more than 3 standard errors over the curves and by more than
+               LEAST nats in all (trial.py), otherwise kept stays
+  4  left      how many places still have a partner under the map
+The other arms (never shared, in steps, kept again, freed at a price) are only reported and cannot win.
 Votes are turned into probabilities by one sharpness, a mixture over a fine grid of scales, the same for both.
 
-  python free_by_trial.py --map right|wrong|mirror --data 7 [--price 0] [--none: also a circuit that never shared, for the same time in all]
+  python free_by_trial.py --map right|wrong|mirror --data 7 [--none] [--steps] [--again] [--price 0]
 """
 import argparse
 
 import numpy as np
 
-from from_scratch import KIND, P, SCALES, Circuit, learn, prepare
-from judge_sharing import judge, z
-from shared_scaling import softmax
-from trial import trial, ahead
+from from_scratch import KIND, P, Circuit, learn, prepare
+from judge_sharing import judge, suits, z
+from trial import ahead, trial
+
 
 def left(m, map_):
     """Share of the places at work whose gate at least one place that the map ties to it has too, relative to the place,
@@ -56,9 +58,10 @@ if __name__ == '__main__':
     p.add_argument('--known', type=int, default=2000)
     p.add_argument('--new', type=int, default=4000, help='curves that decide the trial')
     p.add_argument('--rate', type=float, default=.225, help='seconds to learn for every curve')
-    p.add_argument('--price', type=float, nargs='*', default=[0.], help='of a departing place, as in --base of from_scratch.py; right and wrong only')
-    p.add_argument('--none', action='store_true')
-    p.add_argument('--started', action='store_true', help='also a circuit that starts from the shared one but forgets the map: is it the sharing or the start?')
+    p.add_argument('--price', type=float, nargs='*', default=[], help='reported only: places may depart one by one, at this price of a departing place, as in --base of from_scratch.py; right and wrong only')
+    p.add_argument('--none', action='store_true', help='reported only: a circuit that never shared, for the same time in all')
+    p.add_argument('--again', action='store_true', help='reported only: a second kept copy with other random numbers: how far apart are two equal learners?')
+    p.add_argument('--steps', action='store_true', help='reported only: a circuit that never shared but learns like the others: first on the first curves alone, then on all')
     p.add_argument('--save', help='folder for the circuits')
     a = p.parse_args()
     n, N = a.known, 2 * a.known
@@ -69,8 +72,7 @@ if __name__ == '__main__':
     way = 'mirror' if a.map == 'mirror' else 'given'
     m = circuit(way, 0, [a.seed, 1])
     learn(m, first, y[:n], seconds=a.rate * n, sharp=1., awake=True)
-    S = m.run(Xt)[1].astype(np.int64)
-    fitted = int(np.argmin([softmax(S, yt, np.float32(x), np.zeros(S.shape, np.float32)) for x in SCALES]))
+    fitted = suits(m, X[:, n:N], y[n:N])
     out, *_ = judge(m, (first, y[:n]), (np.ascontiguousarray(X[:, n:N]), y[n:N]), 999 * (P // 2 if way == 'mirror' else 1), 128, np.random.default_rng([a.seed, 9]), fitted)
     _, score = z(out['alone'])
     wrong = lambda m: 100 * (m.run(Xt)[1].argmax(0) != yt).mean()
@@ -86,6 +88,14 @@ if __name__ == '__main__':
             return lambda X: c.run(X)[1]
         return name, go, 0 if start else a.rate * n                  # who never shared has not had the time of the first part
 
+    def stepwise(name, c):
+        def go(seconds):
+            learn(c, first, y[:n], seconds=a.rate * n, sharp=1., awake=True)
+            learn(c, both, y[:N], seconds=seconds - a.rate * n, sharp=1.)
+            made[name] = c
+            return lambda X: c.run(X)[1]
+        return name, go, a.rate * n
+
     def say(name, costs):
         c = made[name]
         share, gates, own = left(c, a.map)
@@ -97,10 +107,13 @@ if __name__ == '__main__':
             np.savez(f'{a.save}/t_{a.map}_{a.data}_{name.replace(" ", "_")}.npz', C=c.C, O=c.O, T=c.T, s=c.s, cost=costs[name])
 
     arms = [arm('kept', circuit(way, 0, [a.seed, 2]), True)]
+    arms.append(arm('separated', circuit('free', 0, [a.seed, 5]), True))
     arms += [arm(f'freed price {x:g}', circuit('free', 0, [a.seed, 3]) if way == 'mirror' else circuit('copies', x, [a.seed, 3], True), True) for x in a.price]
-    if a.started:
-        arms.append(arm('started', circuit('free', 0, [a.seed, 5]), True))
+    if a.again:
+        arms.append(arm('kept again', circuit(way, 0, [a.seed, 6]), True))
     if a.none:
         arms.append(arm('never shared', circuit('free', 0, [a.seed, 4]), False))
-    who, _ = trial(arms, (new, y[N:]), a.rate * N, say=say)
+    if a.steps:
+        arms.append(stepwise('never shared, in steps', circuit('free', 0, [a.seed, 7])))
+    who, _ = trial(arms, (new, y[N:]), a.rate * N, say=say, shown=[name for name, *_ in arms[2:]])
     print(f' | new curves choose: {who}; rule: {who if score > 3 else "kept (no trial)"}')

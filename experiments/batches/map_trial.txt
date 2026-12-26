@@ -1,0 +1,18 @@
+free_by_trial.py --map wrong --data 168 --none --steps
+free_by_trial.py --map mirror --data 168 --none
+free_by_trial.py --map right --data 168 --none
+free_by_trial.py --map wrong --data 169 --none --steps
+free_by_trial.py --map mirror --data 169 --none
+free_by_trial.py --map right --data 169 --none
+free_by_trial.py --map wrong --data 170 --none --steps
+free_by_trial.py --map mirror --data 170 --none
+free_by_trial.py --map right --data 170 --none
+free_by_trial.py --map wrong --data 171 --none --steps
+free_by_trial.py --map mirror --data 171 --none
+free_by_trial.py --map right --data 171 --none
+free_by_trial.py --map wrong --data 172 --none --steps
+free_by_trial.py --map mirror --data 172 --none
+free_by_trial.py --map right --data 172 --none
+free_by_trial.py --map wrong --data 173 --none --steps
+free_by_trial.py --map mirror --data 173 --none
+free_by_trial.py --map right --data 173 --none

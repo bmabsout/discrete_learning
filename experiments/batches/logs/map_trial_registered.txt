@@ -1,0 +1,66 @@
+# map_trial_registered, report of the batch session
+
+MAP TRIAL: results of the third tuning round, and the frozen package for data 168-173 (part 1 of 2; part 2 holds the three files). Nothing has been run on 168-173. I wait for your registration.
+
+== 1. Third round (tuning data only, 1 seed each, decided on 4000 new curves) ==
+nats per curve / test error %
+                 wrong 7        mirror 98      right 50       right 98
+z of the judge   7.74 opens     6.82 opens     3.89 OPENS     2.76
+kept             1.636 63.6     1.299 45.9     0.817 27.5     0.859 25.8
+kept again       1.647 63.2     1.311 47.1     0.822 27.2     0.827 25.2
+separated        1.188 43.2     1.242 41.9     1.050 37.5     1.134 35.9
+never shared     1.227 43.6     1.251 41.9     1.232 44.0     1.253 42.4
+never, in steps  1.232 44.9     1.267 44.6     -              -
+
+Separated ahead of ... (nats in all, +- standard error over curves)
+kept             +1792 +-61     +226 +-54      -933 +-61      -1101 +-58
+never shared     +158 +-49      +32 +-47       +726 +-50      +475 +-47
+never, in steps  +179 +-49      +98 +-47       -              -
+
+LEARNING LUCK: two kept copies that differ only in their random numbers are 46, 50, 19 and 128 nats apart. The 128 (right 98) is 4.1 standard errors over curves. So 3 standard errors alone are not a safe margin: the old rule would have chosen "kept again" there.
+
+"FEW CURVES FIRST, THEN ALL" does not do it alone: it is no better than never shared at once (-21 +-50 and -65 +-47). With the wrong map, separated beats both (3.3 and 3.6 s.e.). With the mirror on 98 it does NOT beat them beyond 3 s.e. (0.7 and 2.1).
+
+My predictions: V1 half wrong (apart by &lt; 100 nats on 3 of 4, not 4; more than 1 s.e. on 3 of 4, as predicted). V2 held. V3 half wrong: a trial DID open with the right map (data 50, z 3.89); the trial then kept the map by 933 nats. V4 wrong (726, but only 475 on 98). V5: first part held; "still beats it on both" holds in sign, beyond 3 s.e. only for the wrong map.
+z is not steady either: earlier circuits gave -1.60 on right 50 and 1.09 on right 98. So z may only open a trial, as you said.
+
+== 2. Frozen rule ==
+1. A circuit learns with the map from 2000 curves (450 s).
+2. Judge on 2000 more. z &lt;= 3: kept. z &gt; 3: trial.
+3. Two arms from that circuit, both on all 4000 curves for 900 s: kept, and separated (same gates, map forgotten).
+4. 4000 further curves decide. Separated wins only if it is ahead by more than 3 standard errors over the curves AND by more than 150 nats in all. Otherwise kept.
+Never shared (all three maps) and never shared in steps (wrong map only) are reported and cannot win; the code enforces it.
+
+Where 150 comes from: chosen by me AFTER seeing 7, 50, 98. It lies above the largest luck seen (128, from only 4 pairs) and below the smallest gain wanted (226, mirror 98). Replayed on the 8 saved trials with a separated arm (for mirror 50 the equivalent "freed at price 0") it gives the wanted answer 8 of 8, but that is a fit, not a test.
+
+== 3. What counts as sound (per map, each judged by itself, 6 data sets) ==
+A right:  final rule says kept on 6 of 6.
+B wrong:  separated on 6 of 6.
+C mirror: separated on at least 5 of 6 (gains seen 311, 284, 226; the bar is about 160, so one miss is likely enough by luck).
+A trial not opened counts as "kept", so as a miss in B and C. I also report what the new curves choose without z.
+D secondary, wrong map: separated ahead of never shared, and of never shared in steps: mean over the 6 data sets above 3 s.e., with the s.e. taken from the spread of the 6 data sets (so learning luck is in it). Both must hold for the sentence "learning jointly first helps even with a wrong map".
+E reported without a threshold: the same for mirror and right; how often z &gt; 3 with the right map; test errors.
+
+Predictions: A holds 95 %. B holds 90 %. C holds 75 % (6 of 6: 50 %). D holds against never shared 80 %, against in steps 80 %. E: z &gt; 3 with the right map on 1-3 of 6 (60 %); separated ahead of never shared with the mirror by 0-200 nats on average (80 %).
+
+Limits: one learning seed and one order of curves per data set; "wrong" is always the same single random order of the 40 places; the timed runs do not repeat bit for bit (the clock decides the number of steps).
+
+== 4. Run list: batches/map_trial.txt (18 lines) ==
+For s = 168, 169, 170, 171, 172, 173 in turn, these three lines:
+free_by_trial.py --map wrong --data s --none --steps
+free_by_trial.py --map mirror --data s --none
+free_by_trial.py --map right --data s --none
+Call: python batches/run.py batches/map_trial.txt LOG --jobs 4 --minutes 20, repeated 5 times (4 runs per call, each call one tracked task below 2 h). One thread per run. About 6-7 h in all.
+A failed or interrupted run is repeated with the same command; no other repeats, and all 18 lines are reported.
+
+== 5. sha256 ==
+trial.py          0f06543ec60c22d05de02fac0cfd77a272ba0f63e27cd69a441cbfc75b67d98c  (replaces the branch's)
+free_by_trial.py  50592d1eb129d49c58860a3c302950532067d6b74d9ac358e84cfba3dff18180  (replaces the branch's, which had the leak)
+judge_sharing.py  e39cc152b8a9f8980bd82f4e4b3a006b12326487ce107a13286a01e16b05d175  (new)
+batches/map_trial.txt  e20634ebb70049a871ee5500f050e823a646d1a61197355987e77d529b01d7af  (18 lines with the numbers written out, newline at the end)
+Unchanged on the branch and equal to mine: from_scratch.py f0fc3284e73b..., batches/run.py a26981da6810..., scaling, shared_scaling, stacked, discover_sharing, images_stacked.
+input_bits.py is NOT equal: the branch has 6592df6d1770..., I run 0f4f396d64da.... The difference is only the --rest/--held option in load() and its help text; the functions used here (curves, encode) are the same.
+
+Checked: trial.py --check and judge_sharing.py --check pass; free_by_trial.py ran through with every arm on data 7 at small size (right and mirror).
+
+Please confirm the registration, or change a threshold now. After that I start.

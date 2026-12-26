@@ -1,20 +1,23 @@
 """
 A trial: copies learn for equal time, and new examples decide. It knows nothing of what is being tried.
 
-  arms      list of (name, go, owed). go(seconds, watch) learns and returns a function X -> votes (classes x examples).
+  arms      list of (name, go, owed). go(seconds) learns and returns a function X -> votes (classes x examples).
             The first arm is the one in office. `owed` is time the others have already had and this one has not.
   decision  nats per example on examples no arm has learned from. An arm must beat the first by more than MARGIN standard
-            errors of the paired difference; of those that do, the one with the fewest nats wins. If none does, the first stays.
+            errors of the paired difference and by more than LEAST nats in all; of those that do, the one with the fewest nats
+            wins. If none does, the first stays. Arms named in `shown` are only reported and cannot win.
+            The standard error over examples does not contain the luck of learning. LEAST stands for it: equal learners with other
+            random numbers were 19, 46, 50 and 128 nats apart on 4000 examples (MNIST-1D, tuning data 7, 50, 98).
 
   python trial.py --check
 """
 import sys
-import time
 
 import numpy as np
 
 FINE = .02 * 2 ** (np.arange(241) / 24)
 MARGIN = 3.
+LEAST = 150.
 
 
 def nats(S, y):
@@ -34,13 +37,17 @@ def ahead(a, b):
     return d.sum(), d.mean() / max(d.std(ddof=1), 1e-12) * len(d) ** .5
 
 
-def decide(costs, margin=MARGIN):
-    names = list(costs)
-    able = [k for k in names[1:] if ahead(costs[k], costs[names[0]])[1] > margin]
+def decide(costs, margin=MARGIN, least=LEAST, shown=()):
+    names = [k for k in costs if k not in shown]
+    able = []
+    for k in names[1:]:
+        gain, errors = ahead(costs[k], costs[names[0]])
+        if gain > least and errors > margin:
+            able.append(k)
     return min(able, key=lambda k: costs[k].sum()) if able else names[0]
 
 
-def trial(arms, new, seconds, margin=MARGIN, say=None):
+def trial(arms, new, seconds, margin=MARGIN, say=None, least=LEAST, shown=()):
     """Winner's name and every arm's nats per new example"""
     X, y = new
     costs = {}
@@ -48,7 +55,7 @@ def trial(arms, new, seconds, margin=MARGIN, say=None):
         costs[name] = nats(go(seconds + owed)(X), y)
         if say:
             say(name, costs)
-    return decide(costs, margin), costs
+    return decide(costs, margin, least, shown), costs
 
 
 if __name__ == '__main__' and '--check' in sys.argv:
@@ -68,6 +75,9 @@ if __name__ == '__main__' and '--check' in sys.argv:
     assert decide({'kept': base, 'b': base - .05 + rng.normal(0, 1.5, 4000)}) == 'kept'           # better, but within 3 s.e.
     assert decide({'kept': base, 'b': base - .3 + rng.normal(0, 1, 4000), 'c': base - .5 + rng.normal(0, 1, 4000)}) == 'c'
     assert decide({'kept': base, 'b': base + .3 + rng.normal(0, 1, 4000)}) == 'kept'
+    close = {'kept': base, 'b': base - .03 + rng.normal(0, .1, 4000)}                              # 19 s.e., but only 120 nats
+    assert ahead(close['b'], base)[1] > 3 and decide(close) == 'kept' and decide(close, least=100) == 'b'
+    assert decide({'kept': base, 'b': base - .3, 'c': base - .5}, shown=('c',)) == 'b'
     asked = []
     make = lambda name, S: (lambda t: (asked.append((name, t)), lambda X: S)[1])
     who, _ = trial([('kept', make('kept', blank), 0), ('b', make('b', good), 5)], (None, y), 10)
