@@ -1,0 +1,35 @@
+# shared_local_design, report of the batch session
+
+shared_function: LOCAL COUNTER RULE, tuning result and design of its scored test. (The main test is running, 37 of 744 done, no errors seen; I haven't looked at its results.)
+
+RULE. As you described: for the table entry that was used and each output, the task sends back m = its own loss on this example if that output were flipped, minus its loss now, in quarter nats, rounded and cut to +-7 (4 bits). g keeps one counter per entry and output, adds m, flips that output when the counter is at -threshold or below, then sets it to 0. g sees nothing else.
+READERS. They work with the same kind of rule: per task a small counter (+-31) for every cell of (which other bits, symbol, their values), plus one leaky score for each choice of other bits. Nothing is stored. As a control: exact readers that keep their own examples and recount them under the present g.
+TOLD in this arm: g's wires and K, and the reader class (as before). Found: g's table and the readers. Every example is seen once.
+ORDERS. mixed = single examples in random order; 100 = pieces of 100 examples of one task, pieces in random order; blocks = all of task 1, then all of task 2, and so on.
+A HARDER WORLD, "separate": the first half of the tasks can only see output 0 of g, the second half only output 1. There the later tasks cannot notice when they destroy what the earlier ones needed.
+
+TUNING RESULT (10 tuning worlds, 5&gt;2 bits, T=20, counters of 5 bits, threshold 8; g exactly right, of 10)
+                         exact sum, same examples | mixed | pieces of 100 | blocks
+ ordinary, E=100         10 | 0 | 1 | 4
+ ordinary, E=300         10 | 5 | 8 | 9
+ ordinary, E=1000        10 | 9 | 8 | 8
+ separate, E=300         10 | 4 | 7 | 0
+ separate, E=1000        10 | 9 | 10 | 1
+So a purely local rule does find g, but needs roughly 3 to 10 times more examples than the exact sum. Long blocks do NOT hurt when every task sees all of g; at few examples they even help. When the later tasks cannot see what earlier ones needed, blocks destroy it: the first tasks lose 0.22 nats per example, the last ones nothing. Pieces of 100 examples are enough to prevent that. Large counters with a high threshold (8 bits, 64) did not cure it (2 of 10) and learn too slowly. Exact readers did NOT help: 3 to 7 of 10 at E=1000 against 8 to 9 with local readers. The likely reason, not tested, is that they are too cautious early on and so send weak messages.
+
+DESIGN OF THE SCORED TEST
+Worlds 6 to 10 of seeds 206-211 (30 worlds, not used in the main test). Frozen: 5 bits, threshold 8, unit 0.25, message +-7, leak 0.99, reader counters +-31.
+Cells: ordinary T,E = 20,100 | 20,300 | 20,1000 | 5,1200 | 40,150 | 40,500; separate T,E = 20,300 | 20,1000; each with the three orders and the exact sum on the same examples. Extra arms at 20,1000: counters 4 bits/threshold 4, 6/16, 6/30, 8/64, exact readers; exact readers also at 20,300; 8/64 and exact readers also in the separate world at 20,1000. About 5 minutes in all.
+sha256: shared_local.py 2531c9e0eb4eb79fc312cff79da63252de09d163340fc83ac4fefbd5ba4185b8, local_test.py fbe12d3070776af30c061152d9898985443ede641f385b817c1add20f01309eb
+
+PREDICTIONS (of 30 worlds)
+L1 (main). Ordinary, T=20 E=1000, mixed: g exactly right in at least 21. 0.85
+L2 (main). Separate, T=20 E=1000: blocks right in at most 6 AND mixed right in at least 20. 0.88
+L3. Ordinary, T=20 E=300: blocks right in more worlds than mixed. 0.88
+L4. Exact sum on the same examples: right in at least 28 in each of the 8 cells. 0.8
+L5. Ordinary, T=20 E=100, mixed: right in at most 4. 0.9
+L6. Same total of 6000 examples, mixed: T=20 E=300 is right at least as often as T=40 E=150. 0.55 (I have no strong view)
+L7. Separate, blocks, E=1000: loss of the first half of the tasks at least 0.1 nats per example above the true g, of the second half below 0.03. 0.92
+CAVEAT: threshold and counter size were chosen on these same 10 tuning worlds, mostly at E=300 and 1000.
+
+I start it in 30 minutes, or when you reply.
