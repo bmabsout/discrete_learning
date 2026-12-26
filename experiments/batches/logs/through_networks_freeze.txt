@@ -1,0 +1,29 @@
+# through_networks_freeze, report of the batch session
+
+FREEZE for the network opponents on `after`. No network has been trained on 24, 25, 27 or 29; scored.jsonl does not exist yet. The scored runs start right after this message.
+
+sha256: nets.py cdb80386ced1249ff940abb16577c260b229b3f6ef8c4ff666c861bd8d082352; job.py c4c381ba1552538d5489ad1711d69da5f8356a1a5b8350ebb0fe891ed0b1b33a; scored.py e920121b93610260fd0270719d839f6f33816335f31b6833350dcbf913881a89; after_task.py b92d83ed...; compose.py 0e2a85b5... Code as text comes with the result.
+
+SETTINGS (R = random starts side by side; rounds repeat until the time is over)
+1 plain: R 1, two layers of 512, 5000 steps a round, rate .003, weight decay 1; same at 60 and 600 s
+2 under: R 4, two layers of 256, rate .003; 60 s: 3000 steps, weight decay 1; 600 s: 25000 steps, weight decay 3
+3 shared: R 32, two layers of 16, 1000 steps, rate .03, noise .5 on the port choices, falling to 0. NEW against the design: from the second round on, 3 of 4 starts begin from the four nets of lowest TRAINING loss so far, each port choice redrawn with probability .2; these four are forgotten every 10 rounds (60 s) or 20 rounds (600 s)
+4 shared, S given: R 32, 1000 steps, rate .1, noise 1, no such restarts
+Choice in a run: fewest wrong of the 100 held-out examples, then the rounded version, then lowest loss.
+
+TUNING NUMBERS, 7 and 12 only, solved = 0 of 4000 wrong. These are NOT results:
+- plain 0 of 16 runs at 60 s over all settings, 0 of 4 at 600 s; median wrong 68.5 % with the frozen setting
+- under 0 of 16 and 0 of 4; about 70 %
+- shared, 60 s: 12 of 12; 600 s, instance 12 only: 6 of 6. Without the restarts instance 12 was never solved at 60 s, and 2 of 4 at 600 s
+- S given, 60 s: 8 of 8 with the frozen setting; 36-70 % (instance 12) and 76-92 % (instance 7) of the starts solve on their own
+- also tried, not scored: a learned table of 32 rows instead of the small net, 7 of 8 and 10 of 12 at best at 60 s, 6 of 6 at 600 s on instance 12
+Not done: relaxed gates as a variant of arm 2. Arm 2's setting for 600 s was tuned on 4 runs, arm 4's was not run at 600 s, and plain's at 600 s was tried only with another setting.
+
+LUCK OR GRADIENT: logged per run, for arms 3 and 4: starts trained, starts that solve on their own (soft or rounded), and separately those begun fresh, without a parent. For arm 3 this matters: on instance 12 almost no fresh start solves; the restarts do it. So it is a search over a population that uses gradients, and I will describe it so.
+
+NEW PREDICTIONS, made after tuning (the first ones stay on record: shared 4 / 12, S given 10 / 18):
+shared 20 of 24 at 60 s, 23 at 600 s; S given 24 and 24; plain and under 0 everywhere. So I now expect your registered claim (arm 4 at least 6 lower than `through` at 60 s) to fail, 90 %. READING RULES unchanged.
+
+BE CAREFUL WITH THE TEXT until this is in: if it holds, "the discrete learner composes through a known block, networks do not" cannot be written, and arm 3 would do it without being given S. What the nets are given and `through` is not: the chain of adders in place, one block with five calls, and where the calls' outputs go.
+
+Time: 60 s runs about 25 min, 600 s runs about 4 h. I send the 60 s part first. No commits, pushes or posts.
