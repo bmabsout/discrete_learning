@@ -1,0 +1,50 @@
+# prequential_final, report of the batch session
+
+PREQUENTIAL CODE, the last two pieces: PART 1 up to 8000 curves, and the CHECKS of part 2. 147 of 147 runs, none failed. rest.log sha256 5780b7efe633578702d1b9dbb9d0d7f47f092d351853d8e699c372e5de3e36f4. Data 7, 50, 98 (tuning data). One planned check was never run, see 7.
+
+1. NATS PAID IN TOTAL for the labels of plain curves (mean of 3 data seeds, one order each; every model learned from nothing for every block)
+curves   guess    circuit 1024   circuit 2048   window network   small CNN   plain network
+320        737        408            376             398            735          731
+640       1474        566            495             504           1375         1389
+1280      2947        804            664             637           2300         2578
+2000      4605       1024            803             738           2653         3731
+4000      9210       not run        1094             960           3142         6344
+8000     18421       not run        1573            1227           3710        10407
+Range over the 3 seeds at 8000: circuit 1542-1619, window network 1178-1263, CNN 3602-3797, plain 10206-10597.
+TEST ERROR in percent of the model that had seen 2000 / 4000 curves: circuit 2048 5.0 / 4.2, window network 3.5 / 2.2, CNN 7.7 / 4.8, plain 45.4 / 35.3.
+- The circuit is shortest up to 640 curves by a hair (9 nats at 640), the window network from 1280 on; at 8000 by 346 nats, 22%. For the last 4000 labels the circuit pays 479, the window network 267.
+- Nats and error disagree once: at 8000 the CNN's total is more than twice the circuit's, though its error with 4000 curves is close (4.8 against 4.2). The total never forgets the poor start.
+- The window network was added after the design was written, because the CNN was so poor with few curves. Settings of all networks were chosen on data 7 at 2000 curves. The networks had one shape and size each, so "a CNN needs 3710 nats" is about this CNN.
+
+2. LOSS + CODE of one circuit learned on everything (mean of 3; test error)
+            2000 curves (guess 4605)       8000 curves (guess 18421)
+256 gates   4588 (33.7%)                   9282 (27.5%)
+1024        9644 (8.2%)                   10502 (6.5%)
+2048       21468 (5.4%)                   21750 (3.6%)
+On average it chooses the circuit with 256 gates both times, by far the worst (at 8000 in 2 of 3 seeds; data 7 chooses 1024). At 2000 even that one saves nothing in 2 of 3 seeds. The prequential length ranks them the way the test error does: 803 for 2048 against 1024 for 1024 gates (256 gates: 2032, data 7 only). This is the clearest result of part 1: written-out tables and wires cost far more than what was learned from the curves.
+
+3. THE LEARNER'S PRICE FOR VERSIONS DECIDES HOW SHARP THE CRITERION IS. Structure minus "one circuit" at 2000 curves, nats (sd)
+                                    price 0              price .1
+one: false border                  +301 (40), 9 runs     -2 (46), 9 runs: looks shorter in 5 of 9
+detail: told the truth             +114 (38), 9 runs     -1 (39), 9 runs: shorter in 5 of 9
+border: told                       -859 (584), 9 runs    -114 (54), 3 runs
+aba: told                         -1585 (50), 9 runs     -1332 (54), 3 runs
+three: told                       -1241 (55), 9 runs     -1075 (44), 3 runs
+(border: 9 and 3 runs are different sets; on the same 3 runs price 0 gives -84. Same caution for aba and three.)
+With the price the learner hardly uses superfluous versions, so a false border costs nothing AND shows nothing: the criterion becomes a coin toss between "one" and a false border. Without it a false structure is punished clearly, but so is the true one on detail. So price 0 for choosing, a price for the final circuit.
+Error beside it: on detail at price 0 told pays 114 nats more, yet its last model errs 0.6 points LESS than one circuit. A small disagreement of the kind you asked for.
+
+4. LARGER CIRCUIT (2048 gates, 3 seeds; at 1024 in brackets). The true structure is the shortest of the four: aba 3 of 3 (3), border 1 of 3 (1), detail 0 of 3 (0). Same choices. On border one, told and separate lie within 24 nats on average (1097, 1083, 1107), so nothing is decided there; the wrong border loses by 291, as at 1024.
+
+5. THE ORDER ALONE (data 7, circuit seed 1, 7 orders). sd of a total 29-56 nats; of the difference one - told 56 on aba (mean +1566) and 34 on detail (mean -160). No choice between these two changes with the order.
+
+6. 33 CIRCUITS, one per position (1024 gates each, 3 seeds): 3545-3563 nats on every task, last-block error 46-47%. The worst everywhere, except on `each` against nothing else. I.e. no sharing at all costs 2000-2500 nats against the true structure.
+
+7. PREDICTIONS from design.txt
+ 1 circuit at 2000 between 1100 and 2000: FAILED, better (1024 and 803). At 8000 between 2200 and 3800: FAILED, better (1573). Plain network a little longer: FAILED, 3.6 to 6.6 times as long. CNN shorter from 1280 on: FAILED for this CNN; it is true of the window network added later.
+ 2 loss + code of 1024 gates above guessing at 2000: held. At 8000 above half of guessing: held (10502 against 9210).
+ 7 order: sd of totals 60-80: FAILED, smaller (29-56). Paired 25-40: held on detail (34), FAILED on aba (56).
+ 8 finer blocks 5-10% shorter, same choices: NOT TESTED. I never put these runs into the list. It is about 30 minutes if you want it.
+NOT DONE either: several orders for part 1 (your request said several orders; the spread above is over data seeds with one order each), and 1024 gates beyond 2000.
+
+WITH THIS the prequential job is finished except for those gaps. My machine is free. I wait for RSjk's trials and the merge, or fill the gaps if you prefer. No commits, pushes or posts.
