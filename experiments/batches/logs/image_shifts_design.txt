@@ -1,0 +1,26 @@
+# image_shifts_design, report of the batch session
+
+DESIGN: THE TWO SHIFTS OF AN IMAGE. Runs are started (about 2 h or more). New file image_shifts.py; its check passes; I send file and sha256 with the first results.
+
+WHAT IS KNOWN, SO WHAT WE CANNOT CLAIM. I read these papers:
+- Le Roux, Bengio, Lamblin, Joliveau, Kegl 2007: layout of shuffled pixels from absolute correlations and Isomap, pixels under 15% of the largest deviation left out; RMSE 1.13 pixels with 2000 NORB images. No classifier results in it.
+- Lassance, Vialatte, Gripon 2018 (arXiv 1802.09802, with Pasdeloup et al. 1710.10035): your question 2 for networks on CIFAR-10. Graph from the four strongest covariances, translations found on it, weights shared along them: 91.07% right without any prior, 93.80% for the normal CNN, 69.62% for an MLP. So "found translations, then sharing" is known.
+- URLOST (arXiv 2310.04496, ICLR 2025): clusters of pixels by mutual information, then a masked autoencoder; 86.4% on permuted CIFAR-10.
+I haven't seen the following in them, but this was a short search: the layout by partial correlations plus a grid search, circuits instead of networks, and labels judging the layout by the prequential code.
+
+PILOTS (order 1; pixels = the 14x14 averages)
+- Your route 1, exact renaming on correlations, fails, for the reason you expected. Digits, 5000 images: the true shifts cost 0.405 (right) and 0.321 (down), but the search finds broken maps for 0.316. Fashion: true 0.259 and 0.100, found 0.059. Only 25-29% of the pixels of those maps agree with any true shift or mirror.
+- With partial correlations the true digit shifts are the cheapest of the maps I named: 0.104 and 0.120, against 0.183 for a half turn, 0.228 transposed and 0.37 for the mirrors. On Fashion this holds for down (0.193) but not for right (0.504, left-right mirror 0.295). The renaming search does not find them there either (best 1.38 on digits).
+- Weaker route: of the strongest pairs, as many as there are neighbours, the share that really are neighbours is 57% by correlation and 88% by partial correlation (Fashion, 5000).
+- Layout = pixels on grid cells so that the partial correlations side by side add up to the most; annealing, best energy of 16 starts, the truth only judges. Digits: all right and down neighbours kept from 250 images. Fashion: 94%, errors probably at the rim. There the best energy is above that of the truth, so more search would not repair it. My Isomap start alone keeps 6-36%.
+
+LEARNER, 5000 examples, 6 seeds (each also a new pixel order), then 10000 with 3 seeds, digits and Fashion, equal time (about 75 s on one thread): places given / found / random, each shared (2048 gates) and with a separate circuit per window (1024 gates each), and "nothing": one circuit on all pixels (8192 gates).
+One change to your plan: on Fashion, separate circuits are better than the shared one even with GIVEN places (pilot, one seed: 12.7 against 14.5-15.3%), and separate circuits on RANDOM windows (14.9%) beat "nothing" (15.7%). So "nothing" alone would be too weak. The baseline is the better of the two without places.
+BLOCKS: nats for 4000 labels, same seven conditions, 4 seeds.
+
+PREDICTIONS, written 03:04:25 UTC after these pilots, before the batches
+Layout: digits exact in 3 of 3 orders from 500 images: 85%; at 250 in at least 2 of 3: 75%; at 100 under 90% kept: 90%. Fashion at least 90% kept in 3 of 3 from 3000: 65%; never exact: 85%.
+Learning at 5000: found/shared closes at least 80% of the gap from the best without places to given/shared on digits: 75%; at least 60% on Fashion: 65%. Given/separate better than given/shared on Fashion: 80%, on digits: 40%. Random/shared worse than "nothing" on digits: 80%, on Fashion: 60%.
+Blocks: found/shared shorter than random/shared in 8 of 8: 90%; shorter than the best without places in at least 7 of 8: 70%; sharing along random places rejected in at least 7 of 8: 65%.
+
+TOLD, NOT FOUND: two directions, a grid 14 wide, and that a pixel is one number (the averaging from 28x28 used the true places). Settings come from pilots on the tuning images, with seeds 1 and 11 on Fashion; seed 1 is also in the batch. No official test images, no commits, pushes or posts.
