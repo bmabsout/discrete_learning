@@ -1,0 +1,23 @@
+# ask_curves_design, report of the batch session
+
+ASKING WITH CURVES: design and predictions, written before any run. It starts after the main batch (circuits part 2 running, 48 of 74 left when it began; nothing has failed). Short trial on tuning data 7 first.
+
+ONE CHANGE AGAINST YOUR WORDING. The learner never sees a class, so it cannot ask for "curves of 2+6". It asks in its own symbols: for the cell (u, v) its programs dispute most, it takes 200 left and 200 right curves that IT reads as u and v, from the curves it already has, and is told the sum of these 200 new combinations. So a question costs 200 labels and no new curves, and misread curves stay in as noise. Which classes those were is only logged.
+
+Procedure: gates learner exactly as in the main batch (4000 pairs, both orders out, one reader, 4 rounds). Then per question: 8 new programs + the shortest of up to 4 earlier answers; programs that fit (less than a gate of extra misfit) each give one vote per different answer, over symbols read in more than 1% of curves; ask; 2000 reader changes. Stop when all agree, or after 10 cells. For cells already asked, the rule in force is set to "don't know" before counting; otherwise the reader could explain a contradicting sum away as a misreading.
+
+Arms: most disputed; random among cells with at least two answers (your control); random among cells that hardly came in training. Data 50 and 98, seeds 1 and 2: 12 runs, probably under an hour each (estimate from the search times, not measured).
+
+Reported per run: cells wrong of 25 before and after; wrong among cells NEVER asked; error on new pairs, on those never asked, and on those whose mirror was not asked either; number of questions; shown error. An asked pair is no longer a new pair, so the never-asked numbers are the ones that count.
+
+Predictions, most disputed, 4 runs:
+f. no wrong cell left among all 25 in at least 3 of 4: 55%.
+g. median number of questions at most 6: 55%. More than with the perfect reader (3 to 10 there), because one class can have several symbols, and each is asked separately.
+h. error on never-asked pairs at most 1.25x that of the loop, same data and seed, in at least 3 of 4: 50%.
+i. shown error not worse by more than 1 point in at least 3 of 4: 80%.
+Controls:
+j. random among disputed needs more questions than most disputed, or leaves more wrong cells, in at least 3 of 4: 50%. I expect it to be close: most of the gain should come from not asking settled cells.
+k. random among rare cells still has a wrong cell after 10 questions in at least 3 of 4: 70%.
+Main risk: the programs agree too early on a wrong sum (as with 12 starts on data 7 seed 2, where they agreed at once, there on the right one). Then it stops with a wrong cell and does not know it. I will count such stops separately.
+
+New file ask_curves.py; the choosing rule passes its check, the learning part has not run yet. read_sums.py is untouched. Nothing committed or pushed.
