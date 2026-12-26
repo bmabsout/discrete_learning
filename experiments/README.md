@@ -11,6 +11,7 @@ Everything here was added in December 2026. Most programs explain themselves in 
 | `batches/*.txt` | lists of runs; `batches/run.py` works through them, `batches/setup.sh` prepares a machine |
 | `batches/logs/` | designs, frozen settings, raw results and reports, one text file each; corrections stand at the end of a file |
 | `batches/through_test/` | the programs of the tests with a chain of two blocks; `blocks_unknown.py` learns the unknown lower block from the ends alone (from here: `PYTHONPATH=batches/through_test:. python batches/through_test/run4.py 24 0 200 out tied`, needs the folder `out`) |
+| `batches/shared_images/` | the scored test of a function shared by 40 image tasks (`scored.py`) and its network opponents (`nets.py`); the learner is `shared_g.py` |
 | `batches/network_scaling/` | the analysis of circuits against networks at 8,000 to 32,000 curves; it needs the saved answers, which are not in git; the table of runs is `batches/logs/network_scaling_table.txt` |
 | `circuits/`, `saved/` | saved circuits (`saved/` is not in git) |
 | `RELATED.md` | related work, and what is known already |
