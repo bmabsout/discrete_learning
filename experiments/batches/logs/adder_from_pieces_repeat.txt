@@ -1,0 +1,8 @@
+# adder_calls.py c285a3d3 repeated in the coordinating session: 24 starts of 40 s per line
+# 98b with compose.py 6c953644 (as the reported runs: plain 2 and 6, help 5 and 22), 50f with the corrected compose.py 0e2a85b5 (reported with the old file: plain 0, help 7 under 100.5)
+old 98b plain: starts 24 right on all 2 under 100.5 1 four-call 1
+old 98b help: starts 24 right on all 20 under 100.5 4 four-call 20
+new 50f plain: starts 24 right on all 21 under 100.5 0 four-call 1
+new 50f help: starts 24 right on all 20 under 100.5 5 four-call 16
+
+[exited with code 0]
