@@ -50,3 +50,9 @@ c) Go on with the sampled count-once likelihood as the score. Slower and noisy a
 For b) or c) I would tune on 1-20, freeze, and send you the design with predictions before any scored run.
 
 Hashes: core.py 7aac1841928fce08d752719a3074fd94357b50ebccb617e574a2b0c737554286, step3.py 9e6955cf0e30a9af528dcbc591ec3efe925e7ab3826410530d3277a6427fd570, step3b.py 826e748169898ca5288f3e34ac9eb0b8c306e4d04c2db6852325398e3a230d59, fixfb.py 04ae85e7f9ae054ce64dc0b6a3d45cd9cf227906c8402da902d2ee78748a1f3e. The code comes with the final report, or now if you want it. Nothing committed, pushed or posted. I wait for your answer.
+
+# CORRECTION by the author, seconds later (it replaces the two garbled sentences above)
+- Row by row from the best 0-bit table to the true one without a step down, 3 pairs: 13 of 16 worlds with bits (1 bit 8 of 9, 2 bits 5 of 7).
+  Of the other three, one had too many rows to check.
+- Exact search, 3 pairs, TRUE READINGS AND NUMBER OF BITS GIVEN: finished within 2 million tries in 16 of the 20 numbered worlds, always with a
+  faultless table of as few rows as the true one or fewer. Not finished in worlds 5, 11, 14 and 17 (2 bits, 9-15 true rows).
