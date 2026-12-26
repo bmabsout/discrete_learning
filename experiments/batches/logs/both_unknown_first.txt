@@ -1,0 +1,27 @@
+# both_unknown_first, report of the batch session
+
+STEP 4 RESULT, and an early sign that turns the plan around. Your suspicion about the soft opponent looks right.
+
+1. FLIPS OF A's ENTRIES, S's two true calls given as lists (its entries not). Reached the full adder up to names:
+instance | from the 10 best tables | from 30 random tables
+0 | 8 | 22
+3 | 10 | 26
+4 | 8 | 22
+5 | 3 | 8
+7 | 9 | 19
+12 | 4 | 14
+all | 42 of 60 | 111 of 180 (62 %)
+Both predictions right (&gt;= 5 of 10 in 4 of 6 instances; random &gt;= 20 %). So with two right calls of S the upper block is easy, from almost anywhere. What is hard is finding those calls while A is wrong. A shortlist helps, but is not needed for step 4.
+
+2. BOTH LEARNERS ARE BUILT, on one engine (same search for S's calls, same repair):
+- hard, my design: all 18632 tables with coins, best 150 go on, flips after every call.
+- soft, the opponent: A and S are both tables of rates, em on everything, the calls searched with the rates as they are, restarts from random A. No shortlist, no flips.
+First runs, NOTHING known but the chain shape, 400 s, start 0, tuning instances, no tuning yet:
+instance | soft | hard
+0 | right on all inputs not shown, 161 s | wrong
+3 | right on all inputs not shown, 44 s | right, 309 s
+Two instances are no comparison, but they already show that "neither block known" can be solved, and that the simple way may be the better one.
+
+3. NOW RUNNING: both ways on 0 3 4 5 7 12, starts 0 and 1, 900 s, 24 runs, up to 90 min. If soft stays ahead it becomes the main arm and my shortlist the opponent; I tune both on these six and tell you which it is BEFORE the freeze, so that the registered claim is about the right one. Instances 34-37 are untouched.
+
+Nothing committed, pushed or posted.
