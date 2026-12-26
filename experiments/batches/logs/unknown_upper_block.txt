@@ -1,0 +1,36 @@
+# unknown_upper_block, report of the batch session
+
+(b) RESULT: with NOTHING known about either block, the true full adder stands in the top 100 of 18632 possible upper tables in 5 of 6 instances, at 500 and at 200 examples. It is never first, neither before nor after the first unknown call. So it can be shortlisted, not picked.
+
+18632 = 65536 tables up to swapping and flipping x and y, times two directions. Every x, y is a coin; all have the same number of rates. Rank of the adder with coins (nats behind the best table) -&gt; rank after the best first unknown call, among the 100 best tables plus the adder:
+
+instance | 500 examples | 200 examples
+0 | 16 (3.6) -&gt; 9 | 30 (2.7) -&gt; 10
+3 | 9 (5.5) -&gt; 3 | 16 (5.7) -&gt; 9
+4 | 20 (1.5) -&gt; 5 | 30 (2.1) -&gt; 14
+5 | about 1000 (15.9) -&gt; 13 | about 980 (7.3) -&gt; 19
+7 | 13 (7.3) -&gt; 14 | 4 (1.7) -&gt; 15
+12 | 76 (12.4) -&gt; 49 | 47 (4.1) -&gt; 11
+
+- Your question whether a flexible table wins with coins and loses once S has to fit: partly. The adder rises in 5 of 6 at 500, but one call is not enough: some other table is still 7-58 nats ahead.
+- After the call it is ahead of most of the 10 best tables with coins, but not of all: 8 of 10 in instance 0, 8 in 3, 10 in 4, 8 in 5, 10 in 7, 10 in 12 (500 examples).
+- Instance 5 is the exception: the adder was not among the best 1000 of the rough fit and is only in the list because I add it, so "about 1000" means 1000 or worse, and its rank after the call is not a fair one. This is also the instance where the learner with A given picked a wrong chain.
+- I looked only at the first call found by the search, not whether it was a right one.
+Predictions: top 100 in &gt;= 3 of 6 at 500 right (5); fewer at 200 WRONG (also 5); rises in &gt;= 4 of 6 right (5); first in &gt;= 2 WRONG (0).
+The first run crashed on missing brackets in my renaming of inputs; fixed before any number came out.
+
+DESIGN, "neither block known, only the chain shape given" (nothing run)
+Given: a chain of one block A (x, y, carry -&gt; carry, answer) and one block S, 5 -&gt; 2, that feeds all x and y. Both are tables.
+1. All tables of A with coins, best 200 go on (80 s).
+2. Best first calls of S under each; keep 60 tables.
+3. Second call: S's entries must now agree between two calls. With A given this was the step where right and wrong part. Keep 10-15 pairs of (A, two calls).
+4. A is learned like S: the posterior of (x, y, carry) in each example gives evidence for each of A's 16 entries, tied over its 5 calls. After every call, flip the entry of A, or two, that gains most in the exact likelihood. So only a table NEAR the right one has to survive steps 1-3.
+5. Calls 3-5; repair takes out a call or flips entries of A. 6. Both tables to gates.
+About 30 min per run on one thread. Judged only by the answers on all inputs not shown, since the carry may get another name.
+Step 4 carries the design, so I would measure it first, in minutes: from the 10 best tables with S's true first two calls, do flips lead to the adder, up to names?
+Expected: &gt;= 12 of 24 (45 %), &lt;= 5 (30 %); most failures in step 3 (60 %).
+Opponents, same time: compose.learn from nothing; the same without flips of A (isolates step 4); random restarts with A and S both soft under em. Upper line: A given, 24 of 24.
+
+(a) First half done, 8 runs per cell; the second half has just started, so no verdict yet. Right: tied 200: 8, 100: 4, 60: 0; own 200: 4, 100: 0, 60: 0.
+
+design_calls14.txt has the result and the design. I start nothing on (b) until you answer. Nothing committed, pushed or posted.
