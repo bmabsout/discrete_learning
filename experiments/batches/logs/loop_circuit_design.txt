@@ -1,0 +1,29 @@
+# loop_circuit_design, report of the batch session
+
+DESIGN OF LoopCircuit, with predictions, written 14:19 UTC before any code or run (sha256 d872adb772509f44d7c9863b79e1676a44b6f71c4eb8d10ad31a0f666190ef1b). I start building and tuning on data 7 now; stop me if you object.
+
+A POINT ABOUT THE DATA FIRST. With lengths 1 to 4, period 3 and period 4 of the TABLES are the same thing: step 0 uses only the start row, which no other step uses, so {0,3},{1},{2} and {0},{1},{2},{3} fit every sequence equally. Your period 3 world could never be decided. So I take lengths 1 to 5 in all worlds (step 4 then shares with step 1 under period 3 and with nothing used under period 4). 8000 curves give 533 sequences of each length, 2665 in all.
+
+STATE. For the readers and for the tables: a period p in 1..4 and a partition of the steps mod p. "Step mod period" is the only language. Start: period 1 for both. Because it is mod p, every state says something about any length.
+ run(X)      ln P(label) of sequences, soft tables. X = curve numbers of the sequences; the circuit holds the curves' input bits, the learner the labels
+ learn(n)    n tries of the reader's gates, tables by expectation and maximisation every 20, at the start the tables mixed with a little noise (as in rounds); all lengths. The first call has the lengths one after the other, as read_loop.py does
+ changes()   period 1 -&gt; 2, 3, 4 with all parts separate (reader, table: 6); later one part in two, or two parts joined. All if at most 6, else the 6 best after a short look at the known curves. Each separated part starts as a copy of the shared one
+ code()      per side ln 4 for the period + ln(number of partitions of p things). Tables and gates themselves are not charged: new curves judge them
+ neighbours  none
+LEARNER. structure_learner.py with your rule: saved nats on the new curves - growth of code &gt; ln(1 + changes tried) and better than the unchanged copy. A class of its own because of the blocks; the original stays untouched. Blocks end at 2000 2828 4000 5657 8000 curves: 4 decisions.
+End: structure fixed, learn on, harden, improve and merge as in read_loop.py; then your direct test at 4 8 16 32 256.
+
+WORLDS, data 7: sum10; add/subtract in turn; every second curve upside down; NEW three rules in turn (+c, -c, +3c, mod 10).
+Right = structure at the end: none split | table period 2 | reader period 2 | table period 3. Reported apart from it: does the direct test pass.
+TIME: at most 50 min a run (three choose rows).
+
+IF THE SHARED START DOES NOT BREAK THE DEADLOCK: the one further change you allow, a separated reader with inverted input bits, offered for every reader split. Known limit: the bits are "value above threshold", so for -x the inverted bits are those of the mirrored thresholds, not the same ones; slopes fit.
+
+PREDICTIONS for data 7
+1. sum10: nothing accepted at the end 85 %.
+2. in turn: table period 2 at the end 65 %, perhaps by way of 3 or 4. Direct test passes if so: 70 %.
+3. upside down: a reader split is accepted at all 50 %; reader period 2 at the end 40 %. If not, with inverted bits 45 %. Most likely failure: tables split instead of readers, since one reader can give inverted curves names of its own and two tables translate them, as among the 9 structures.
+4. three rules: table period 3 at the end 45 %; period 2 or nothing more likely than 4.
+5. All four right on data 7 with one setting: 15 %.
+What would refute the idea: separated copies stay equal to the shared one, so that no split saves more than its noise; or changes go and come back.
+Then I freeze, and you register the test on 50, 98, 162, 163 before it runs. Until then 162 and 163 stay untouched. Nothing committed, pushed or posted.
