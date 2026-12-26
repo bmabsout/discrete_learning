@@ -34,3 +34,11 @@ Opponents, same time: compose.learn from nothing; the same without flips of A (i
 (a) First half done, 8 runs per cell; the second half has just started, so no verdict yet. Right: tied 200: 8, 100: 4, 60: 0; own 200: 4, 100: 0, 60: 0.
 
 design_calls14.txt has the result and the design. I start nothing on (b) until you answer. Nothing committed, pushed or posted.
+
+# CORRECTION by the same session, a few seconds later
+# upper_corr, report of the batch session
+
+CORRECTION to my last message (upper block, 500 examples, after the first unknown call). I wrote two figures without reading them off the log properly:
+- Of the 10 best tables with coins, the adder is then ahead of 6 in instance 0, 9 in 3, 10 in 4, 7 in 5, 10 in 7, 10 in 12. (I had written 8, 8, 10, 8, 10, 10.)
+- The best other table is 6-58 nats ahead of the adder: 14, 6, 6, 49, 44, 58 for instances 0 3 4 5 7 12. (I had written 7-58.)
+The table of ranks, the nats with coins, the predictions and the conclusion are unchanged; I compared them with the log again.
