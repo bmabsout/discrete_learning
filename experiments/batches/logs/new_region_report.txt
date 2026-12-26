@@ -1,0 +1,94 @@
+# new_region_report, report of the batch session
+
+NEW REGION FROM FEW EXAMPLES: report (1 of 3; 2 = new_region.py, 3 = frames.py). All runs are done except the 20% flips, which are still running; I send those lines separately.
+
+RESULT
+1. With anchors (`match`), 20 curves restore the old error for a random signed permutation of 608 bits: mean gap 0.0 points on data 7, 50 and 98, worst of 30 draws +0.1. 10 curves: +0.1 to +0.3. For turns 5 curves are enough in all 30 draws.
+2. Without anchors (`free`) it is exact in every draw from 200 curves on when half the positions change, but NOT reliable below that, and not at 200 when only 8 positions change (data 50).
+3. All regions, their borders and their rules can be found from 2000 unlabelled curves before any gate is learned: 12 of 12 divisions (K = 2, 4, 8, 16), every border exact, 100.0% of the bits right.
+The claim is about exact renamings, for any learner that kept old curves or their covariances. Both learners use the few new curves' inputs, and no other new curves. `match` and the walk (3) use no labels; `free` uses the few labels only to choose between an end and its mirror image.
+
+HOW MANY CURVES (positions 16-32 changed; gap to the right translation in points, mean of 10 draws (worst draw); 1000 curves: 2 draws)
+RANDOM            data 7         data 50        data 98
+match  5          1.4 (4.7)      3.6 (23.4)     3.8 (10.5)
+match 10          0.1 (0.6)      0.2 (0.9)      0.3 (2.2)
+match 20          0.0 (0.1)      0.0 (0.0)      0.0 (0.1)
+match 50-1000     0.0            0.0            0.0
+free  10          1.1 (4.8)      6.6 (29.5)     2.1 (10.0)
+free  20          0.4 (3.8)      0.9 (8.9)      3.3 (27.3)
+free  50          4.7 (23.6)     2.9 (24.1)     0.0 (0.0)
+free 200, 1000    0.0 (0.0)      0.0 (0.0)      0.0 (0.0)
+TURNS
+match  1          1.5 (6.8)      6.6 (27.2)     0.3 (3.1)
+match  2          0.0            1.6 (16.4)     0.0
+match  5-1000     0.0            0.0            0.0
+free   5          0.0            0.0            0.0
+free  10          0.0            0.0            2.0 (19.9)
+free  50          1.9 (19.2)     0.0            0.0
+free 200, 1000    0.0            0.0            0.0
+Right translation 11.2 / 11.1 / 6.0% error; doing nothing on data 7: 78.6 (random), 37.4 (turns).
+Only 8 positions changed (25-32), random: match 20: 0.0 / 0.1 / 0.0. free 50: 0.3 / 7.2 / 0.0; free 200: 0.0 / 1.8 (9.0) / 0.0. Turns there: match 0.0 from 5 curves on; free on data 50 is still +4.5 at 50 and +2.7 at 200, 0.0 at 1000 (2 draws).
+free with no labels at all, random: 10 curves +5.8 to +13.2, 20 +0.4 to +5.1, 50 0.0 to +8.5, 200 0.0 on all three.
+So free is not monotonic in the number of curves: a bad draw is a wrong end (often the mirror image), not a small error. Means over 10 draws are ruled by one or two such draws.
+
+WHAT THE ROUNDS ADD to one linear assignment
+Without anchors, almost everything: one assignment is +31 / +35 / +32 at 50 curves and still +29 / +32 / +25 at 200 (random). With anchors, little: on the benchmark one assignment is within 0.3 points of the bound at 50 curves and at it from 200.
+
+SHARED BENCHMARK (PT4Y's curves: 0-14999 learn, few from 15000, same 10000 test; told circuit 2048 gates, 600 s, bound 2.39%; told network, bound 1.59%). Error % circuit / network:
+                       50              200             1000
+match                  2.39 / 1.59     2.39 / 1.59     2.39 / 1.59     every world
+free                   2.39 / 1.59     2.39 / 1.59     2.39 / 1.59     every world
+one assignment, anchors, K=2 random   2.39-2.69 / 1.57-1.60   2.38-2.39 / 1.59   at the bound
+one assignment, none, K=2 random      85-87 / 83-88   31-48 / 23-54   3.1-15.8 / 1.7-8.2
+Sinkhorn before the frozen network    21.0-22.6       6.2-7.7         2.8-2.9
+nothing, K=2 random                   78-90 / 73-85
+Worlds: random K=2 1-3, turns K=2 1-2, random K=4 1-2 (one region new, the others known).
+- The fair opponent in one line: the network repaired by the same matching is exactly at its own bound too, 0.8 points below the circuit. The matching gives no advantage to circuits.
+- READ THE NUMBER OF WORLDS WITH CARE: matching does not depend on which rule it is, and K=2 worlds 1 and 2 have the same region, so random worlds 1, 2 and turns worlds 1, 2 are one case for match and free. There are 4 different cases (one per region: 0-20, 13-32, 7-20, 6-16), one draw of curves each. free being exact at 50 in all 4 does not contradict its failures above.
+- Sinkhorn's steps and rate were chosen with the 2000 held labelled curves, which favours it.
+- I have not merged PT4Y's own opponent numbers here; they should come from PT4Y's run on the same curves.
+
+LABELS ONLY (data 7, 2 draws): random, settings one by one: +41.7 / +26.7 / +12.3 at 50 / 200 / 1000. Turns, all 256 rules tried: -0.3 / 0.0 / 0.0; turns by units together: +26.2 / +2.8 / -0.9.
+DISTANCE TO THE INFORMATION NEEDED: the random translation costs 1477 nats, and a label carries at most ln 10 = 2.3, so labels alone need at least about 640 curves to pay for it. match needs 10-20 curves because the inputs carry the translation. Turns: the 8 choices are 5.5 nats, at least 3 labels; the search over all rules needed about 20-50, match 2-5. My units language charges 75 nats for turns, not 5.5.
+
+BORDERS FOUND (no labels, data 7, regions 9-20 and 22-32, 5 draws each at 1, 2, 5, 20 curves): right region in the printed draw everywhere, already at 1 curve; error random +0.9 / +2.2 at 5 and 0.0 / +0.1 at 20; turns 0.0 from 1 curve on. The log prints the found region only for the last draw; for the others I infer it from the errors.
+
+NO OVERLAP (free, data 7, random, only 3 windows change; 5 draws, 2 at 1000)
+            16,17,18 (overlap)                 16,24,32 (no common place)
+20          +3.1, 52% of used relays right      +1.7,   1%
+50          +0.5, 74%                           +1.4,  20%
+200         +0.5, 95%                            0.0, 100%
+1000         0.0, 100%                          +0.4,  78% (one of 2 draws not exact)
+So free does not need overlap as such: it was exact at 200 without it. But it is not dependable there, and it needs more curves. Doing nothing costs only 7-10 points in this control, so look at the relays, not at the error.
+
+BITS FLIPPED AT RANDOM (half the positions, data 7; gap to the right translation under the same noise, 5 draws, 2 at 1000)
+5% (right translation 20.6%): match -0.2 / -0.1 / 0.0 / +0.2 at 20 / 50 / 200 / 1000; free +0.4 / +4.5 (one draw +20.7) / -0.2 / +0.5. Only 80-89% (match) and 68-78% (free) of the used relays are exactly right, and this does not reach 100% at 1000; the wrong ones cost almost nothing, presumably near-copies. The noise found was 5% for match in most cells, but 10% (too high) for free.
+20% (right translation already 61.5%): so far only match at 20 curves, +1.7. Rest running.
+
+4 GATES THAT REALLY DIFFER (free, 2 draws each; % of curves answered differently from the changed circuit, 0 reachable)
+          without repair    50      200     1000
+data 7    20.2              20.2    9.1     11.6
+data 50   33.1              25.9    23.5    15.0
+The translation is untouched by the changed gates (100% right in all 12 draws). Gate repair is the weak part: greedy, one wire and table at a time. Of the 4 changed gates it named 1 on data 7 and none on data 50; it repairs elsewhere. More curves made data 7 worse. This part is not solved.
+
+ALL REGIONS BEFORE ANY GATE (frames.py; 2000 unlabelled curves, data 7, about 10 s)
+It predicts the bits of each window from the window before, and takes a new rule if one assignment gains more than 608 ln 1216 nats. No labels, no gates, no old world. Not told: K, borders, rules.
+2000 curves: K = 2, 4, 8, 16, three worlds each: all borders exact, no false ones, 100.0% of the bits right.
+200 curves: borders still exact in all 12; bits right 99.9-100% (K=2), 95.7-99.8 (K=4), 95.0-99.4 (K=8), 57-85 (K=16).
+Turns give the same picture, as they must. After this, learning is the `told` problem by construction; I did not run a learner after it.
+Limits: exact renamings, overlapping windows, one data seed, windows 0 and 1 assumed to share a rule (true in all these worlds).
+
+LIMITS OF THE WHOLE: data 7 was used for tuning (50 and 98 were not seen before the final runs); one circuit per data seed; matching keeps old curves; it ignores the circuit; it assumes new curves are distributed like the old ones.
+
+PREDICTIONS
+Right: 2, 3, 7, 10, 14 (run with free, not match), 15 on the gap, 21, 22, 27, 28, 29. 8 and 12: right as far as tested, but these final runs stop at 20 curves; 50 is only covered by an earlier version of the matcher.
+Wrong: 1 (+26 instead of &lt;0.5), 4 at 50 (100% instead of 50, better), 9 at 10 curves (0.1-0.3 instead of 3, better), 13 at 1000 (43 and 55% of the lost answers repaired instead of &gt;60; 50 and 200 roughly right on average), 15 on the relays at 50 (far better), 17 (gaps 0.9 and 2.9 on data 50, 3.3 at 20 on data 98; its part for 200 was right), 18 (two cells spoiled by one draw each), 25 (without overlap exact at 200; adjacent 95 not 100%).
+Partly: 5 (right on data 7 and 50, a tie on 98), 16 (right on 50 and 98, wrong on 7), 20 (never at 200 right; fewer than a third at 10-20), 23 (wrong in world 3 at 1000), 24 (right at 50 and against match; at 1000 better than I said), 26 (match right, free wrong at 50; 20% open).
+Undecided: 6 (match uses no labels; adding them was not run separately), 11 and 19 (no clean factor).
+
+FILES (sha256)
+new_region.py c2d48ca59bd57773e3179036fb2d7c90127fbff99069ceef8cae3c9a3ca25972, check passed; frames.py 59597de7e6c77a67b1b1528d062fd9e7476a6215849ad5c497dcb5faff64e3d2, check passed. Not sent unless you ask: controls.py ddd9320081a72e3208e8b4c0e5f45d69e5512f1f3b86ae9e85c0989e134c4ff5 and new_region_bench.py 7a85b9a3a4af7bd64d5f85f3c97678d175c037980ae0d1f10ac050e320099e77 (neither has a check of its own).
+The benchmark ran with many_regions.py 13e58d37, with the new curve rule applied in my file, not with 9dd973c3.
+Predictions: d059e575, fcdd1081, 3f904a25, c534f446, 198cc150, 60c0bd5c (design3 was hashed only now, not when it was written).
+Logs: f7 ddf9a59b, f50 05967781, f98 ed4b737d, borders c842e665, gates d734d229, labels 8f653b69, bench 02dbc038 / b369debe / a09b3b15, frames a5014160, overlap 0c9ea5f4.
+No commits, pushes or posts; the repository is clean.
