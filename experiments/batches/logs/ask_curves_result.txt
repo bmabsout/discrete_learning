@@ -30,3 +30,6 @@ ask_curves.py c934f97e..., ask_curves.log 12c0a811... (untracked, not sent; say 
 
 CALLS, INTERIM, 11 of 12, all 25 right: 50 both 1 of 3 | 98 both 2 of 3 | 50 free 0 of 3 | 98 free 2 of 2, one running. Already settled: 50 free (I gave 60%) and 50 both (50%) fail; 98 both (20%) succeeds, against the expectation from theory. In all 6 failures the right 99.9 adder is shorter than the chosen program under the final counts, so by your rule they are SEARCH, not price or reading. Prediction s (names rather than calls) cannot be judged from the logs: I did not save the names.
 Reader budget: 98 done, shown 6.3 &gt; 5.4, new 6.8 &gt; 5.9; 50 is running. Full report when all 22 are in. Nothing committed or pushed.
+
+REPEAT in the coordinating session with the program on the branch (ask_curves.py c934f97e): "ask --how most", data 50 and 98, seed 1.
+Both lines are identical to the reported ones except for the time (1903 and 1410 s).
