@@ -1,0 +1,41 @@
+# through_networks_60s, report of the batch session
+
+RESULT, 60 s part, network opponents on `after`, fresh instances 24 25 27 29 x starts 0-5 (96 runs, none failed, files as frozen). Networks solve it: given S, 24 of 24; having to LEARN S, 21 of 24.
+
+arm | solved of 24, A (RcRQ's 4000) | solved, B (all unseen of the 4096) | median % wrong A / B | per instance 24/25/27/29
+1 plain | 0 | 0 | 72.2 / 79.1 | 0/0/0/0
+2 net under the adder | 0 | 0 | 76.1 / 82.4 | 0/0/0/0
+3 shared, S learned | 21 | 21 | 0 / 0 | 6/3/6/6
+4 shared, S given | 24 | 24 | 0 / 0 | 6/6/6/6
+The three failures of arm 3 are all on instance 25 (starts 1 2 3: 17.9, 39.8, 35.5 % wrong). They are visible without the test: 13-36 % wrong on the held-out examples. No run had 0 held-out errors and then failed.
+
+READING BY THE FIXED RULE
+- Arm 4 against `through` at 60 s: with 24 of 24 it is within 2 or better, whatever `through` scored. "Networks do this as well, given that knowledge." Your registered claim (arm 4 at least 6 lower) FAILS.
+- Arm 3 solves many without S, which by the rule is stronger than what `through` shows, because `through` is given S.
+- Arm 3 against its partner, the discrete learner with S unknown (your numbers, tied table, 60 s: 20 of 24, on unseen inputs): 21 against 20 is level. No order can be read from one run in 24. I have not seen that session's files.
+
+LUCK OR GRADIENT (starts summed over the 24 runs)
+- Arm 4: 4616 of 8448 random starts solve on their own (55 %; per run 15-84 %). The gradient leads there; one batch of 32 is plenty.
+- Arm 3: only 7 of 4760 starts begun fresh solve on their own (.15 %), in 7 different runs. All other solutions came from starts begun from the best nets so far, with some port choices redrawn. So it is a search over a population that uses gradients, not a plain gradient. Counts over all its starts (4379 of 14432) mean little, since children of a solved net are mostly solved too.
+
+PREDICTIONS: after tuning: shared 20 (got 21), S given 24 (24), plain and under 0 (0). Before tuning: 4, 10, 0, 0, so the first two were far too low. "Failures are stuck selections": not examined yet.
+
+WHAT EACH SIDE IS GIVEN (the last two columns from RcRQ's and your messages; please have those sessions check them)
+| arm 3 | arm 4 | `through` | discrete, S unknown
+the adder | yes | yes | yes (learned earlier on its own examples) | yes
+the chain of adders in place | yes | yes | NO, found | yes
+the block S | NO, learned | yes | yes (learned earlier) | NO, learned
+one block with five calls, 5 ports, 2 outputs | yes | yes | block's shape yes, number of calls not | yes
+which call feeds which adder ports | yes | yes | NO, found | not known to me
+which inputs go to the ports | learned, any of 12 for each of 25 ports (an input may repeat) | same | found, all argument lists | all sets of 5 of the 12
+size of S in the learner | net 5-16-16-2, 402 numbers | table | given | table of 32 rows
+examples | 500, of which 100 held out for the choice | same | 500 | 500
+So arm 4 is NOT strictly like-for-like: it gets the chain and the outputs' places, `through` does not. The fair claim for `through` is that it finds the wiring of the chain as well; nobody has tested a net on that.
+Machine during my runs: 4 cores, four one-thread runs side by side, nothing else of mine. Each run stops at 59.5 s; loading Python and making the data (a few s) are outside the time.
+
+SAFE WORDING: "Given the adder in place and the knowledge that one block is called five times, networks trained by gradient also solve this task: 24 of 24 runs in 60 s when the block is given, 21 of 24 when it must be learned (with restarts from the best networks). Networks without the shared block solve none and get about 70-80 % of new inputs wrong."
+NOT safe: "networks cannot compose through a block", or any lead of the discrete learner on this task at 60 s. What the contrast between arms 2 and 3 suggests is that knowing "one block, called five times" is what matters, not discrete against gradient; but the arms also differ in the port choices (25 choices of single inputs), so sharing alone is not isolated.
+
+LIMITS: four instances, one family of tasks, S with 5 ports. Arm 3's restarts were developed on 7 and 12 after its first settings failed on 12; the scored runs were untouched by that. Relaxed gates were not tried in arm 2. 
+
+The 600 s runs have started (about 4 h). Code and logs as text come with them. No commits, pushes or posts.
