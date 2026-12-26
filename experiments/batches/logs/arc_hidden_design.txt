@@ -1,0 +1,31 @@
+# arc_hidden_design, report of the batch session
+
+arc_hidden_design. One page, thought only, nothing measured. The score run is chained: it starts by itself after NCA and curves, from the frozen folder, after a checksum test; the NCA variant is chosen by the rule I sent.
+
+THE RULE. Every cell has its colour and k hidden bits, all 0 at the start. One table, the same for all cells, steps and pairs, reads a few inputs (own colour, colours and hidden bits of neighbours, "blocked ahead") and writes a colour (keep / a colour / what an input reads) and new hidden bits. Applied until nothing changes. Seen: first and last grid. Open: every grid between, and all hidden bits. k = 0 is what we have now, so a hidden bit is a structure change that must pay for its rows (1/2 ln n per used row, as in blocks_unknown.py).
+
+WHERE THE AVERAGING CARRIES OVER, AND WHERE NOT. In blocks_unknown.py the sum over open inputs is exact because the known block is a CHAIN: one carry bit passes from place to place, so forward-backward needs two states. A grid has no such narrow cut: the state between two steps is the whole grid, and the exact sum is exponential in its cells. So not the same code with other tables. Two ways:
+A. WALKERS, exact. Only one cell per seed is active; it writes, passes its hidden bits to one neighbour, and is done. Then the open state is (cell, hidden bits): 400 cells x 2^k, a hidden Markov chain, forward-backward again. Two caveats: walkers must not affect each other, and the picture is a SET of written cells, so a path that crosses itself is counted twice. The likelihood is exact only for paths that visit a cell once. This is one more prior ("things are drawn by something that moves"), and must be counted as one.
+B. ALL CELLS ACTIVE, approximate: every open bit a coin given its neighbours, em on that. General, but nothing says it ranks right tables first. The earlier log has the warning: the quick score that ignores dependence put the right second call at a median rank of about 220 to 1400.
+I would start with A and use B only to see how much is lost on worlds where A is exact.
+
+ORDER
+1. Made-up worlds first, no ARC: random walker rules with 0, 1, 2 hidden bits, 3 pairs of 12 x 12 cells. Measure: does the right table have the best net gain? Is there a rising path (k = 0 draws the first straight piece, one bit then pays for the turn)? How many pairs are needed? If the right table is not first with everything known but the table itself, stop there.
+2. Then four tune tasks, chosen from the kind "draw step by step" because each seems to need little state:
+ 508bd3b6 a diagonal line that turns at a wall: a direction, 1-2 bits
+ d06dbe63 a staircase in two directions: a phase, 1 bit
+ b782dc8a two colours alternating along the corridors of a maze: a phase, 1 bit, but it BRANCHES, so A does not apply as it stands
+ d22278a0 nested lines from corners: a phase plus distance, the hardest, expected to fail
+ Left out on purpose: 2dd70a9a (a path that turns at obstacles, needs search or look-ahead).
+3. Controls: 5c0a986e and 60b61512, solved now without hidden bits. The learner must return k = 0 there.
+These six are tune tasks I have seen. Success on them shows that it can work, not how often. A number needs the 193 evaluation tasks or tasks across which the rules are shared.
+
+WHAT WOULD SHOW THAT IT FAILS
+- One hidden bit never pays its rows on 508bd3b6 and d06dbe63, although k = 0 leaves cells wrong: too little data per task. Then the state has to be learned ACROSS tasks, which is your other plan.
+- It pays, the pairs are fitted, but the left-out pair is wrong: hidden bits as memory, more ways to overfit. I think this is the likeliest failure.
+- The gain is as large when outputs are swapped between pairs, or hidden bits appear in the controls.
+- Same tasks solved by the same table with k = 0, or by the NCA, which HAS 20 hidden channels: then the hidden bits are not our point. Its answers on these tasks are in the tune run now going, so this can be checked at no cost.
+
+MY GUESS: worlds with one bit from 3 pairs: right in more than half, 65 %. At least one of the four tasks solved: 45 %; two or more: 15 %. The three kinds share the need for a state but not its size: turning a line is 1-2 bits, copying a pattern needs a pointer to a place, which a few bits per cell do not give. So I would claim hidden bits for the 9 line tasks, not for all 26.
+
+The code comes with the final report. Nothing committed, pushed or posted.
