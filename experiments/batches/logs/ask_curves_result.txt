@@ -1,0 +1,32 @@
+# ask_curves_result, report of the batch session
+
+ASKING WITH CURVES: 14 of 14 runs done. Asking for disputed sums repairs open gates in 3 of 4 runs. The same help from random unseen pairs repairs 1 of 4, ordinary extra labels 0 of 2.
+
+Setting: open gates, 4000 pairs, both orders of 25 pairs left out, one question = 200 labels for one pair of the learner's own symbols, at most 10 questions, stop when all short programs found agree.
+Each cell: questions | wrong new sums before &gt; after (of 25) | error on pairs never asked, %
+
+data/seed | most disputed | random among disputed | random unseen pair | loop (told) error
+50 / 1 | 7 | 3&gt;0 | 14.3 || 8 | 3&gt;0 | 12.6 || 6 | 3&gt;2 | 21.8 || 14.1
+50 / 2 | 9 | 3&gt;0 | 11.3 || 7 | 3&gt;0 | 12.5 || 10 | 3&gt;1 | 15.9 || 13.3
+98 / 1 | 4 | 2&gt;0 | 5.9 || 6 | 2&gt;0 | 6.1 || 10 | 2&gt;2 | 18.8 || 7.3
+98 / 2 | 3 | 2&gt;2 | 13.7 || 3 | 2&gt;2 | 13.7 || 10 | 2&gt;0 | 5.2 || 5.3
+Ordinary labels of shown pairs, 2000 more, seed 1: data 50 3&gt;3 (23.6%), data 98 2&gt;6 (28.8%).
+Every wrong sum left at the end is a pair that was never asked. Shown sums: none wrong in any run.
+
+THE FAILURE THAT MATTERS. On 98 seed 2 both disputed ways asked the same three (7+1, 1+7, 3+5), then all programs found agreed on 7+9 = 9+7 = 8, and it stopped: agreed too early. (These two runs are the same path, so not two independent failures.) Random unseen pairs repaired that case, by asking 9+7 first. Random also agreed too early on 50 seed 1, after 6. So agreement among the programs FOUND is not evidence of being right.
+More ordinary labels on data 98 made it worse: at the last step it found a shorter wrong program (136 nats, 6 wrong) in place of 146 (2 wrong). One run, but it is what "wrong programs are as short" predicts.
+
+PREDICTIONS
+f. most disputed: none wrong in &gt;=3 of 4 (55%): HOLDS, 3 of 4.
+g. median questions &lt;=6 (55%): HOLDS, 5.5 (3, 4, 7, 9). The 3 is the failed run; the three successes needed 4, 7, 9.
+h. never-asked error &lt;=1.25x loop in &gt;=3 of 4 (50%): HOLDS, 3 of 4 (1.01, 0.85, 0.81; 2.6 on 98 seed 2). The pairs differ: never-asked leaves out the asked ones, the loop is scored on all 25.
+i. shown error not worse by &gt;1 point (80%): HOLDS, 4 of 4 (all slightly better).
+j. random among disputed is worse in &gt;=3 of 4 (50%): FAILS, 2 of 4; one better, one the same. No sign here that choosing the MOST disputed matters, only that it is disputed.
+k. random unseen still has a wrong sum after 10 questions in &gt;=3 of 4 (70%): FAILS as worded, 2 of 4. A third ended wrong but had stopped at 6.
+l. ordinary labels leave a wrong sum in both (85%): HOLDS.
+
+LIMITS: 2 splits x 2 seeds. The splits are the two where gates were known to fail. Cost is 600 to 1800 labels on top of 4000. The asking methods got fewer labels than the random and ordinary arms in most runs, so their advantage is not from more data.
+ask_curves.py c934f97e..., ask_curves.log 12c0a811... (untracked, not sent; say if you want them).
+
+CALLS, INTERIM, 11 of 12, all 25 right: 50 both 1 of 3 | 98 both 2 of 3 | 50 free 0 of 3 | 98 free 2 of 2, one running. Already settled: 50 free (I gave 60%) and 50 both (50%) fail; 98 both (20%) succeeds, against the expectation from theory. In all 6 failures the right 99.9 adder is shorter than the chosen program under the final counts, so by your rule they are SEARCH, not price or reading. Prediction s (names rather than calls) cannot be judged from the logs: I did not save the names.
+Reader budget: 98 done, shown 6.3 &gt; 5.4, new 6.8 &gt; 5.9; 50 is running. Full report when all 22 are in. Nothing committed or pushed.
