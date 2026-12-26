@@ -1,0 +1,29 @@
+# margins_not_size, report of the batch session
+
+Two results that are complete (2000 curves, data 7); the full report follows after the running lists.
+
+1. MARGIN OR SIZE: margins; size is excluded at 4096 gates. Circuits compared at nearly the same training loss, each at its own best sharpness. Margin = votes of the right class minus the best other one on training curves. One descent and one chain per size.
+gates | circuit | loss | at work | sharpness | margin 10% / median | test error
+1024 | descent on its way | 137 | 654 | .14 | 22 / 66 | 6.9%
+1024 | sample, beta 1 | 141 | 502 | .74 | 4 / 18 | 16.3%
+4096 | descent on its way | 107 | 2570 | .07 | 54 / 136 | 6.3%
+4096 | sample, beta 1 | 97 | 2500 | .51 | 8 / 34 | 18.7%
+256 | descent, end | 879 | 210 | .19 | -4 / 16 | 20.6%
+256 | samples | 456-591 | 104-111 | .51 | 0 / 8-10 | 17-19% (losses do not overlap, so no comparison)
+At 4096 gates the sizes are within 3%, the losses within 10%, and the error differs threefold. The difference goes with margins and with the sharpness that belongs to them: the descent spreads its votes about 3 times wider and needs a flat softmax; samples fit through a sharp one. That is an association at equal loss and size, not proof of cause: descent circuits may also differ in other ways. Direct test: sampling at a fixed small sharpness (.1). It is running as the "prior mass of wide margins" measurement and also gives a test error at its end.
+Consequence, if that holds: loss in nats with a FREE sharpness is the wrong first half of "loss + code" for circuits, because it accepts narrow margins.
+
+2. THE 28 SWITCH-OFF RUNS, full price, 1e7 proposals, loss + code (test error), seeds 1 / 2, guessing 4605:
+switch | 256 gates | 1024 gates
+none | 1437 (14.8) / 2054 (22.9) | 3415 (24.0) / 2947 (24.3)
+dead places frozen | 1904 / 2013 | 3439 / 3252
+judged on a random quarter | 2075 (28.2) / 2084 (30.1) | 3605 (35.9) / 3250 (32.4)
+judged on a random 16th | 4755 (70.8) / 4749 (70.2) | 6467 (60.6) / 6578 (67.9)
+start empty | 4793 / 4793 stuck | 5291 / 5291 stuck
+empty + frozen + quarter | 2013 / 1928 | 3063 (32.5) / 5301 (91.4) stuck
+dead places paid too (the sum includes them, not comparable) | 2592 / 2511 | 9647 (15.8) / 9603 (14.1)
+So: frozen dead places hardly matter. An empty start is always stuck with exact judging; noise can get it out, not reliably. A quarter costs 8-13 points of test error at 1024 gates, a 16th destroys the circuit: promised 6,011,738 nats, real 54,069 nats WORSE (1024 gates, seed 1). None of the single switches gives one_rule's 4036-4625 with 269-284 gates at 1024. The gate numbers do agree (257-276 with no switch), so the remaining gap is in the loss: about 850 here. My guess is the number of accepted changes: mine makes 1e7 proposals, one_rule 1000-2000 steps. Not tested.
+
+SIMULATED LABELS WITH A VARIED TEACHER (1024 gates, 3e7 steps): 1695 to 2045 nats. The interval of 350 nats holds up to about 9 nats for choosing teacher and sharpness. So this estimate is good to some hundreds of nats, not to tens. For comparison, the real-label values for 256, 1024 and 4096 gates differ by only 160, so their ORDER is not established.
+
+Running: collapse counts over 8 starts, luck with margins 3, 10 and 30, the mass of wide margins. Then averaged descents, then 8000 and 16000 curves. No commits, pushes or posts.
