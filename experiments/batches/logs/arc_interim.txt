@@ -1,0 +1,23 @@
+# arc_interim, report of the batch session
+
+arc_interim (tune, 85 tasks, all pairs, 1 / 2 guesses). SHORT: the tree, given the same care as ours, has caught up and is AHEAD with one guess. As it stands a claim "our learner solves more than its opponents" would be wrong. CompressARC is 29 / 32 here.
+
+ours (our criterion on a rule language, not gates)
+first version, step 1 | 26 / 30 | 4 s
++ whole numbers priced ln((n+1)(n+2)), near inputs cheaper, small set searched first | 26 / 31 | 5 s
++ programs also learned with one pair left out, all priced in one pool | 29 / 34 | 16 s
++ scope tests and moves, without the leave-one-out pool | 28 / 34 | 14 s (without scope 26 / 32, without moves 27 / 33)
++ both | 30 / 36 | 34 s
+(d) trees, second round, same inputs incl. scope
+one input group picked by leave-one-pair-out | 26 / 34 | 6 s
+all options vote, weighed by leave-one-pair-out | 31 / 34 | 11 s
+the same, pairs also shown in 8 turned/mirrored frames | 36 / 36 | 53 s
+
+READING
+1. What pays is the inputs, and choosing among small sets of them with a pair left out. How the rule is learned hardly matters so far.
+2. Not the same tasks: 26 both, 10 only trees, 10 only ours, 46 in the union. One guess from each is a fair separate arm, but it is a combination, not our learner.
+3. Your moves with a learned offset are in (constant, or a number read at the source such as box size; stay or clear). Worth 1 task: within noise. I had seen one of the tasks it solves when I chose box size as an offset, so expect less on score.
+4. Confidence is honest for both. Left-out pairs predicted &gt; 70 %: ours 18 of 20 right with 1 guess, trees 26 of 28. Never predicted: ours 1 of 44, trees 3 of 38.
+5. I have now chosen among about 12 versions of ours and 20 of the opponents on these 85 tasks. All tune numbers are optimistic, the best ones most.
+
+RUNNING: ours with one search per input set (the choice the trees have), then the NCA. After that extra trees in the vote, 1/2/3-pair curves, freeze. NOT done: conditions learned as small tables by exact flips; I would do it after the freeze as a side arm if time allows. No score task has been run. Nothing committed, pushed or posted.
