@@ -37,3 +37,10 @@ LIMITS
 FILES: rule_shapes.log 12 lines, sha256 4e404a044ea79963ad93360d1289b1857f3f393356d27b32a619f0b7f958d35a; rule_shapes.py a18816ab... as registered. Its text and the ask_curves.py diff follow in the next message.
 
 GROWN WIRING: written, self-check run once and NOT passed yet. For sum and down the right wiring explains all but 20 nats; for threes the annealing of names and block did not get there (2908 of 5397 nats) even with the right wiring given. I must settle that before any trial: either too short an annealing or a fault. Nothing committed or pushed.
+
+# In the coordinating session
+rule_shapes.py (a18816ab) and rule_calls.py (a697b1bc) pass their checks. Two of the 12 runs repeated, about 860 s each:
+- data 98 both seed 1: all 25 new and 75 shown sums right, chain up from round 2; round 1 again won by open gates with a wrong program.
+  New/shown pairs wrong 7.6/7.6 % (report 7.1/6.1). Final length 106.7 nats (report: at most 103.0), so the adder is right but not the shortest.
+- data 50 free seed 2: all sums right from round 1, chain up; 9.2/9.8 % (report 11.3/11.5). Final length 99.8 nats.
+The searches stop by the clock, so runs do not repeat number for number.
