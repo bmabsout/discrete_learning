@@ -1,0 +1,63 @@
+# map_proposer_design, report of the batch session
+
+PROPOSER: what exists already, and the design. No learning run has been started. I did run statistics of a few seconds each on tuning data 7, 50, 98, because they decide the design; they are marked below. Data 218-223 untouched.
+
+== 1. What exists ==
+- known_structure.py: another question. The 33 windows are given in the right order; it finds which regions follow another rule.
+- from_scratch.py: does not find an order. --shuffled only hides it.
+- find_shift.py (mine; reports shift_found_from_bits and shift_found_corrected) answers part: from bits without labels it proposes shift and mirror, but cannot choose. image_shifts.py does (a) for images and hands the found layout to a circuit.
+- Finding a hidden shift without labels is known work (Le Roux 2007; Lassance 2018; SymmetryLens 2024). Not a claim for us.
+
+== 2. (a) settles the ordinary curves. Plainly: ==
+Pair correlations of the bits, then the best path through the 40 places: exact order (39 of 39 neighbours) for all of 7, 50, 98 with 125, 500, 2000 and 4000 curves, under 0.1 s. A learner with this order gets the same input as one that is given it. So the ordinary curves are no test of a proposer, and I would not spend runs there.
+The order read backwards always counts as the same: sharing by distance does not change with it.
+"Turned" filters as a sign per place (some places upside down) would be given away as well, by the sign of the correlation (reasoned, not run). The mirror is not: see world 3.
+
+== 3. Worlds where neighbours do not resemble each other ==
+World 1, WHITENED curves: each curve times S^(-1/2), S = covariance over places. Linear correlation between places is then zero, and labels, shifts and test curves stay. This leaks still: neighbours right with 4000 curves, bits only: 35, 34, 30 of 39.
+World 2, LAG: 40 fair coins per curve; the class is the lag a = 1..10 with the largest sum of x[p] x[p+a] / sqrt(40-a). Without labels there is provably nothing: all inputs are independent. With labels, "equal at p and p+a" is the right gate at every place, so sharing along the order is exactly right and the reachable error is known (0).
+World 3, FLIPPED: ordinary curves, each read backwards with probability 1/2, label kept. Here the mirror is a true symmetry of the task; in the ordinary world it is not (your rule forgot it 6 of 6). The bits accept the mirror in the ordinary world already, so they cannot tell the two worlds apart by "is the mirror a symmetry?". Only labels can.
+
+== 4. The proposer: your (b) in its cheapest form ==
+No circuit is needed. For every ordered pair of places (p, q): the correlation of every bit of p with every bit of q within each class, less that over all curves. That is the signal one separate two-input gate at this pair could use. Then the order that maximises
+   sum over distances d of | sum over i of F(o_i, o_i+d) |^2 / (40 - d)
+i.e. what ONE gate for all places at distance d would collect. It asks "would equal gates pay along this order?", not "are neighbours alike?". Search: spectral start, then annealing with reversals, swaps and moves; best score of several starts. About 3 s. Without labels the same with plain correlations.
+
+Seen so far (seconds, tuning data, 3 hidden orders each):
+LAG with labels, 4000 curves: exact 9 of 9. 2000 curves: 3 of 9 (data 7 only; one more with 37 of 39). 1000 curves: 0 of 9. Whenever it fails, the true order has a far HIGHER score than the one found (e.g. 571 against 162). So the criterion is right and the search is the problem. Without labels: nothing, as it must be.
+WHITENED with labels, 4000 curves: 33, 34, 36 of 39. Here the score of the found order is slightly ABOVE that of the truth, so more search will not repair it. A likely reason, not checked: the curves are rolled around when shifted, so the order is a ring and can be cut elsewhere.
+
+What this cannot do: a relation that no PAIR of places shows (a parity of three) stays invisible, to this proposer and to two-input gates learned one by one.
+
+(c) only as a second step, if needed: small moves of the order while the shared circuit is held fixed. Changing the order is only a renaming of its inputs, so the exact loss of a swap costs one forward pass and no learning. Final word: again your frozen rule.
+
+== 5. Runs, tuning data 7, 50, 98 ==
+Proposal from the known curves only, never from the 4000 that decide. Then free_by_trial.py's rule unchanged (z &gt; 3 opens, 3 s.e. and 150 nats). Arms: kept and separated along the FOUND order; reported: the GIVEN order kept (upper line), never shared (lower line).
+ A whitened, 2000 known                          3 runs
+ B lag, 4000 known (half the time per curve)     3 runs
+ C lag, 2000 known: proposals partly wrong; does the rule forget them?   3 runs
+ D flipped, map = found order                    3 runs
+ E flipped, map = mirror along the found order   3 runs
+ F ordinary, data 7, found order: only checks that the code path equals the given one   1 run
+About 80 min each, 4 at a time: 5 to 6 hours. Judged by nats and test error; places right only reported.
+
+Networks, after the circuits: same bits, same 4000 (B: 8000) curves to learn, the 4000 deciding curves to choose settings and stopping, same test curves.
+ conv net on the given order; conv net on the FOUND order (the honest strong opponent, since the proposer is not tied to circuits); attention with a learned vector per place; conv net behind a learned soft permutation; fully connected.
+ 12 settings each per world, chosen on 7, 50, 98 together, then frozen. structure_net.py gives the conv and full parts; the other two are new.
+
+== 6. Predictions (written before any of these runs) ==
+X1 whitened: found order kept 3 of 3 (80 %); test error within 3 points of the given order 3 of 3 (65 %); given ahead of never shared by &gt; 500 nats 3 of 3 (70 %).
+X2 lag, 4000 known: order exact 3 of 3 (90 %), kept 3 of 3 (90 %); never shared worse by more than 30 points (75 %).
+X3 lag, 2000 known: exact on at most 1 of 3 (70 %); where wrong, forgotten (65 %).
+X4 flipped: mirror kept on at least 2 of 3 (55 %), found order kept 3 of 3 (90 %).
+X5 networks: conv on the found order beats attention and learned permutation in whitened and lag (80 %); attention under 20 % error in lag on at most 1 of 3 (60 %); the best network beats the kept circuit in whitened 3 of 3 (75 %).
+
+What would refute the idea: the given order itself does not help in a world (then that world is no test), or found orders with 33-36 right neighbours cost most of the gain although each error is small.
+
+== 7. Honest reading of the likely outcome ==
+If X1 and X2 hold, the finding is: "pair statistics with labels propose the order in seconds, also where neighbours are not alike, and the frozen rule catches wrong proposals". The new part would be the lag world and the rule behind it, not order-finding as such. The network on the found order will probably use it as well as the circuit or better.
+
+Two questions:
+1. Are the worlds right as you meant them, above all LAG as the case where neighbours do not resemble each other?
+2. Shall I start A-F as written? If you want less, I would drop F first, then D.
+No commits, pushes or posts.
