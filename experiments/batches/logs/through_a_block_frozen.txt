@@ -1,0 +1,38 @@
+# through_a_block_frozen, report of the batch session
+
+FREEZE for step 2, and the old tables.
+
+1. FROZEN (sha256, first 16):
+run2.py 3cc9b5ae54e3a49f, through.py 98f60572cdcee347, constant.py bb99deef96ee424c, compose.py 0e2a85b51cc3eb91, shapes.py 51ab51aaff90a204, paper.py ca9d1ce33ece9833, scored.lst 4c60f3d2bab1ffd2, design_calls10.txt f9f4ae9395cec219.
+Fresh instances: after 24, 25, 27, 29 (walked gaps 12.1, 21.1, 9.2, 11.1), the first four from seed 17 that pass both rules. Old: 0, 3, 4, 5. Starts 0-5, 60 s, ways through / given / constant side by side, 144 runs, about 45 min. No search for calls has been run on 24-29; only the paper totals, the walks from the known programs, and S alone.
+S and A handed over are the LEARNED ones (first plain run each), as in `given`.
+Your claim is noted: fresh only, through &gt;= 18 of 24, given &lt;= 2 of 24.
+Your wish 1 is in the log (right before the last part, else chain / first call / later call). Your wish 2 is included as `constant`, not only if time allows. Prediction 68: right in &lt;= 3 of 24 fresh (75 %), failing at the chain in most runs (60 %).
+
+What tuning did, on after 7 and 12 only, 6 starts each: the first version solved 1 of 2. Changes: no duplicate chains and beam 8; the first call looked at 300 deep; and one real fault: the quick table ADDS the two outputs of a call, which counts twice when both go to the same adder, so the right call stood at the wrong place. Now two outputs are proposed together only on different adders. After that, search alone: 11 of 12 right on fresh inputs in 15-26 s; the last part repaired the twelfth. So I expect more than I predicted at first (22+ of 24). Those are tuning numbers, not results. Differences from the design I sent: the first carry is only 0, not open; a new search from other rates if something stays open.
+
+2. OLD TABLES with the repaired argument search. Cells that change by more than 2 runs; everything else is within 2.
+Programs, calls of blocks used several times (first / in 10 / in 40):
+- mul4, 100 examples, 100 candidates: 6/6/6 -&gt; 6/9/9 of 20
+- mul4, 300, 100: 8/9/9 -&gt; 12/15/15 of 20
+- mul4, 300, 1000: 1/1/1 -&gt; 4/6/7 of 20
+- pairs_B, 100, 100: 7/7/7 -&gt; 12/13/13 of 30
+- pairs_B, 300, 100: 18/19/19 -&gt; 25/25/25 of 30
+- pairs_B, 300, 1000: 6/9/9 -&gt; 13/17/17 of 30
+So 6 of 44 cells, all better. sum3 and sum4 are unchanged and stay bad (0-8 of 20-25 in 40, except sum3 with 20 candidates: 13).
+Single calls, block `slice` with 7 ports, first of 20:
+- 20 candidates, 50 examples: 9 -&gt; 12
+- 300, 100: 9 -&gt; 14
+- 300, 1000: 17 -&gt; 20
+- 1000, 300: 10 -&gt; 19
+- 1000, 1000: 2 -&gt; 19
+- half the answers missing, 100 candidates, 100 examples: 0/4/6 -&gt; 2/10/11
+add4 (8 ports), 25 % of answers wrong, 100 candidates, 50 examples: 1/2/2 -&gt; 4/4/5.
+Curves, blocks with &gt;= 95 % of cases equal, of 20:
+- data 7, 6 ports, 50 curves: 5 -&gt; 8
+- data 50, 4 ports, 50 curves: 10 -&gt; 6 (WORSE); 100 curves: 14 -&gt; 11 (WORSE)
+I have not looked for the reason of the two worse cells. 24 cells of the table of single calls are new and have no old value.
+
+3. Your wish 3 (S unknown, a circuit grown on the weights D) is written down as a design, nothing run. It comes with the result.
+
+Nothing committed, pushed or posted.
