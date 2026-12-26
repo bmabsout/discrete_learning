@@ -41,7 +41,7 @@ def translate(W, source, invert):
 
 
 def run(a):
-    W, y, Wt, yt = zc.bits(a.curves, 4000, 7)
+    W, y, Wt, yt = zc.bits(a.curves, a.examples, 7)
     W, Wt = (translate(w, *by_hand(a.curves, a.way)) for w in (W, Wt))
     rng, start, log = np.random.default_rng(a.seed), time.perf_counter(), []
     m = ks.Zones(len(W), 10, a.gates // 4, 4, rng, a.zones)
@@ -62,5 +62,6 @@ if __name__ == '__main__':
     p.add_argument('--price', type=float, default=.1)
     p.add_argument('--gates', type=int, default=2048)
     p.add_argument('--steps', type=int, default=5000)
+    p.add_argument('--examples', type=int, default=4000)
     p.add_argument('--seed', type=int, default=1)
     run(p.parse_args())
