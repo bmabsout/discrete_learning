@@ -1,0 +1,6 @@
+# read_sums_main_part1_corrections, report of the batch session
+
+Three corrections to my last message (main batch, first part). The tables and the verdict stand.
+1. Loop against given adder on new pairs, data 50: 1.8 to 4.9 points worse (4.9, 1.8, 3.3), not "1.3 to 4.9". Data 98 is right: +2.3, -0.6.
+2. Wrong cells of gates on data 50: 0+7 is wrong in ONE of the three one-reader runs (seed 3), and in both runs with two tied readers; I wrote "two runs" under the one-reader arm.
+3. Asking at random reached the ceiling of 25 in TWO runs (data 50, seeds 1 and 2), not three; data 7 seed 1 stopped at 24.
