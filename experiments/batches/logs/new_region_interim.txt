@@ -1,0 +1,18 @@
+# new_region_interim, report of the batch session
+
+new_region.py, interim (data 7 only; tuned on it). Circuit 321 gates, 208 relays at work, 11.2% test error; right half (17 positions) changed; do nothing 79% (random), 37% (turns); left out 39%.
+
+As you asked, two learners throughout: `match` (with anchors) and `free` (nothing outside the region used). Share of draws back at 11.2-11.3%, 5 draws each:
+- free, random rule: 20 curves 5/5, 50 curves 4/5 (the fifth +7.2; the acceptance test has since been tightened, not rerun), 200 curves 5/5. At 5 and 10 curves means +10 and +14, from one or two draws that fail outright.
+- free, turns: 5, 10, 20, 50, 200 curves all 5/5.
+- match, random: 20 and 50 curves 3/3 with the present version (an older version over 20 draws: 10 curves +3.3, 20 +1.0, 50 +0.2, 200 0.0).
+- labels only, random, one draw (bit by bit, price 1): +42, +27, +12 at 50, 200, 1000 curves.
+- labels only, turns: units together +26, +3, -0.8 at 50, 200, 1000 (75 nats of length forbid any change at 50). Best of the 256 whole rules, 20 draws: +2.4 at 10, +0.9 at 20 curves.
+
+How free works: first each bit's covariance with itself over the region's positions, which renaming cannot change; then rounds of linear assignment, each bit predicted from all others as matched so far. What it took: (1) predictors fitted as if inputs were noisy, otherwise a few wrong matches spoil everything; (2) the curves are nearly as likely upside down, so matching alone cannot tell the two images apart with few curves. The image is found by matching the old curves to themselves, and the labels choose. So the labels supply about one bit. (3) A failed search is visible without knowing the truth: its likelihood per curve is far below that of old curves.
+
+Limits to keep in mind: free still uses overlap INSIDE the region (neighbour windows share numbers). Nothing here uses the circuit, so a network given the old curves could be repaired the same way; this is a result about exact renamings, not about circuits. The rule seed does not matter to matching, so repeats are over draws of curves.
+
+Borders not told, no labels (older matcher): 9:21 found exactly in every finished draw at 5 to 200 curves for both rules, 22:33 for random in every draw at 5 to 50.
+
+Running with predictions written first: data 7, 50, 98 (50 and 98 not looked at before), half and quarter region, 1-1000 curves, 10 draws; free with no labels at all; borders again; 4 gates that really differ. The file with sha256 comes with those results. The two relay runs are still going (about an hour in).
