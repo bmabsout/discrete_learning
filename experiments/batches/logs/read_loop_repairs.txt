@@ -39,3 +39,5 @@ world every second curve mirrored: one reader 1646 | reader per step 1736 (the w
 So 4000 curves do not settle either world.
 Started now, still tuning on data 7: 8000 curves, blocks 2000, 4000, 8000, all three worlds x all four structures, 12 runs. Written before: choice = lowest total, a lead under 10 nats = undecided; right in sum10 95 %, in turn 75 %, mirrored 40 %, all three 30 %. After that the written prediction for data 50 and 98, then the report with the changed read_loop.py.
 The statement on the 2025 paper that I could not read stays in the report. Nothing committed, pushed or posted.
+
+# CORRECTIONS by the author (26 Dec, 09:45 UTC): one long run is worse than three short ones in 8 of 8 cases, not 7; rounds ended far above the true table (245 to 483 nats) in 4 of 8 cases, not 5.
