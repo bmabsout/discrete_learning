@@ -1,0 +1,37 @@
+# grown_wiring_design, report of the batch session
+
+DESIGN: THE WIRING GROWN, WITHOUT A LIST. One page; nothing of the search is built or run. (12 runs with curves: none finished yet.)
+
+WHAT IS SOUGHT. One block as a table (3 ports, 2 outputs, 16 bits), called up to 8 times. Every port of every call reads 0, one of the 8 name bits, or an output of an earlier call; every answer bit reads an output or 0. Names free, as before.
+
+HOW MANY. 4 calls: 9^3 x 11^3 x 13^3 x 15^3 = 7e12 wirings of the ports, x 9^5 for the answers = 4e17; symmetries (order of ports, of name bits, of calls, the two digits) take away a factor of a few thousand. Written out flat that is 41 nats. So listing is out, but the data (thousands of nats) can pay for any wiring: WHICH one is not decided by the price, only which of those that fit equally.
+
+GROWING. Start: all answers are coins. A step fixes one open thing, from the answers inwards: an answer bit gets a call's output, or a port gets 0, a name bit, an output there is already, or a new call (about 12-20 choices). One extra step: "repeat the last call, everything moved on by one", filling a whole call at once.
+SCORE of a partial wiring: likelihood of the labels with the open ports as coins with learned rates, summed out exactly (at most 2^6 terms, more open ports: not allowed); answers not reached are coins too. Table and names are annealed anew from the parent's (some 10 ms a start). Minus the wiring's price. Beam 20, mirror images merged. At the end gates for the table, 20 s shortening, and it competes with open gates at the ordinary price of compose.
+PRICE of the wiring, used in the search only: a port that continues the pattern of the call before (same source, moved on by one) 0.3 nats, else 0.7 + ln(number of sources). The adder: about 11 nats regular against 30 flat for its ports.
+Time: 20 x 15 candidates x 0.2 s = 60 s a step, 13-17 steps, so about 15 minutes a run. A guess.
+
+IS THERE A PATH? Worked out for the RIGHT wiring, block and names, no search (perfect counts; nats explained after each step, of 12115 for the sum, 5419 for threes):
+sum, from the lowest answer, call by call: 2756, 5508, 8216, 10984, 12095. Inside a call: the first name bit gains nothing, the second everything, the carry another 2300-2500.
+sum, from the highest answer: 0 21 558 1357 | 1640 2596 4252 | 4597 5508 6966 | ... 12095: it rises too.
+threes, both answers first: 564 for the root alone, then 757 1038 1509 | 1514 1843 2341 3163 | 3883 5370 5411: it rises at nearly every port.
+So the right path is visible. Not shown: that no wrong path rises faster. That is the real question.
+
+WHAT MAY GO WRONG
+1. Exclusive or: one of its two inputs alone gains 0. A step must therefore be allowed to fix two ports at once where one gains nothing (15^2 candidates, scored roughly first).
+2. Early steps fix little: after the lowest answer any names with the right parity fit, and only 4 of 16 table entries are touched. If the names are carried on as one value, a wrong choice is kept. Hence anneal anew, not only repair.
+3. A wrong first call that explains more than the right one (RcRQ saw this for unknown blocks). The highest gain first may pull towards the top answers.
+4. "Repeat, moved on" brings back a piece of the list: it favours chains. I run with and without it. Without it, success is worth more.
+5. Mirror images fill the beam: 24 orders of the name bits x 16 inversions x inversions inside the block.
+6. "Bit i of both names enter together" is no longer given, but 4-bit names, one block, 3 ports and 2 outputs are.
+
+RUNS, perfect counts, trial on data 7 first: sum on 50 free and 98 both, 3 seeds; down and threes, 3 seeds; scrambled labels 2. With and without the repeat step: 28 runs.
+Opponent, same time: plain annealing that changes wires, table and names together, without growing (14 runs). If it does as well, growing is not the reason.
+
+PREDICTIONS (right on all pairs left out, at least 2 of 3)
+sum 50 free 70%, sum 98 both 70%, down 65%, threes 45%. Without the repeat step: sum 55%, threes 45%.
+Scrambled: a wiring of one block chosen: 10%.
+Plain annealing: sum 35%, threes 25%.
+If it fails: wrong early call (3) 45%, names (2) 35%, time 20%.
+
+ORDER: I report the 12 runs first, then build when you say so. Nothing committed or pushed.
