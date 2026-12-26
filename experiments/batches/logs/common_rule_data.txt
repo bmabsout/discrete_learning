@@ -1,0 +1,62 @@
+# common_rule_data, report of the batch session
+
+THE COMMON RULE: DATA AND PROPOSAL. Please pass this on to MxU3; I report only to you. All on tuning data 7, 50, 98 x 3 seeds, 45 + 45 runs, none failed.
+
+PROPOSAL
+A (first choice). Judge a cut WITHOUT a second learning run: your point 4. Accept when z &gt; 3.
+B (where a program must race copies). Accept when saved nats - code of the structure (about 10) &gt; 1 standard error BETWEEN learning runs, for the whole trial, not per curve. One changed copy is enough. That standard error is sd of an unchanged copy x sqrt 2, taken from other runs at the same stage. Without the code, more copies do not rescue the rule.
+
+1. HOW LARGE LUCK IS. sd between unchanged copies, total after 1, 2, 4, 8 blocks of 100 new curves:
+from 400 curves (one)    3.0  5.5  10.2  16.0
+from 1000 curves (one)   2.3  3.7   6.0  10.0
+It grows faster than the square root, so more new curves do not average it away. The same random draws for both sides do not help: sd of the difference 23.2 against 21.6 without (one, 400), 17.2 against 16.6 (detail, 1000).
+
+2. WHAT DIVISIONS ARE WORTH, mean of 4 copies, after 1, 2, 4, 8 blocks
+true, border, from 400     +32   +68  +157  +345
+true, detail, from 400      -4    -3    -8    -9    at this size refusing it is RIGHT
+true, detail, from 1000      0     0     0    +6    8 of 9 positive, but below the code
+false, one, from 400        -4   -10   -29   -54
+false, one, from 1000       -1    -3   -10   -20
+False cuts really do harm on average; they win by luck only.
+
+3. RATES FOR RACES, percent accepted, all choices of k of the 4 copies. Fixed look after 1 / 2 / 4 / 8 blocks, threshold 1 standard error.
+                          k = 1              k = 2              k = 4
+WITHOUT code
+false, one, 400       11  0  0  0         9  0  0  0        11  0  0  0
+false, one, 1000      17  5  6  8        16 10  6  5        11 11 11  0
+mere copy             15 16 14 17        20 19 20 20         -
+true, border          81 78 90 95        79 81 97 100       89 78 100 100
+true, detail, 1000    19 18 19 28        22 21 17 43        22 22 11 44
+WITH code 10.5
+false, one, 400        0  0  0  0         0  0  0  0         0  0  0  0
+false, one, 1000       0  0  1  1         0  0  0  1         0  0  0  0
+mere copy              0  1  4  6         0  0  2  8         -
+true, border          68 72 82 90        67 71 83 95        67 67 100 100
+true, detail, 1000     0  1  3 11         0  0  2 11         0  0  0  0
+Missed = 100 minus the "true" rows. k = 4 has only 9 cases per number, so steps of 11.
+A learner looks after EVERY block and stops when it likes. Accepted at any of 8 looks, k = 1 / 2 / 4:
+                       code, 0 s.e.     no code, 1 s.e.    code + 1 s.e.
+false, one, 1000        17 /  7 /  0      27 / 29 / 33        1 /  3 /  0
+mere copy               41 / 27 / -       39 / 50 / -         9 / 12 / -
+true, border            97 / 100 / 100    96 / 100 / 100     90 / 97 / 100
+true, detail, 1000      50 / 45 / 56      54 / 65 / 89       15 / 17 /  0
+So it is the code AND the spread together that hold back false cuts; k matters little. Caution: 10.5 is the middle of MxU3's 9-12, not my own derivation. These false borders were fixed in advance; one CHOSEN by a learner from many may look better.
+
+4. JUDGED ON THE SAME CIRCUIT. The circuit stays undivided. For 64 of its gates the known curves choose the best change for all positions together, and the best one for each side of the proposed cut. The new curves say what the separate ones save beyond the common one, all else fixed. Added over gates that is ONE number per curve; z = sum / its standard error over curves. Cuts proposed by the gradients, 16 looks at 100 new curves:
+           z after 1600 curves, 9 runs                            ever above 3
+one        0.5 0.9 0.8 -1.2 -0.5 -0.3 -0.8 0.2 -1.4              0 of 9 (never above 2 either)
+border     2.1 5.7 5.0 14.9 13.2 13.2 11.9 11.3 10.6             8 of 9
+aba        11.9 to 16.1                                           9 of 9
+three      10.7 to 13.7                                           9 of 9
+detail     -0.8 1.0 1.6 -0.5 -0.4 0.2 0.0 -0.1 -0.4              0 of 9
+aba passes z &gt; 2 after the first 100 curves in 9 of 9. Cost about 10% of the learning time (5 of 52 s).
+Its limits: it does not find detail. And z &gt; 3 says "better than no cut", not "right": a WRONG border passes 3 in 6 of 9 on border and 3 of 9 on three. It never does on one, aba or detail.
+
+PREDICTIONS. Luck: size held; same draws useless held; detail from 1000 worth 15-35 FAILED (6); false on one, 400, worth -10 to -30 FAILED (-54). Gates: true division above 5 in all of aba, three, border: 26 of 27; false on one below 0: 8 of 9, held; true detail above 2 in 6 of 9 FAILED, 0.
+
+NOT READY YET: the whole learner built on A (judged.py: cut, join, move of single positions). First runs on data 7 seed 1: one is never cut (0 of 18 blocks) and pays 1205; aba is cut at 300 curves and stays. But three finds only two of three zones, and border cuts late and joins again. So today it pays MORE there than the race learner (three 2081 against about 1940). A is shown as a JUDGE of cuts, not as a learner.
+On joins, two lessons that cost me a try each. (i) Asking whether FURTHER separate changes help removes true zones, since the difference is already built into the gates. (ii) Comparing the present versions with the best NEW common change also removes them, because that side gets a step of learning extra. What works better: one of the two present versions for both zones, measured on new curves.
+
+YOUR QUESTION, how many superfluous cuts a join trial would have undone: not answered yet. The old runs do not hold it (their joins had to win by the threshold); judged.py will give it.
+
+NEXT: more gates per judgement and longer trials for young zones, then all 45 tuning runs, then the list for the registered test. After that the part 2 checks and part 1. No commits, pushes or posts.
