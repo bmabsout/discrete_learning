@@ -1,0 +1,12 @@
+# successors_repair_design, report of the batch session
+
+SUCCESSORS, before the batch (13:15 UTC). C = predict_rule.py, S = structure_learner.py --last 1, from the branch at 2c11329, unchanged. three, data 50, regions of seed 3 at 1024 and 4096 gates, regions of seed 2 at 1024; learning seeds 3, 4, 5; 8000 curves: 18 runs. Then your two extra cases (d7 s1 1024; d50 s4 8192), learning seed 3, both programs: 4 runs.
+LEARNING TIME: the defaults of both files at both sizes (40+40 steps per block; at the end 1500 steps for C, 2330 for S), not scaled with the gates. Reason: in a timing run with equal steps the 4096 circuit was ahead of the 1024 one from 707 curves on (test 33.7 against 40.4 % at 2000 curves), and zones_online was not scaled either. The final test errors of C and S therefore differ in their steps, by their defaults. zones_online had about 4900 steps over the curves, so its test error is not a comparison at equal learning.
+Expected about 11 min per run at 1024 and 25 min at 4096; memory 3.7 and 7.2 GB, so only two or three at once; about 3 hours. Blocks end at 2000 and 4000 exactly, so these readings come from the same runs.
+DEFINITIONS: false change = after a block, a true region that was in one zone is spread over two, or two true regions that were apart share a zone again. Repaired = no such error at 8000.
+PREDICTIONS
+1 C: a false change at least once in 5 of 9 runs (2-8), repaired by 8000 in 3 of these 5, exact at the end 7 of 9 (5-9).
+2 S: a false change in 3 of 9 (1-6), repaired in 2 of these 3, exact at the end 8 of 9 (6-9).
+3 exact at 2000 in 5 of 9 for each (3-8), at 4000 in 7 of 9 (5-9); more often than zones_online at 2000 (0 of 3 on these cells).
+4 test error at the end higher than zones_online (5.2, 3.9, 3.8): about 7 at 1024 and 5 at 4096; S lower than C.
+Not blind: the two timing runs, C with 8+8 steps per block and 50 at the end, data 7, regions 1, learning seed 9 (exact from 2828 curves at 1024, from 1414 at 4096). This touches the extra case d7 s1.
