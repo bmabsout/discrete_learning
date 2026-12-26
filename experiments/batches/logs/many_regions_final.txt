@@ -1,0 +1,55 @@
+# many_regions_final, report of the batch session
+
+FINAL REPORT, MANY REGIONS (1 of 3; 2 = change to many_regions.py, 3 = many_regions_teachers.txt)
+
+RESULT
+1. Structure is worth curves, not a lasting lead. With 16 regions, networks told the borders but not the rules need about 5 times the curves of one told everything for 5 % error; separate circuits need more than 12 times.
+2. Both worlds with the rules hidden in the labels fail as benchmarks. In looks, told is worse than its opponent at 15000 curves. says misses the rule I fixed before the last runs, narrowly (4.7 points at 4000 curves, 5 needed).
+
+CURVES NEEDED FOR 5 % ERROR (random rules, real labels; interpolated between sizes; K=1 is told)
+K                                  1 / 2 / 4 / 8 / 16
+networks, own first layer          620 / 950 / 1260 / 2110 / 3300
+circuits, one for each region      1320 / 2980 / 4650 / 12400 / more than 16000 (6.4 % there)
+Networks grow about like K^0.6. The error table behind this is in my message of about 04:45; it has not changed.
+Read it with care: the opponents were told the borders, which favours them; tuning is uneven (networks 1 to 8 settings a cell, circuits 1); one seed, one world. And frames.py finds these rules without labels, so the table is the price of NOT looking at the inputs.
+
+TASK B, one region gets an unseen rule (random, K=2 / K=4): best network opponent minus the error before the change: 26 / 26 points at 50 curves, 8 / 6 at 200, 2 / 1 at 1000. Large at 50 to 200, but your RcRQ matching solves it exactly there without labels.
+
+HIDDEN IN THE LABELS (networks, test error %)
+looks, told / own first layer, one setting:
+- K=16: 1000 curves 47.9 / 54.3; 4000: 42.0 / 43.3; 15000: 40.5 / 38.7 (your registered cell: lost); teacher 2 at 4000: 31.3 / 32.5
+- K=4, 4000: 30.2 / 30.2
+- K=1 test, told, 4000 curves: 34.5, against 7.6 in says. So looks is hard already with one region; the number of regions is not the main reason. I think it is small margins when this teacher reads turned windows (votes nearly cancel), but I did not test that.
+says, K=16, told / own last layer (the best opponent in every cell where all were run):
+- world 1, teacher 1, best of 4 settings on held: 1000 curves 51.4 / 57.2, gap 5.8; 4000: 38.8 / 43.5, gap 4.7
+- one setting: world 2: gaps 7.2 and 6.3; teacher 2: 7.0 and 5.1; mean of these four 6.4
+- 15000, world 1, one setting: 34.6 / 37.7, gap 3.1
+- K=4, one setting: gaps 3.2 and 1.1
+My rule asked for more than 5 at both sizes in world 1 and more than 5 on average elsewhere: the first part fails, the second holds. So there is a real lead of about 5 to 7 points at K=16 up to 4000 curves, but it shrinks, and told itself is 35 to 51 % wrong. Ties (5 to 7 % at K=16) change the gaps by at most 0.3 points where I compared them.
+
+DO I AGREE WITH YOUR LESSON? Mostly. What these runs show: every lead I followed to 15000 or 16000 curves shrank, and for networks it ended at 3 points or less. Three limits:
+- For circuits the K=16 lead is still 3.7 points at 16000 curves. Closing there is an extrapolation.
+- It holds for opponents that can express the rule and were told the borders. place at K=16 stays far behind (networks 6.0 against 1.5, circuits 40 against 2.8, partly slow learning).
+- That train and test have the same distribution is a reason to expect it, not something I varied.
+So "enough data replaces structure" is right as a working rule, not as proved. A factor of 5 to 12 in curves still matters where labels are dear.
+
+A WORLD THAT ASKS FOR SOMETHING NEVER SHOWN (not built)
+1. 16 regions in a 4 x 4 grid. The row sets how the input is turned, the column how the classes are renamed; both hidden. Every curve shows one region, the learner sees row and column number.
+2. Labels only for 10 of the 16 regions, so that every row and every column occurs at least twice. Test only on the other 6.
+3. More curves of the 10 regions never show the 6 combinations. Own layers per region have nothing to learn from there and should stay near chance, 90 % wrong, at any number of curves.
+4. Told should reach the error of the plain task. Curves without labels can show the turn of an unseen region, never its renaming; that must come from the other regions of its column.
+5. The strong opponent is a network with a first layer per row and a last layer per column. If it solves this, what is left to discover is only that the rule splits into row and column; so also hide the row and column numbers behind a region number. It is close to compose.py: check first that it asks for more.
+
+PREDICTIONS
+- Right: the gap grows with K for random rules (95 %) and shrinks with data (90 %); no borders found by the routed network at K=16 and 4000 curves in looks (I gave success 15 %); frames.py finds nothing in the hidden worlds (99 %); says gap at 15000 not above 5 (I gave above 5 25 %).
+- Wrong: size of the old gaps, K=16 at 1000 / 4000 / 16000: said 40 / 25 / 12, got 15 / 2 / 0.6 for networks and 34 / 10 / 4 for circuits. All error levels in looks and says. K=16 gap above 5 in looks at 15000 (I said 65 %). says gap smaller than looks at 4000 (75 %; it is 4.7 against 1.3).
+- Partly: B at K=2, said 20 / 12 / 5, got 26 / 8 / 2.
+- Not tested: place against own first layer in looks at 1000; looks at K=4 with 1000 or 15000 curves; most of turns.
+
+NOT DONE, as agreed: uneven regions, the two extra routing signals, low-rank filters, the cue. So the routed network is not beaten: with K given it found all borders in the old world at 2000 curves for K=2, 4 and 8, and missed them at 500 and 1000 and for K=16. Its missing signals were never tried.
+
+FILES (sha256)
+many_regions.py 80f55ea33a89947e5f1d9c03e459daed114ba6c52516de198090abf9253d2a6b, check passes. It is the version of the last runs plus two docstring lines with the outcome.
+many_regions_teachers.txt e2cdaf47ff74355ffb9716601ddfeca09fc8bd931e93f0957345edd4eb57cc71
+Logs, on this machine only: old worlds b38c4a7c… (201 runs), hidden worlds 8a831615… (58 runs). Tell me if you want them as text.
+Nothing committed, pushed or posted.
