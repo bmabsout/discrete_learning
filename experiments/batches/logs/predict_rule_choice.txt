@@ -1,0 +1,31 @@
+# predict_rule_choice, report of the batch session
+
+D AND E DONE (36 runs, none failed). THE CHOICE FALLS ON D, by the rule fixed before, on the third criterion, by .1 points. I do not count that as a real difference.
+
+test % data 7 / 50 / 98, mean [training] | Rand
+task | C | D | E | best untold
+one | 5.7 6.4 6.0 = 6.0 [.9] | 1 0 1 || 6.0 5.5 5.0 = 5.5 [.6] | 1 1 1 || 5.5 6.2 5.9 = 5.9 [1.2] | 1 1 1 || 5.2
+border | 7.0 7.0 6.8 = 6.9 | 1 1 1 || 6.8 6.7 7.0 = 6.8 | 1 1 1 || 6.2 6.7 6.6 = 6.5 | 1 1 1 || 7.4
+three | 6.9 7.2 8.3 = 7.5 | 1 1 1 || 10.5 8.3 11.1 = 10.0 | .56 .67 .63 || 9.8 8.4 8.8 = 9.0 | .56 1 1 || 12.7
+aba | 6.1 6.3 6.2 = 6.2 | 1 1 1 || 5.9 6.3 6.8 = 6.3 | 1 1 1 || 6.3 6.8 6.8 = 6.6 | 1 1 1 || 8.1
+detail | 5.9 9.0 6.7 = 7.2 | 0 -.09 0 || 7.0 5.9 6.9 = 6.6 | .87 0 0 || 6.0 7.9 8.0 = 7.3 | 0 0 0 || 6.4
+strange | 7.4 6.8 7.0 = 7.1 | .82 1 1 || 7.4 6.8 7.1 = 7.1 | 1 1 1 || 8.1 7.0 8.2 = 7.8 | 0 1 .66 || 8.8
+mean | 6.8 || 7.1 || 7.2
+
+1. Tasks within 1.0 of the best untold method: C 6, D 6, E 6. 2. Runs with a division on one: C 1, D 0, E 0; C is out. 3. Mean error: D 7.06, E 7.18. So D.
+What you should know about that choice: C has the lowest mean error of all (6.8), because of three, and is out for ONE false cut in three runs, whose error was 6.4. D is behind C by 2.5 points on three. D has also used more processor time: 306 s against 280 for C and E.
+No false division on one or detail in D's 6 runs; the one cut on detail is nearly right (0-25, true 0-24).
+
+PREDICTIONS (D): one 5.8 (5.5), border 6.9 (6.8), three 9.5 (10.0), aba 6.2 (6.3), detail 6.8 (6.6), strange 7.5 (7.1); regions as said except three 1/3 (0/3 exact) and detail never divided (1). (E): all within 1 of the prediction (5.9, 6.5, 9.0, 6.6, 7.3, 7.8). E ahead of D on three by 1.0, as said.
+
+RULE OF D IN FIVE LINES
+1. Curves arrive in blocks (125 known, then x 1.41); the circuit learns 160 steps on the known ones, predicts the next block, and that block judges the structure before it is learned from.
+2. More structure must be shown: a run of positions gets its own zone if, for 64 gates, changes chosen on known curves for the two sides apart save more on the new curves than the common change, z &gt; 3, added up over the blocks in which the run was asked; one cut per block, at most 4 new proposals from the gradients. A run that would join another zone has to pass the same z &gt; 3 with its real saving minus its code.
+3. Less structure needs only be better: a zone takes over the present versions of another, a position at a border changes sides, if loss + structure code goes down on the new curves, without any learning for it.
+4. A new zone starts as a plain copy and with its best of 8 settings; both learn through the next block, the better predictor stays.
+5. Gates and settings of single units change on known curves; gates and versions cost nothing, borders, zones and settings their code; after the last block 2000 steps with the structure fixed.
+Constants: z 3 (R3jt's), 64 gates, 4 proposals, 160 and 2000 steps, blocks x 1.41 from 125, 1024 gates.
+
+FROZEN: judge_rule.py 0376453c408cbe981be8b1dda9ad0be2d2d0b12a8dab62141da5eb63317e997e, defaults equal to the registered values. It imports predict_rule.py of version C, 736f74b2..., and strange.py f3539938... (with `random`). Logs: judge.log 85910068, margin.log c2aace19, twice.log e595c748. margin_rule.py 9ffc809d.
+
+STILL TO COME, in about 30 minutes: the registered list, after I have checked that the other methods really take D's processor time at the steps I planned (they get about 40% more than before, which may also make them better), and the pair test. A first pair test gave z 11.7 for pairs against -.9 for single changes, but it is flawed (promises to first order, no control), so please do not use that number. I am repeating it with exact losses and with a false cut as control. Then the files as messages. No commits, pushes or posts.
