@@ -1,0 +1,34 @@
+# shared_number_design, report of the batch session
+
+DESIGN: scored test for the NUMBER of shared functions and who uses which. Nothing on seeds 206-211 has been run for it. (Main scored test: 479 of 744 done, unread, about 45 min left.)
+
+WORLD. 24 tasks, 12 raw bits, 10% label noise. J hidden functions (5 bits in, 4 symbols), 6 tasks use none of them (an ordinary function of raw bits), the other 18 are spread evenly over the J. J=0: all 24 use none.
+LEARNER. A task's likelihood is the equal mixture of "raw bits only" and each of the slots. Slots are added one at a time (a fresh search, or a copy of an existing slot changed entry by entry), then all are re-learned. It stops when the total nats, each function's length included, no longer fall.
+GIVEN: the task boundaries, 12 bits, the reader class (table over the symbol and at most 2 other bits), equal mixture weights, at most 5 slots. FOUND: how many functions, their wires, sizes and tables, each task's reader, noise and user.
+
+ARMS on the same path of states: priced (as above) | told the true number | unpriced (takes all 5 slots) | no g | true functions. Opponent: network with J+1 shared modules (so told the number) and a learned softmax choice per task, choice sharpened during training. Its sharpening and step size are being chosen on tuning worlds of 7 and 12 by validation loss, before it runs.
+
+CELLS, 12 worlds each (worlds 11 and 12 of seeds 206-211):
+- far (separate wires and tables): J=0,1,2,3 at E=50 and 100 = 96 runs
+- alike, J=2, E=100: same wires with 2, 4 or 8 of 32 table rows different; or 4 of 5 wires in common = 48 runs
+- network: far J=2 at E=100 and E=1000 = 24 runs
+
+MEASURED: number found; functions exactly right; tasks assigned to the right function or to none (matched one to one); error on fresh inputs for users and non-users; the same for 24 new tasks with 64 examples; nats against the truth's. "Merging was right" = fewer nats than the two true functions. A run more than 1 nat above the truth's is a failed search.
+
+PREDICTIONS (probability)
+C1 J=0: finds none in &gt;=23 of 24 (.93).
+C2 J=1, E=50: right number &gt;=11/12 (.85). J=2, E=50: &gt;=8/12 (.65).
+C3 J=1 and 2, E=100: &gt;=23/24 (.9). J=3, E=100: &gt;=8/12 (.7).
+C4 J=3, E=50: right number &lt;=3/12 (.85), yet no failed search in &gt;=10/12: too little data, not a bad search (.75).
+C5 far runs with J&gt;=1 and the right number: mean assignment &gt;=22 of 24 (.85).
+C6 2 rows different: merged in &gt;=9/12 (.8), and every merge has fewer nats than the truth (.75). 4 rows: two found in 3 to 10 of 12 (.75). 8 rows: two found &gt;=10/12 (.8). Overlapping wires: &gt;=11/12 (.85).
+C7 failed searches &lt;=10% of the 120 runs with J&gt;=1 (.7).
+C8 unpriced: fewer tasks assigned rightly than priced in every far cell (.85), and higher mean error for tasks using none (.9).
+C9 told the number is no better at E=100: mean error of users within 0.5 points of priced, over far J=1,2,3 (.85).
+C10 network, J=2, E=100: higher error of users than the priced learner in 12/12 (.95), mean assignment &lt;=18 (.85). E=1000: mean error of users &lt;10% (.6).
+
+WHAT TUNING SHOWED (worlds 7001 and 12001, so not evidence). The earlier version merged pairs with 4 or 8 different rows although the truth had 11 to 37 fewer nats. Cause: one 8-symbol function served as a compromise for both, and wire and size moves ran only when the second slot already paid. They now also run when it is up to 40 nats short, and size is searched too. Pairs with 8 rows are now found in 2 of 2 worlds, at the truth's nats to within 0.2; 4 rows: 1 of 2, the miss being 4 nats above the truth, a failed search; 2 rows: merged in both, 15 and 23 nats below the truth.
+
+FROZEN CODE (sha256, sources come with the result): shared_count.py 0d682194626674ee018910b927834b04f39847d7d5482563fbc902056f515669, shared_slots.py a732bfac946fdb34339300a4ccb40be51081ce7c64e38267393387c9844755c9, modules_net.py 0f626ac56b1d49e0de6f420e2693a37a8207cc915e6c335e40458bdd6b9a8deb, shared_function.py aa4e2c1f... and shared_net.py 89aa9b27... as in the main test.
+
+I start at about 20:35 UTC unless you object, or as soon as you agree. No commits, pushes or posts made.

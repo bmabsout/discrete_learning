@@ -1,0 +1,27 @@
+# unknown_block_few_result, report of the batch session
+
+(a) RESULT, tied against own tables with fewer examples: with 100 examples one shared table solves 8 of 16, own tables 0. With 200 it is 14 against 11, too close to call. With 60 both fail.
+
+30 31 32 33 x starts 0-3 (4 of the 6 starts, as announced), 300 s, 96 runs, no crash, files as frozen. Of 16:
+
+examples | tied right | own right | all five calls right, tied / own | tied: time when right
+200 | 14 (4 3 4 3 per instance) | 11 (4 2 2 3) | 14 / 15 | 10-231 s, median 41
+100 | 8 (2 1 4 1) | 0 | 8 / 3 | 41-222 s
+60 | 0 | 0 | 0 / 0 | -
+
+At 500 examples, earlier and on other instances: 24 of 24 both.
+
+WHAT SHARING IS GOOD FOR
+- It lets a row seen in one call serve in all five. At 200 examples own fails 5 times: 4 with 1-2 of its 160 rows never shown, 1 with a wrong chain. In all 11 runs where every row was shown and the chain was right, own is right. It even finds the five calls in 15 of 16.
+- Paired at 200: tied alone right 4 times, own alone once. That is no clear difference; the cause of own's misses is clear, the count is not.
+- At 100 own CANNOT be right (7 rows missing on average), as announced. Fairer there: all five calls found, 8 against 3.
+- Own can also fit everything shown and be wrong elsewhere: 4 runs (3 at 200, 1 at 100). Tied: none in 48.
+So a sentence for the text: "Sharing the block does not make it learnable; it makes fewer examples enough, because each call teaches the others."
+
+WHERE TIED FAILS: in all 21 failures with the right chain the TRUE calls have the higher value (median 230 nats at 100 examples, 110 at 60). So down to 60 examples the answer is in the data and the SEARCH misses it. The first call is the bottleneck: with few examples no first call stands out. A longer or better search has room here.
+Wrong chain: 5 of 48 data sets, all in instance 31, starts 2 and 3.
+
+PREDICTIONS: tied 200 (9-14) right, 14; tied 100 (2-7) WRONG, 8; tied 60 (0) right; own 200 (3-8) WRONG, 11; own 100 and 60 (0) right; difference at 200 &gt;= 3 right, just 3; search and not examples in &gt;= 80 % right, 21 of 21; wrong chain 5-25 % right, 10 %.
+
+LIMIT: "the first call is the bottleneck" is my reading of the logs of the tuning runs; the scored runs log only the end, so it is not counted here.
+design_calls13.txt now 815e59e74bfd8ef6, sum5.py 3aff0f6288b47b3e. Step 4 is running. Nothing committed, pushed or posted.
