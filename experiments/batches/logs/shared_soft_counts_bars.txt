@@ -1,0 +1,30 @@
+# shared_soft_counts_bars, report of the batch session
+
+STAGE 3, NEXT STEP: your point 3 is answered (seed 7, one soft start, so tentative beyond that start). The soft version beats my "known answer" because it COUNTS THE BARS better, not because of noise.
+
+Same images with and without pixel noise. Held-out | LL error, readers refitted:
+                      with noise      without noise
+known g1 + g2         10.1 | 3.3      5.8 | 0.0
+soft                   7.1 | 3.2      2.9 | 0.1
+g1 cut, g2 soft       10.0 | 6.5      5.4 | 2.0
+g1 soft, g2 cut        9.5 | 4.3      5.2 | 0.7
+both cut              11.9 | 8.6      7.4 | 3.1
+Even without noise the known answer keeps 5.8% on the tasks, although it finds every corner.
+
+Direct test: read the numbers of parts linearly from the counts, share of images wrong after rounding, without noise:
+              #LL     #lying    #standing
+known         0.0%    12.3%     11.2%
+soft          0.1%     1.2%      0.4%
+both cut      2.8%     3.0%      0.7%
+With noise the picture is the same: known 3.5 / 12.4 / 12.2, soft 3.2 / 4.0 / 3.2, both cut 7.1 / 6.0 / 4.0.
+The tasks ask for bars as well as corners. My g1 also fires on the arms of corners, and nothing in my g2 separates an arm from a bar. The learned second layer uses its spare output for that, at least in part.
+
+WHAT THIS CHANGES
+- My "known answer" is right for the corner, but it is NOT the best answer to these tasks. In the part B report, read "known" as "the known corner part", not as an upper limit. No registered criterion used it as a limit: B3 to B5 are about LL, where it is exact without noise.
+- "Held-out" and "LL" therefore measure different things. The claim about the part should stay on LL, as you wrote it.
+- What the cut loses in this start is about equal in both places: cutting either layer alone costs 2.4 to 2.9 points held-out, and g1 costs more on LL (+3.3 against +1.1).
+
+YOUR OTHER POINTS, all taken: second tuning world is seed 12; choice among starts after the cut with the counting reader on spare images; soft, cut and repaired side by side; undecided entries (.1 to .9) weighted by how often they are read, for g1 and g2; repair = 10 joint rounds of flips in both layers from the cut tables; networks and soft tables with the same snapshot rule and the same number of starts; the stopped binary runs listed as stopped. The joint flips are exact (1e-14 against brute force).
+
+RUNNING: seeds 7 and 12, together and alone, 4 starts each, with cut and repair; then 4 and 8 symbols; then the hard control and the 40 x 800 cell. The networks at 48000 steps run beside them. Rate .03 gets worse there: start 0 is at 25.2 | 28.0 and start 1 at 34.7 | 49.7.
+Nothing on 242-247 before you have registered the design.
