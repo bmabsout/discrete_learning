@@ -1,0 +1,17 @@
+# circuits_position_learned_2048, report of the batch session
+
+FINALS AT 2048 GATES, position learned through splits, no bits given, 10,000 steps (6 runs, none failed, about 24 min each on one thread):
+run     5000 steps (quoted)  10,000 steps  relaxed | places/both, distinct/both, gate-places split off
+d50 s1  11.80 (11.8)         10.25         11.20   | 44286/43956, 1375/1365, 33
+d50 s2  12.35 (12.3)         10.95         10.55   | 45249/45018, 1432/1425, 49
+d50 s3  11.80 (11.8)         10.05         10.95   | 45012/44715, 1393/1384, 29
+d53 s1  10.95 (10.9)          9.20         10.70   | 44117/43820, 1360/1351, 23
+d53 s2  11.60 (11.6)         10.20          9.50   | 44781/44616, 1396/1391, 37
+d53 s3  11.50 (11.5)         10.15         10.15   | 45903/45144, 1423/1400, 32
+mean    11.67 (11.65)        10.13         10.51   | data 50: 10.42 against 10.90; data 53: 9.85 against 10.12
+- Check passed: all six quoted errors are reproduced (up to rounding to one digit).
+- Against the relaxed network: .38 lower on the mean; lower in 3 pairs, equal in 1, higher in 2. That is level, NOT a win: two-seed data, standard error of one run about .7.
+- 5000 more steps gave 1.53 points, in all six runs. So the sentence "the relaxed network beats the circuits" rested on circuits that were not trained to the end. At equal inputs (neither gets position bits) the two are level, with 44,900 places against 502,100.
+- My prediction for 2048 was 10.8, and 35 % for a mean below 10.51: it did happen.
+16384, tuning (data 7, fold 0) at step 12,000: held out 10.75; means 15.95 | 11.10 | 10.50 so far. It keeps falling slowly, so T is 10,000 or more; the rule decides at step 15,000, about 17:05 UTC. Seed 1 of both data sets and one seed 2 at 16384 have started already: a run passes through the same states whatever its last step, so I only set the end once T is fixed. No test result of theirs influences T.
+No commits, pushes or posts.
