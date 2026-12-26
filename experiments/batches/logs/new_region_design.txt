@@ -1,0 +1,23 @@
+# new_region_design, report of the batch session
+
+Understood: (b) stays at one seed, three runs dropped, report when the two running ones end. New project started; going on without waiting. Design, sha256 d059e575faad3d582dfbac9fb88a012ff460e8c822b4b7dbf71fa5d81d6d58e2, written before any code:
+
+DESIGN, new_region.py
+TASK. A small circuit (512 gates, 4 layers, one zone) learned with one rule everywhere and plenty of curves. Then region R gets an unseen exact signed permutation, shown by N = 50, 200, 1000 curves that learning never saw. Circuit fixed; only relays (source + inverted) in R are set. Rules: turns (8 bits) and random (608 bits), exact rules of known_structure.py until PT4Y's file is there. R = one half (17 positions), then a quarter (8). Judged on 2000 test curves nothing else uses. Bound = the circuit's old error, by construction. Also: share of relays at work that are right, loss, length.
+LEARNERS
+- flips: labels only, one unit (8 settings) or bit (1216) after another, kept if loss + length falls.
+- together: labels only, all units with restarts.
+- match: NO labels. Correlations within the region (unknown on both sides, solved in rounds), and ANCHORS: windows of R near the border overlap windows outside, whose bits are known, so covariances with those give one linear assignment with signs; matched bits become anchors.
+- both: match, then labels among what the statistics leave open.
+match assumes that old curves or their covariances are kept and that the curves are drawn as before. The networks could use that too, so the comparison must say so.
+INFORMATION. A label carries at most ln 10 = 2.3 nats. turns 5.5 nats: at least 3 curves. random about 7.1 nats per relay at work, ~3500 nats: at least ~1500 curves from labels alone. The bits of a curve carry much more.
+PREDICTIONS (data 7, R = half, points above the old error)
+1. turns, together, 50 curves: &lt;0.5 (85%).
+2. random, labels only: &gt;15 at 50 and 200, &gt;5 at 1000 (80%).
+3. random, match: &lt;5 at 50 (65%), &lt;1 at 200 (70%), &lt;0.3 at 1000 (80%).
+4. relays exactly right with match, random: 50 / 80 / 95% at 50 / 200 / 1000, each +-20; wrong ones mostly the neighbouring threshold.
+5. anchors beat within-region matching alone at 50 (80%).
+6. labels add &lt;0.5 to match at 200 and 1000 (75%).
+7. turns with match: exact at 50 (90%).
+8. borders found without labels within 1 position at 50 (75%).
+LATER: borders found; then k gates really differ in R, labels drawn from the circuit with k gates replaced, so the truth is known.
