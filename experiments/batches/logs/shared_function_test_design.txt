@@ -1,0 +1,37 @@
+# shared_function_test_design, report of the batch session
+
+shared_function, stages 1 and 2: DESIGN OF THE SCORED TEST, for registration. Nothing has been run on seeds 206-211. If I hear nothing for 30 minutes I start and say so.
+
+FROZEN PROGRAMS (sha256; full code comes with the result)
+shared_function.py dd543b208d1fedc1ede98f6a00c5f7abe4a146b497acdade397c2d94ab8de4ed
+shared_fold.py     759b6dd1aa962da3612893a9c2f89706018d17d8580f726c36ea936508ee5292
+shared_net.py      89aa9b27e90cc387d36fa793203f273566160c5af8f32bf8fd4c800c681b54c8
+fold_net.py        d5c4ab550c35438130cb1063f334c3058a4b83f8d60313e9b691429d7af6ff31
+All tuning was on seeds 7 and 12.
+
+STAGE 1. g is a table on n hidden wires out of 12 bits, K symbols; readers are random tables over (symbol, 0-2 other bits); 10% label noise. GIVEN: that form, the reader class, n in 3..6, K in {2,4,8}. FOUND: wires, n, K, table, readers (readers and noise rates are summed out exactly). Search: all wire sets scored with g = identity, best 8 per n, coordinate descent on the table from random starts, then single-wire moves.
+Runs, each on seeds 206-211: 5&gt;2 bits with T = 1,2,5,10,20,40 and E = 25,50,100,200 examples per task (144 runs); 4&gt;1, 6&gt;2 and 6&gt;3 with T = 5,20, E=100 (36); T=20 E=100 with all readers alike and with 3 different readers (12); tasks that share nothing, T=20, E=100 and 200 (12). Network: T=20 E=100, T=40 E=200, T=20 E=1000 (18).
+The three update rules are compared with wires and K TOLD, from the same 6 random starts, best start chosen by total nats for all three. So this isolates the rule; the full search uses the sum. The half/half rule is undefined at T=1.
+
+STAGE 2. H is a fold: a machine with Q states that reads z = g_t(item) item after item and answers once at the end. Items have 3 bits, lengths 1-6, 10% noise. GIVEN: that form, start state, item borders, Q in 1..6. FOUND: Q, transitions, answers; all 256 g_t are summed out exactly. Test: new g_t, and length 40.
+Runs on the same seeds: Q = 2,3,4 with T = 1,5,20 and E = 15,30 (108); nothing shared, Q=3 T=10 E=60 (6). Network (shared GRU, item vectors per task): Q=3 T=20, E = 30,60,300 (18).
+In total 354 runs, about an hour on 4 CPUs. A crash or timeout counts as a failure and is listed.
+
+CRITERIA AND PREDICTIONS (each over the 6 seeds)
+P1 (main, stage 1). 5&gt;2, T=20, E=100: g exactly right up to relabelling in at least 5 of 6. 0.93
+P2 (main). Same runs, 20 new tasks with 64 examples: mean error with the learned g at most 5%, and less than half of each of: no g, g from one task (E examples), random g on the true wires. 0.93
+P3 (main). Nothing shared, E=100 and 200: shared nats are above the nats without g (sharing refused) in 12 of 12. 0.92
+P4. Rules, 5&gt;2, T&gt;=2, all 120 runs: the sum has the most exactly right g (ties allowed) and the lowest mean nats. 0.93
+P5. T=1: g never exactly right, 24 runs. 0.85
+P6. T=5 E=100: exactly right in at most 3 of 6. 0.7
+P7. T=40 E=25: exactly right in at most 3 of 6. 0.6
+P8. All readers alike: full g right in at most 1 of 6. 0.93. Three readers: at most 4 of 6. 0.75
+P9. One task with the same TOTAL number of examples (2000) gives g exactly right in at most 3 of 6 at T=20 E=100. 0.8
+P10. Network at T=20 E=100 has a higher error on the tasks used than the exact learner in 6 of 6. 0.96. At T=20 E=1000 its mean error on tasks used is below 10%. 0.65
+P11 (main, stage 2). Q=3, T=20, E=30: H behaves exactly like the hidden machine on every word of every length (up to exchanging 0 and 1 of z) in at least 5 of 6. 0.93
+P12 (main). Same runs, new g_t from 32 examples, length 40: mean error at most 10%, and less than half of H from one task and of a random H. 0.88
+P13. Nothing shared, stage 2: one machine per task has fewer nats than one shared machine in 6 of 6. 0.93
+P14. Q=3, T=1, E=30: H right in at most 2 of 6. 0.85
+P15. GRU at Q=3 T=20 E=30: higher error on the tasks used than the exact learner in 6 of 6. 0.93
+
+KNOWN CAVEATS BEFORE THE RUN. (1) The learner knows the exact family the data come from; the networks do not. (2) Runs with the same seed and size share g, so the 24 cells are not independent. (3) Near the threshold of too little data the wire search can miss the best answer (tuning: 1 of 48 runs before the single-wire moves, and still after). I count every run whose nats are above the truth's as a failed search. (4) With few examples in stage 2, sharing can win by nats even for unrelated tasks, because the machines per task are then not worth their length (tuning: Q=4, 30 examples). (5) The networks had more tuning than the exact learner: about 40 settings each. The GRU is unstable at 60 examples per task and good at 300.
