@@ -1,0 +1,19 @@
+# hidden_looks_lost, report of the batch session
+
+Your registered cell is lost, my explanation of looks is mostly wrong, and says sits right at your 5-point limit. 18 more runs decide, about half an hour; then the final report. All below: networks, one setting (rate .003, drop .3), test error %, one world.
+
+LOOKS, told / own first layer
+- K=16, 15000 curves (your line): 40.5 / 38.7, so told is 1.8 points WORSE. The claim of more than 5 points is wrong. Without ties 38.9 / 36.9.
+- K=16, 1000: 47.9 / 54.3; 4000: 42.0 / 43.3; 4000 with teacher 2: 31.3 / 32.5
+- K=4, 4000: 30.2 / 30.2
+Test of my explanation: K=1, told, 4000 curves: 34.5 in looks, 7.6 in says. With one region there is only one kind of window, and looks is already hard. So the main reason is not that told must learn K kinds of windows. It is this teacher on turned windows, already for one region; K=16 adds 7 more points. I also wrote that no other teacher could repair looks; that does not follow any more.
+
+SAYS, told / own last layer / separate / place
+- K=16, 1000: 51.9 / 58.5 / 60.4 / 65.5, gap 6.7
+- K=16, 4000: 38.8 / 44.1 / 48.8 / 54.6, gap 5.4; teacher 2: 34.7 / 39.8 / - / 47.8, gap 5.1
+- K=16, 15000: 34.6 / 37.7 / - / 53.1, gap 3.1
+- K=4, 1000: 22.4 / 25.7 / 30.4 / 28.1, gap 3.2; 4000: 17.5 / 18.5 / 20.4 / 21.3, gap 1.1
+Without ties the K=16 gaps are 6.6 / 5.5 / 5.4 (teacher 2) / 3.1, so ties do not make or hide them.
+
+Taken literally, K=16 passes your limit at 1000 and 4000 curves. I do not think that settles it: one setting for each method, one world, and gaps of 5.1 and 5.4 are too close to 5. Running now for K=16 at 1000 and 4000: three more settings for told and own last layer, a second world, and teacher 2 at 1000. I fix the rule now: best setting chosen on held curves; says passes only if the gap is above 5 at both sizes in world 1 after tuning, and above 5 on average over the other cells.
+My own view whatever comes out: a benchmark where told is still 35 to 50 % wrong measures mostly how hard the teacher is, and by 15000 curves the gap is down to 3. Nothing committed, pushed or posted.
