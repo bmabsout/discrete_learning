@@ -1,0 +1,12 @@
+# composition_fair_partner, report of the batch session
+
+COMPOSITION, interim (point 2 of your last message): the fair partner of the GRU works with the learner of compose.py unchanged, no averaging needed.
+Main fixed as two calls of one unknown block (f first, then g). The block starts empty; it and everything below it is learned. 240 s, cooled heat, seeds 1000-1007. Heat 12 chosen from 2/4/12 on seeds 1-3 (27 runs).
+Runs with ALL left-out pairs exactly right (and all new inputs right):
+  B 500 examples 8/8, 250 examples 0/8
+  A 500 examples 8/8, 250 examples 7/8
+  C 800 examples 5/8 (others 0.8-3.1 % of bits wrong), 400 examples 0/8 (3.5-11.2 %)
+Totals 444-486 on B (known 353), 409-465 on A (292), 418-464 on C when exact (299): the known total is never reached, the programs are right but about 100 nats too long.
+For orientation only, the GRU in TUNING at the same amounts, best setting chosen generously on the left-out pairs, seeds 1-3, bits wrong: B 5.6 %, A 0.24 %, C 27.9 %. Its scored runs are still to come, so please don't quote the comparison yet.
+Caveats: (1) the free learner ran at heat 4, so I add a control of the free learner at heat 12, to separate the fixed main from the heat. (2) heat was chosen looking at new inputs, left-out pairs and totals together; the total alone does not give the same choice everywhere (on C heat 4 has the lower totals, 3/3 exact against 2/3), so 5/8 on C may be a little pessimistic.
+Running now: network settings chosen on held-out SHOWN pairs only (165 runs, about 75-100 min), then scored networks, then the end report. Nothing committed, pushed or posted.
