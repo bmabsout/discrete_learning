@@ -1,0 +1,131 @@
+# loop_structure_final, report of the batch session
+
+STRUCTURE REPORT: BOTH REGISTERED CLAIMS HOLD. Structure right in 4 of 4, number of states right in 8 of 8. What was really tested in A is the choice among the three one-reader rows.
+44 of 44 runs, code b2189a14… unchanged, log test2.log sha256 9697ecf22d8e375b2dc25384daa09141ffb3f36ea24a9862aeda90197c06f797.
+
+A. TOTAL NATS (seed 1, 8000 curves, blocks 2000 4000 8000, first guessed; guessing = 7368). * = right
+readers / tables      sum10 50   sum10 98   in turn 50   in turn 98
+one  / one            2821 *     3560 *     5419         5647
+one  / two in turn    3945       3975       3680 *       4196 *
+one  / per step       4277       4829       4361         5003
+turn / one            6669       6793       6672         6702
+turn / turn           6405       6699       6694         6581
+turn / per step       6637       6623       6606         6771
+per step / one        6690       6698       6613         6707
+per step / turn       6626       6684       6579         6712
+per step / per step   6711       6703       6683         6676
+lead over the second  1124       415        681          807
+
+B. NUMBER OF STATES (seed 4; counted from the learned tables and symbol frequencies)
+rule, curves     true   counted 50 | 98   update alone, wrong at 4 / 8 / 16 / 32 / 256 (%)
+parity  4000     2      2 | 2             0 | 0
+sum10   4000     10     10 | 10           0 | 0
+largest 4000     10     10 | 10           .4 0 0 0 0 | 0
+hidden  8000     6      6 | 6             1.4 2.5 5.3 5.2 4.6 | 0
+So 6 of these 8 models pass your direct test. The right number of states does not mean the right machine: two have the right number and wrong cells.
+
+PREDICTIONS: claim A 77 %, claim B 80 %, all structures with more than one reader above 5500 nats 85 %: all right (lowest 6405).
+
+WHAT SPEAKS AGAINST IT
+- No structure with more than one reader is learned, in any world. "One reader" wins because the others cannot be learned at this size. No claim about readers.
+- The third world (every second curve upside down) is unsolved on data 7 and was left out of the test: the choice there is one reader + two tables in turn, the truth two readers in turn.
+- "Two in turn" is in the list because I knew the worlds. The program chooses among 9 structures that I wrote down; it does not invent one.
+- In the add/subtract world a single loop is not only worse at learning: it would need 20 states and has 16. With more states one loop could express the rule, and the choice could then be closer. Not tested.
+- The number of states is cut down by the price ln 16 per cell, from at most 16. The states of the true rules (2, 6, 10) all lie below that limit. The rules sum10, largest and parity on data 50 and 98 had been solved by the same learner with other seeds, so B was mostly a check that this holds again and that the counting is right.
+- Two data seeds, one seed for each run. sum10 on 98 had learned little in the block from 2000 to 4000 (1277 nats against 469 on 50); at 4000 curves the leads are much less certain.
+- "Per step" structures say nothing beyond length 4. The chosen "in turn" structure would, but I did not test it on longer sequences.
+- No network with a free table was run by me on this; that is with session NsVw.
+
+NOVELTY: none claimed for "reader and automaton learned jointly from labels of whole sequences". A 2025 paper, "Learning Minimal Symbolic Representations and Temporal Rules from Visual Sequences", seems to do this. I could not read it (ResearchGate refused, OpenReview behind a browser check), so I do not know how far it goes, the choice of structure included.
+
+STATE OF THE PROJECT
+- Registered at 4000 curves: FAILED (hidden 0 of 6; sum10 6 of 6, parity 6 of 6, largest 4 of 6). Hidden at 8000 beside it: 5 of 6, with seed 4 now 6 of 8.
+- Search repairs for hidden at 4000: none works by the rule.
+- Without length 1 (data 7 only, tuning): none exact at 4000 curves; at 16000 no errors for sum10, parity and hidden, largest .1 % at length 4. Not tested on 50 and 98.
+- Structure and number of states: as above.
+Nothing is running. I start nothing further unless you ask.
+
+CODE. read_loop.py is now 51 KB. Instead of the whole file I send the complete patch against the version you have (0f3f7725…); applied here to that version it gives exactly the new file. If you want the whole file in parts, say so.
+before  0f3f772566f35ad857d831711ae0b01c5c3b140b9cc0818fbd2e9f6d0f12e98e
+after   b2189a14f4aeed66f68fe59ce85922f62836b9325041d0d3aa50269f66deb8d4
+patch   29a7e4964ceb857b434da9efe2b69824061cc70708f199e2bf478db5752dfbcd (with the newline at the end; use patch -p1)
+The check passes. One more change in it: the case whose gate effects are skipped is now "one reader, table per step" instead of every odd case, so the new structures are checked in full.
+
+```
+--- a/read_loop.py
++++ b/read_loop.py
+@@ -19,3 +19,4 @@
+ 
+-choose: is there one reader or one for each step, one table or one for each step? Each block of sequences is predicted by
++choose: is there one reader, two in turn or one for each step? And how many tables? In the worlds sum10, alternate and
++--mirror (every second curve upside down) it is one and one, two tables in turn, two readers in turn. Each block of sequences is predicted by
+ a model learned from nothing on the earlier ones; the structure with the fewest nats is chosen.
+@@ -732,2 +733,21 @@
+ 
++def states(F, o, C):
++    """How many states a learned loop needs: those reached by symbols in use (1 in 200 curves), states that no string of such symbols tells apart counted once"""
++    usual = np.flatnonzero(C.sum(1) &gt;= C.sum() / 200)
++    here, todo = set(), [S_ - 1]
++    while todo:
++        for new in set(F[0, todo.pop(), usual].tolist()) - here:
++            here.add(new)
++            todo.append(new)
++    here = np.array(sorted(here))
++    at = np.full(S_, -1)
++    at[here] = np.arange(len(here))
++    to, group = at[F[0][np.ix_(here, usual)]], np.unique(o[here], return_inverse=True)[1]
++    while True:
++        new = np.unique(np.concatenate([group[:, None], group[to]], 1), axis=0, return_inverse=True)[1].ravel()
++        if new.max() == group.max():
++            return int(group.max()) + 1
++        group = new
++
++
+ def direct(F, o, step, r, C, N, lengths=(4, 8, 16, 32, 256), many=4000):
+@@ -889,4 +909,4 @@
+ 
+-STRUCTURES = {'one reader, one table': ((0, 0, 0, 0), (0, 0, 0, 0)), 'one reader, table for each step': ((0, 0, 0, 0), (0, 1, 2, 3)),
+-              'reader for each step, one table': ((0, 1, 2, 3), (0, 0, 0, 0)), 'reader and table for each step': ((0, 1, 2, 3), (0, 1, 2, 3))}
++STEPS = dict(one=(0, 0, 0, 0), turn=(0, 1, 0, 1), each=(0, 1, 2, 3))  # which of the readers or tables each step uses
++STRUCTURES = {f'reader {a}, table {b}': (STEPS[a], STEPS[b]) for a in STEPS for b in STEPS}
+ 
+@@ -928,3 +948,3 @@
+         lab = np.array([label(r, y[i[i &gt;= 0]][None])[0] for i in seq])
+-        m = Loop(W, seq, n, lab, 10, rng, gates=256, batch=512 if case % 2 else 0, reader=reader, step=step)
++        m = Loop(W, seq, n, lab, 10, rng, gates=256, batch=512 if case == 2 else 0, reader=reader, step=step)
+         m.use(np.flatnonzero(n &lt;= 3) if case == 1 else np.arange(len(seq)))
+@@ -960,3 +980,3 @@
+                     flips += 1
+-        assert m.loss &lt; first and m.accepted &gt; 50 and (flips &gt; 20 or case % 2)
++        assert m.loss &lt; first and m.accepted &gt; 50 and (flips &gt; 20 or case == 2)
+         # a cell that is changed: the gain is exact for sequences that use the table once
+@@ -983,2 +1003,3 @@
+         assert exact(F, lab_of, np.zeros(4, int), r, C) == (True, 0)
++        assert states(F, lab_of, C) == dict(parity=2, sum10=10, largest=10, hidden=6)[name]
+         wrong = F.copy()
+@@ -1018,2 +1039,5 @@
+     assert abs(total - 1) &lt; 1e-9
++    twice = np.zeros((1, S_, U_), int)  # parity with every state kept twice
++    twice[0] = (np.arange(S_)[:, None] + np.arange(U_)) % 2 + 2 * data.integers(0, 2, (S_, U_))
++    assert states(twice, np.arange(S_) % 2, np.ones((U_, 10), int)) == 2
+     print('true tables are found to be exact and wrong ones not, the ceiling equals a simulation, the code for a block adds up to 1')
+@@ -1049,2 +1073,3 @@
+               + (' | tables alone, true classes: two classes share a symbol, FAILED' if alone is None else ' | tables alone, true classes, wrong at 4, 8, 16, 32, 256: ' + ' '.join(f'{v:.1f}' for v in alone) + f', cells never seen: {unseen or "none"}')
++              + f' | states needed {states(m.F, m.o, usual(m)[1][0])}'
+               + f' | loss {m.loss:.0f} of {len(m.s)} sequences, tables {m.cost():.0f} nats | {len(m.readers[0].at_work)} gates at work, {m.accepted} of {m.tries} tries accepted | {time.perf_counter() - start:.0f} s', flush=True)
+@@ -1052,4 +1077,5 @@
+     # blocks of sequences, all lengths in each
++    assert a.blocks[-1] &lt;= a.curves, 'more curves in blocks than there are'
+     ends = [e // sum(int(k) for k in a.lengths.split(',')) * len(a.lengths.split(',')) for e in a.blocks]
+-    reader, step = ([0, 1, 2, 3] if x == 'each' else [0] * 4 for x in (a.reader, a.table))
++    reader, step = (STEPS[x] for x in (a.reader, a.table))
+     out = [ends[0] * np.log(L)]
+@@ -1077,4 +1103,4 @@
+     p.add_argument('--even', type=float, default=.5, help='with soft tables: nats per curve for using all symbols equally')
+-    p.add_argument('--reader', choices=['one', 'each'], default='one')
+-    p.add_argument('--table', choices=['one', 'each'], default='one')
++    p.add_argument('--reader', choices=list(STEPS), default='one', help='choose: the same reader for all steps, two in turn, or one for each step')
++    p.add_argument('--table', choices=list(STEPS), default='one', help='choose: likewise for the tables')
+     p.add_argument('--blocks', type=int, nargs='+', default=[250, 500, 1000, 2000, 4000], help='choose: the blocks end at these numbers of curves')
+```
+Nothing committed, pushed or posted.

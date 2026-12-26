@@ -17,7 +17,8 @@ if the learned machine is the true one for sequences of any length, up to the na
 Rules: parity and sum10 (sum of the classes modulo 2 and 10), largest, hidden (a random machine with 6 states and 3
 labels, drawn by the data seed), and alternate (add, then subtract, in turn, modulo 10: no loop with 16 states is right).
 
-choose: is there one reader or one for each step, one table or one for each step? Each block of sequences is predicted by
+choose: is there one reader, two in turn or one for each step? And how many tables? In the worlds sum10, alternate and
+--mirror (every second curve upside down) it is one and one, two tables in turn, two readers in turn. Each block of sequences is predicted by
 a model learned from nothing on the earlier ones; the structure with the fewest nats is chosen.
 
   python read_loop.py check
@@ -730,6 +731,25 @@ def exact(F, o, step, r, C):
     return True, lost
 
 
+def states(F, o, C):
+    """How many states a learned loop needs: those reached by symbols in use (1 in 200 curves), states that no string of such symbols tells apart counted once"""
+    usual = np.flatnonzero(C.sum(1) >= C.sum() / 200)
+    here, todo = set(), [S_ - 1]
+    while todo:
+        for new in set(F[0, todo.pop(), usual].tolist()) - here:
+            here.add(new)
+            todo.append(new)
+    here = np.array(sorted(here))
+    at = np.full(S_, -1)
+    at[here] = np.arange(len(here))
+    to, group = at[F[0][np.ix_(here, usual)]], np.unique(o[here], return_inverse=True)[1]
+    while True:
+        new = np.unique(np.concatenate([group[:, None], group[to]], 1), axis=0, return_inverse=True)[1].ravel()
+        if new.max() == group.max():
+            return int(group.max()) + 1
+        group = new
+
+
 def direct(F, o, step, r, C, N, lengths=(4, 8, 16, 32, 256), many=4000):
     """
     The learned tables without a reader: every class is sent as the symbol that the reader gives it most often. Errors in
@@ -887,8 +907,8 @@ def predict(m, W, seq, n):
     return out
 
 
-STRUCTURES = {'one reader, one table': ((0, 0, 0, 0), (0, 0, 0, 0)), 'one reader, table for each step': ((0, 0, 0, 0), (0, 1, 2, 3)),
-              'reader for each step, one table': ((0, 1, 2, 3), (0, 0, 0, 0)), 'reader and table for each step': ((0, 1, 2, 3), (0, 1, 2, 3))}
+STEPS = dict(one=(0, 0, 0, 0), turn=(0, 1, 0, 1), each=(0, 1, 2, 3))  # which of the readers or tables each step uses
+STRUCTURES = {f'reader {a}, table {b}': (STEPS[a], STEPS[b]) for a in STEPS for b in STEPS}
 
 
 # ---------- checks ----------
@@ -926,7 +946,7 @@ def check():
         seq, n = sequences(y, [1, 2, 3, 4], rng)
         assert sorted(seq[seq >= 0].tolist()) == list(range(600)) and (np.bincount(n)[1:] == 60).all()
         lab = np.array([label(r, y[i[i >= 0]][None])[0] for i in seq])
-        m = Loop(W, seq, n, lab, 10, rng, gates=256, batch=512 if case % 2 else 0, reader=reader, step=step)
+        m = Loop(W, seq, n, lab, 10, rng, gates=256, batch=512 if case == 2 else 0, reader=reader, step=step)
         m.use(np.flatnonzero(n <= 3) if case == 1 else np.arange(len(seq)))
         flips, first = 0, m.loss
         for k in range(1, 901):
@@ -958,7 +978,7 @@ def check():
                     real = plain_loss(m, (i, g - R.d, e, p, 0))[0] - plain_loss(m, (i, g - R.d, e, p, 1))[0]
                     assert abs(real - R.r[c]) < 1e-4 + 1e-3 * abs(real), (real, R.r[c])
                     flips += 1
-        assert m.loss < first and m.accepted > 50 and (flips > 20 or case % 2)
+        assert m.loss < first and m.accepted > 50 and (flips > 20 or case == 2)
         # a cell that is changed: the gain is exact for sequences that use the table once
         if len(m.F) == 4:
             G = np.zeros((4, S_, U_, S_))
@@ -981,6 +1001,7 @@ def check():
         C = np.zeros((U_, 10), int)
         C[sym] = 5 * np.eye(10, dtype=int) * 20 + data.integers(0, 4, (10, 10))
         assert exact(F, lab_of, np.zeros(4, int), r, C) == (True, 0)
+        assert states(F, lab_of, C) == dict(parity=2, sum10=10, largest=10, hidden=6)[name]
         wrong = F.copy()
         wrong[0, code[f[s0, 3]], sym[2]] = next(z for z in code if lab_of[z] != lab_of[F[0, code[f[s0, 3]], sym[2]]])
         assert not exact(wrong, lab_of, np.zeros(4, int), r, C)[0]
@@ -1016,6 +1037,9 @@ def check():
     P = data.dirichlet(np.ones(2), 7)
     total = sum(np.exp(-nats(P, np.array([i >> k & 1 for k in range(7)]))) for i in range(128))
     assert abs(total - 1) < 1e-9
+    twice = np.zeros((1, S_, U_), int)  # parity with every state kept twice
+    twice[0] = (np.arange(S_)[:, None] + np.arange(U_)) % 2 + 2 * data.integers(0, 2, (S_, U_))
+    assert states(twice, np.arange(S_) % 2, np.ones((U_, 10), int)) == 2
     print('true tables are found to be exact and wrong ones not, the ceiling equals a simulation, the code for a block adds up to 1')
 
 
@@ -1047,11 +1071,13 @@ def main(a):
         print(f'{a.rule}{"" if a.machine is None else " machine " + str(a.machine)}, data {a.data}, {a.curves} curves, lengths {a.lengths}, even {a.even:g}, soft {a.soft:g}, tries {a.tries} | seed {a.seed} | the learned machine is {"EXACT" if same and not lost else "right for its symbols, but classes are mixed" if same else "not exact"}, classes without a symbol: {lost} '
               f'| reader wrong: {reader:.1f}% | wrong at length (certain, soft, true rule with this reader, calculated): ' + ', '.join(f'{k}: ' + ' '.join(f'{v:.1f}' for v in e) for k, e in out.items())
               + (' | tables alone, true classes: two classes share a symbol, FAILED' if alone is None else ' | tables alone, true classes, wrong at 4, 8, 16, 32, 256: ' + ' '.join(f'{v:.1f}' for v in alone) + f', cells never seen: {unseen or "none"}')
+              + f' | states needed {states(m.F, m.o, usual(m)[1][0])}'
               + f' | loss {m.loss:.0f} of {len(m.s)} sequences, tables {m.cost():.0f} nats | {len(m.readers[0].at_work)} gates at work, {m.accepted} of {m.tries} tries accepted | {time.perf_counter() - start:.0f} s', flush=True)
         return
     # blocks of sequences, all lengths in each
+    assert a.blocks[-1] <= a.curves, 'more curves in blocks than there are'
     ends = [e // sum(int(k) for k in a.lengths.split(',')) * len(a.lengths.split(',')) for e in a.blocks]
-    reader, step = ([0, 1, 2, 3] if x == 'each' else [0] * 4 for x in (a.reader, a.table))
+    reader, step = (STEPS[x] for x in (a.reader, a.table))
     out = [ends[0] * np.log(L)]
     for lo, hi in zip(ends, ends[1:]):
         used = np.sort(seq[:lo][seq[:lo] >= 0])
@@ -1075,8 +1101,8 @@ if __name__ == '__main__':
     p.add_argument('--tries', type=int, default=80000)
     p.add_argument('--soft', type=float, default=.6, help='share of the tries with soft tables')
     p.add_argument('--even', type=float, default=.5, help='with soft tables: nats per curve for using all symbols equally')
-    p.add_argument('--reader', choices=['one', 'each'], default='one')
-    p.add_argument('--table', choices=['one', 'each'], default='one')
+    p.add_argument('--reader', choices=list(STEPS), default='one', help='choose: the same reader for all steps, two in turn, or one for each step')
+    p.add_argument('--table', choices=list(STEPS), default='one', help='choose: likewise for the tables')
     p.add_argument('--blocks', type=int, nargs='+', default=[250, 500, 1000, 2000, 4000], help='choose: the blocks end at these numbers of curves')
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--save', help='file for the reader and the tables')
