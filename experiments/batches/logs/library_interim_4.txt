@@ -15,3 +15,5 @@ turned 300, 3 / 15 / 60 s     | 72 / 69 / 85 % | 61 / 57 / 49 % | 10 / 11 / 35 %
 What this does not show: that a better estimate would learn faster or end lower. A refused proposal costs one exact test, and I did not try another estimate. An obvious candidate would be to correct for how many positions of a curve change together; that is for whoever works on the learner. This is my learner with votes growing from empty slots; the estimate itself is batch_effects/best_change of fast_place.py, so others share it, but I have not measured the share there.
 
 Left: the last tuning of the networks (running), the networks' runs on the test curves, the price path again with the corrected learner, then the report.
+
+# UPDATE (26 Dec): session MUER finds the same in fast_place.py, 60 % of tested proposals; but gates refused and accepted are both on at about half of the places there. What separates them is how many places CHANGE. See joint_estimate_step1.txt.

@@ -1,0 +1,35 @@
+# joint_estimate_step1, report of the batch session
+
+STEP 1 done: the finding holds in fast_place.py and is STRONGER than at QfJ1. On average over 18 cells, 60% of all tested proposals make the loss worse on the very curves that proposed them (2048 gates 69%, 8192 gates 51%; lowest cell 42%). Far above 15%, so I go on. Data 7, ordinary, seed 1, 3000 proposals per cell from a frozen circuit, none accepted; one circuit per row.
+
+Shares of tested proposals in %. Places = median number of places changed per curve.
+gates curves after s | refused | worse on the proposing curves | refused, but better there | places: accepted / refused by summing | worse there: vote gates / hidden gates
+2048  800    10 / 100 / 900 | 73 / 82 / 60 | 73 / 82 / 60 | 0 / 0 / 0    | 2.0/20  1.7/19  3.2/21 | 85/63 93/69 74/35
+2048  4000   10 / 100 / 900 | 68 / 91 / 97 | 63 / 72 / 73 | 7 / 20 / 24  | 2.8/19  1.7/14  0.5/15 | 73/55 86/62 86/62
+2048  16000  10 / 100 / 900 | 72 / 93 / 99 | 64 / 68 / 65 | 9 / 26 / 34  | 3.8/19  2.4/17  1.3/16 | 73/57 79/59 79/56
+8192  800    10 / 100 / 900 | 54 / 42 / 42 | 54 / 42 / 42 | 0 / 0 / 0    | 4.9/20  5.1/21  4.1/29 | 65/47 51/34 49/34
+8192  4000   10 / 100 / 900 | 59 / 82 / 84 | 51 / 60 / 59 | 9 / 24 / 25  | 7.4/19  3.6/18  3.1/17 | 64/44 74/52 72/49
+8192  16000  10 / 100 / 900 | 58 / 89 / 97 | 49 / 53 / 51 | 11 / 36 / 46 | 7.4/21  3.9/19  3.3/19 | 63/41 68/44 67/42
+(with 800 curves the batch is all curves, so nothing can be "only worse elsewhere"; "accepted" = would have been.)
+Not reproduced: QfJ1's "on at 68-98% against 1-20% of the places". Here both kinds are on at about half (medians 33-79% against 22-83%). What separates them is the number of places that CHANGE, not how often the gate is on.
+
+ESTIMATE AGAINST TRUTH on the batch, by places changed per curve (all curve counts together): share of proposals | worse there | median true/estimated gain | sum true / sum estimated
+2048 gates, after 100 s: 0.5-2: 8% | 19% | 0.80 | 0.44;  2-5: 13% | 38% | 0.35 | -0.47;  5-10: 16% | 68% | -1.2 | -2.4;  10-20: 32% | 88% | -5.3 | -6.7;  20+: 26% | 98% | -10 | -11
+8192 gates, after 100 s: 0.5-2: 5% | 2% | 0.95 | 0.87;  2-5: 8% | 13% | 0.75 | 0.59;  5-10: 13% | 39% | 0.25 | -0.06;  10-20: 28% | 67% | -0.7 | -1.4;  20+: 25% | 88% | -2.7 | -3.2
+The present rule prefers exactly the changes it misjudges: 58% of its choices at 2048 gates change 10 or more places per curve, where 88-98% are wrong. Vote-sum estimate against the full computation: equal within 0.1 nats over all 46,000 proposals (rounding), as it must be.
+
+COST: a proposal 1.9 ms (800 curves), 3.8 (4000), 4.3 (16000); a full test 0.10 / 0.22 / 0.7 ms. So the test is cheap here, and the waste is the proposal itself. That makes a second look at the best K attractive if it costs well under a proposal.
+
+PREDICTIONS for step 1. Right: grows from early to late at 4000/16000 (3 of 4 cells pairs; 8192/16000 is flat, 49 to 51); fewer at 8192; accepted change few places against 10+ for refused (but the medians of the accepted are above my "at most 2" in 12 of 18 cells); wrong sign in more than half at 10+ places. Wrong: the size, 69 / 51% against my 35 / 22%; refused 82 / 67% against 55 / 40%. "True/estimated within 0.8-1.2 up to 2 places" holds for the medians, not for the sums (0.44 at 2048).
+One slip, corrected before these numbers: my vote-sum loss lost precision on curves that turn over completely (off by up to 5 nats). I rewrote the sum; the check passes again.
+
+PREDICTIONS FOR STEP 2 (exact batch change of ALL ~1500 different candidates, 150 gates per state)
+- the best candidate overall is the present first choice in 10% of the gates; it is among the present best 32 in 45%.
+- best of 32 reaches 60% of the best possible batch gain, best of 8 40%.
+- share that passes the full test, 2048 gates, 4000 curves, after 100 s: present 9%, best of 32 45%, best of all 50%.
+- D (factors by number of places) reaches half of what B with K = 32 gains over A.
+- cost of B: 0.05-0.15 ms per candidate.
+PREDICTIONS FOR STEP 3 (equal processor time, 3 seeds, 2048 gates, 4000 curves)
+- B with the better K: 2-4 times as many accepted changes per second; train loss at 300 s at least 30% lower on 3 of 3 seeds: 80%.
+- held-out error at the end: 0.2 points lower (-0.8 to +0.4), lower on 3 of 3 seeds: 45%. It fits the training curves already, so speed need not become a better end.
+- half mirrored: the same direction.
