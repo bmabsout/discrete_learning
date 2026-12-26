@@ -1,0 +1,252 @@
+# convolution_refund, report of the batch session
+
+REFUND: function, check, numbers. The order of your four circuits does NOT flip. And a correction of my last message.
+
+Data 7, 4000 curves, one model seed, sharpness of the votes refitted for all; nats:
+circuit                              test %   loss   length   total   refund (slots+votes / wires / negation)   total refunded
+copies, from nothing (6805)           45.8    4849    1955     6805     145 (106/33/7)       6659
+given, price 1, from nothing (7863)   48.7    6254    1610     7863      95 (80/14/1)        7769
+given, price 0, as run (9408)         22.5    2549    6859     9408    1203 (986/208/9)      8205
+the same, sharpness refitted (9055)   22.5    2197    6859     9055    1203                  7852
+and one more that matters:
+given, price 1, started from 9408     24.7    2589    5326     7915     987 (823/155/8)      6928
+For comparison: copies --alone 7138 -&gt; 6980; free with price, no copy code 8508 -&gt; 8319; copies on shuffled places 7911 -&gt; 7786.
+- The refund is about 4.0 nats per distinct gate for the good circuits (300 gates) and 2.9 for the learned one (50). Pc32 expected about 6; mine is a lower bound (whole slots only, versions keep the copies valid), so please compare on c_given0.
+- The lead of the learned bad circuit over the best known good one shrinks from 1110 to 269 nats. It would vanish with about 1.2 nats more per gate, so this is close, and one data set.
+
+CORRECTION. I wrote that this "points to the criterion and not to the search". That was too early. The 9055 run (copies learner started from the given circuit) had accepted NOT ONE move in 21326 steps, while the given learner from the same start accepted 156 and reached 7915, a circuit the copies learner could also have written. Reason: its column move only takes places where the change pays at that place alone, so a gate at 40 places could not be changed as a whole. So that run is a search failure of my learner and says nothing about the criterion. What stands: the lowest total I know belongs to the circuit with 45.8 % error, with and without refund. What is open: how low the total gets near the good circuit.
+I added a move that changes a gate at all its places together (--whole, a switch, in the copy of the file; the running batch is untouched; check passes). First try, 150 s from the same start: 9055 -&gt; 8070 without refund, 25.3 % test, all three kinds of moves accepted, still falling. I will run it from the given circuit AND from nothing on 7, 50, 98 right after the batch: if it gets below about 6659 refunded near the good circuit, the criterion is right and the search is at fault.
+
+Prequential length of given against copies: agreed, I will use R3jt's file when it is there. It is the better judge here, since the two orders differ by so little.
+
+refund.py, sha256 c9b7045410ac9d8ca05b2254202a28112a4643d3fc2fbddba093126e95be02bb (11129 bytes). It imports from_scratch.py, which comes with the first report; the path S at the top is mine. Functions to read: groups, parts, refund, of_k; disguise and check test them. Check: 30 random circuits, versions drawn at random have the same votes and are never longer, equally long ones have the same refund; two circuits counted by hand. No commits, pushes or posts.
+
+```python
+"""
+Evaluates saved circuits of from_scratch.py: python refund.py check | FILE...   (files c_WAY_EXAMPLES_DATA.npz)
+Refund: ln of the number of circuits with the same votes on every input and a code that is not longer. Only these versions are counted
+(so the refund is a lower bound), and every one keeps the code valid:
+  slots    hidden slots in use get any other slots of the layer; votes of a class change places. Whole slots, since copies refer to
+           their slot; in the code without copies each place on its own
+  swapped  the two wires of a gate in full change places, all its copies follow
+  negated  a set of hidden gates gives the opposite and its readers get other tables. Gates that are copies of each other go together, so
+           do all gates that one reader and its copies read; if a copy reads beyond the edge (a constant 0), what it reads cannot be negated
+"""
+import math, os, re, sys
+import numpy as np
+S = '/tmp/claude-0/s/552038312204/scratchpad/'
+sys.path.insert(0, S + 'img8/experiments')
+from from_scratch import KIND, P, SCALES, Circuit, prepare, slow_votes
+from shared_scaling import softmax
+from discover_sharing import swap
+NOT_A = [(t &amp; 5) &lt;&lt; 1 | (t &amp; 10) &gt;&gt; 1 for t in range(16)]
+NOT_B = [(t &amp; 3) &lt;&lt; 2 | (t &amp; 12) &gt;&gt; 2 for t in range(16)]
+
+
+def groups(m, use, copies):
+    """number of the group of equal gates for every gate at work (silent votes: -1), and one (slot, place) of each"""
+    of, first = np.full((m.K, P), -1), []
+    for k in range(m.K):
+        had = {}
+        for p in np.flatnonzero(use[k]):
+            t, q = int(m.T[k, p]), KIND[m.T[k, p]]
+            if t == 0 and k &gt;= m.votes_from:
+                continue
+            key = (t, *((int(m.C[k, p, i]), int(m.O[k, p, i])) if q &gt;&gt; i &amp; 1 else None for i in range(2)), None if copies else p)
+            if key not in had:
+                had[key] = len(first)
+                first.append((k, p))
+            of[k, p] = had[key]
+    return of, first
+
+
+def parts(m, use, copies):
+    """sets of hidden groups that can be negated, each on its own"""
+    of, first = groups(m, use, copies)
+    up, frozen = list(range(len(first))), np.zeros(len(first), bool)
+    def root(x):
+        while up[x] != x:
+            x = up[x]
+        return x
+    reads = {}
+    for k in range(m.K):
+        for p in np.flatnonzero(of[k] &gt;= 0):
+            for i in range(2):
+                c, q = m.C[k, p, i] - m.bits, p + m.O[k, p, i]
+                if KIND[m.T[k, p]] &gt;&gt; i &amp; 1 and c &gt;= 0:
+                    reads.setdefault((of[k, p], i), []).append(of[c, q] if 0 &lt;= q &lt; P else -1)
+    for gs in reads.values():
+        real = [g for g in gs if g &gt;= 0]
+        for g in real[1:]:
+            up[root(g)] = root(real[0])
+        if real and -1 in gs:
+            frozen[root(real[0])] = True
+    sets = {}
+    for g, (k, _) in enumerate(first):
+        if k &lt; m.votes_from:
+            sets.setdefault(root(g), []).append(g)
+    return of, first, [s for s in sets.values() if not frozen[s].any()]
+
+
+def refund(m, use, copies):
+    of, first, free = parts(m, use, copies)
+    slots = 0.
+    for l in range(1, m.L):
+        n = use[m.layer == l]
+        for w in ([n.any(1).sum()] if copies else n.sum(0)):
+            slots += math.lgamma(m.size[l] + 1) - math.lgamma(m.size[l] - w + 1)
+    for j in range(m.J):
+        ks = m.votes_from + j * m.votes + np.arange(m.votes)
+        for ps in ([np.arange(P)] if copies else [[p] for p in range(P)]):
+            _, n = np.unique([[*of_k(m, k, ps)] for k in ks], axis=0, return_counts=True)
+            slots += math.lgamma(m.votes + 1) - sum(math.lgamma(x + 1) for x in n)
+    two = sum(1 for k, p in first if KIND[m.T[k, p]] and not (KIND[m.T[k, p]] == 3 and tuple([m.C[k, p, 0], m.O[k, p, 0]]) == (m.C[k, p, 1], m.O[k, p, 1])))
+    return slots, two * math.log(2), len(free) * math.log(2)
+
+
+def of_k(m, k, ps):
+    """What tells votes of a class apart, the same for both ways to order the wires (that freedom is counted as `swapped`)"""
+    for p in ps:
+        t, q = int(m.T[k, p]), KIND[m.T[k, p]]
+        a, b = ((int(m.C[k, p, i]), int(m.O[k, p, i])) if q &gt;&gt; i &amp; 1 else (-1, 0) for i in range(2))
+        yield from min((t, *a, *b), (swap(t), *b, *a))
+
+
+def disguise(m, use, copies, r):
+    """The same circuit in another version, all three kinds at random"""
+    of, first, free = parts(m, use, copies)
+    n = Circuit(m.bits, list(m.size[1:]), m.votes, m.J, np.random.default_rng(0), 'copies', 1.)
+    n.C[:], n.O[:], n.T[:] = m.C, m.O, m.T
+    neg = np.zeros(len(first), bool)
+    for s in free:
+        neg[s] = r.random() &lt; .5
+    for k in range(m.K):
+        for p in np.flatnonzero(of[k] &gt;= 0):
+            t = int(n.T[k, p])
+            for i, table in enumerate((NOT_A, NOT_B)):
+                c, q = m.C[k, p, i] - m.bits, p + m.O[k, p, i]
+                if KIND[m.T[k, p]] &gt;&gt; i &amp; 1 and c &gt;= 0 and 0 &lt;= q &lt; P and neg[of[c, q]]:
+                    t = table[t]
+            n.T[k, p] = t ^ 15 if k &lt; m.votes_from and neg[of[k, p]] else t
+    turn = r.random(len(first)) &lt; .5
+    for k in range(m.K):
+        for p in np.flatnonzero(of[k] &gt;= 0):
+            if turn[of[k, p]]:
+                n.C[k, p], n.O[k, p], n.T[k, p] = n.C[k, p, ::-1].copy(), n.O[k, p, ::-1].copy(), swap(int(n.T[k, p]))
+    order = np.concatenate([a + r.permutation(b - a) for a, b in zip(m.start[1:-1] - m.bits, m.start[2:] - m.bits)] + [m.votes_from + j * m.votes + r.permutation(m.votes) for j in range(m.J)])
+    n.C[order], n.O[order], n.T[order] = n.C.copy(), n.O.copy(), n.T.copy()  # slot k goes to order[k]
+    hidden = n.C &gt;= m.bits
+    n.C[hidden] = m.bits + order[n.C[hidden] - m.bits]
+    return n
+
+
+def unshuffle(m):
+    """The same circuit for the curves in their right order"""
+    order = np.random.default_rng(0).permutation(P)  # as in prepare: place p showed place order[p]
+    n = Circuit(m.bits, list(m.size[1:]), m.votes, m.J, np.random.default_rng(0), 'copies', 1.)
+    n.C[:, order], n.T[:, order] = m.C, m.T
+    q = np.arange(P)[None, :, None] + m.O
+    off = np.where(order &lt; P // 2, -(P - 1), P - 1)[None, :, None]
+    n.O[:, order] = np.where((q &gt;= 0) &amp; (q &lt; P), order[np.clip(q, 0, P - 1)] - order[None, :, None], off)
+    return n
+
+
+def world(m):
+    live = m.alive(*m.unroll())
+    return live, live[m.d:].reshape(m.K, P)
+
+
+def distances(m, use):
+    q = np.arange(P)[None, :, None] + m.O
+    real = use[:, :, None] &amp; (KIND[m.T][:, :, None] &gt;&gt; np.arange(2) &amp; 1 &gt; 0) &amp; (q &gt;= 0) &amp; (q &lt; P)
+    return np.abs(m.O[real])
+
+
+def one(file):
+    name, E, data = re.fullmatch(r'c_(.*)_(\d+)_(\d+)\.npz', os.path.basename(file)).groups()
+    with np.load(file) as f:
+        C, O, T, s = f['C'], f['O'], f['T'], int(f['s'])
+    hidden = 128
+    m = Circuit(8, [hidden, hidden], 12, 10, np.random.default_rng(0), 'copies', 1.)
+    m.C[:], m.O[:], m.T[:] = C, O, T
+    X, y, Xt, yt = prepare(int(E), int(data), 8)
+    order = np.random.default_rng(0).permutation(P)
+    Z, Zt = (X[:, :, order], Xt[:, :, order]) if 'shuffled' in name else (X, Xt)
+    z = m.run(Z)[1]
+    test, train = 100 * (m.run(Zt)[1].argmax(0) != yt).mean(), 100 * (z.argmax(0) != y).mean()
+    prob = np.zeros((10, len(y)), np.float32)
+    loss = min(softmax(z.astype(np.int64), y, np.float32(s), prob) for s in SCALES)
+    live, use = world(m)
+    out = dict(name=name, E=int(E), data=int(data), test=test, train=train, loss=loss)
+    for tag, copies in (('', True), ('_nocopy', False)):
+        out['length' + tag], out['refund' + tag] = m.length(live, copies), refund(m, use, copies)
+    of, first = groups(m, use, True)
+    n = np.bincount(of[of &gt;= 0], minlength=len(first))
+    out['gates'], out['distinct'] = int((of &gt;= 0).sum()), len(first)
+    out['many'] = [int((n &gt;= x).sum()) for x in (2, 5, 10, 20, 40)]
+    out['in_copies'] = 100 * n[n &gt; 1].sum() / max(1, n.sum())
+    dist = distances(m, use)
+    out['near'] = [100 * float((dist &lt;= x).mean()) if len(dist) else 0. for x in (0, 2, 5, 7, 10)]
+    if 'shuffled' in name:
+        r = unshuffle(m)
+        assert (r.run(X)[1] == z).all()
+        live, use = world(r)
+        of, first = groups(r, use, True)
+        n, dist = np.bincount(of[of &gt;= 0], minlength=len(first)), distances(r, use)
+        out['right_order'] = dict(length=r.length(live, True), distinct=len(first), many=[int((n &gt;= x).sum()) for x in (2, 5, 10, 20, 40)], in_copies=100 * n[n &gt; 1].sum() / max(1, n.sum()), near=[100 * float((dist &lt;= x).mean()) if len(dist) else 0. for x in (0, 2, 5, 7, 10)])
+    return out
+
+
+def check():
+    r = np.random.default_rng(1)
+    X = r.integers(0, 2, (3, 80, P)).astype(np.uint8)
+    n = equal = 0
+    for trial in range(30):
+        m = Circuit(3, [6, 5], 3, 4, r, 'copies', 1.)
+        for k in range(m.K):  # a random mix of copies and single gates
+            for p in range(P):
+                if p and r.random() &lt; .7:
+                    m.C[k, p], m.O[k, p], m.T[k, p] = m.C[k, p - 1], m.O[k, p - 1], m.T[k, p - 1]
+                else:
+                    (m.C[k, p], m.O[k, p]), m.T[k, p] = m.draw(k, p, 2), r.integers(1, 15)
+        if trial % 2:  # few votes, distances short: something is left to negate
+            m.T[m.votes_from:][r.random((m.K - m.votes_from, P)) &lt; .9] = 0
+        for copies in (True, False):
+            live, use = world(m)
+            a, b = m.length(live, copies), refund(m, use, copies)
+            for _ in range(3):
+                v = disguise(m, use, copies, r)
+                assert (v.run(X)[1] == m.run(X)[1]).all(), 'same votes'
+                lv, uv = world(v)
+                now = v.length(lv, copies)
+                assert now &lt; a + 1e-6, 'not longer'
+                if now &gt; a - 1e-6:  # rarely two gates of a slot become equal, then it is shorter
+                    equal += 1
+                    assert abs(sum(refund(v, uv, copies)) - sum(b)) &lt; 1e-6, 'same refund'
+            n += b[2] &gt; 0
+    assert n &gt; 10 and equal &gt; 90, (n, equal)
+    # counted by hand: one vote reads two bits of the input directly
+    m = Circuit(3, [6, 5], 3, 4, r, 'copies', 1.)
+    m.T[m.votes_from:] = 0
+    k = m.votes_from
+    m.T[k, 5], m.C[k, 5], m.O[k, 5] = 8, (0, 1), (0, 2)
+    assert np.allclose(refund(m, world(m)[1], True), (math.log(3), math.log(2), 0))
+    # it reads a hidden gate as well: 6 slots for it, two more wires to swap, one gate to negate
+    m.C[k, 5, 0], m.O[k, 5, 0] = m.bits, 1
+    m.T[0, 6], m.C[0, 6], m.O[0, 6] = 6, (0, 2), (0, -3)
+    assert np.allclose(refund(m, world(m)[1], True), (math.log(3) + math.log(6), 2 * math.log(2), math.log(2)))
+    s = Circuit(3, [6, 5], 3, 4, r, 'free', 0.)
+    s.T[s.votes_from:] = r.integers(1, 15, (s.K - s.votes_from, P))
+    order = np.random.default_rng(0).permutation(P)
+    assert (unshuffle(s).run(X)[1] == s.run(X[:, :, order])[1]).all()
+    print('versions drawn at random have the same votes and are not longer, with the same refund if equally long; two circuits counted by hand; undoing the shuffle keeps the votes')
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == 'check':
+        check()
+    else:
+        import json
+        for f in sys.argv[1:]:
+            print(json.dumps(one(f), default=float), flush=True)
+```
