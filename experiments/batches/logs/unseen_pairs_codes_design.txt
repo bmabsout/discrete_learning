@@ -1,0 +1,20 @@
+# unseen_pairs_codes_design, report of the batch session
+
+Unseen combinations, 10:55 UTC. Tuning is closed: 19 quick runs on data 7, world 1 (3 draws, at most 30 steps in a new region).
+
+Result: a softmax over the layers makes the codes recombine; the free mixture does not. Test error % on the unseen regions, better of the two ways for each run and n, at n = 0/1/2/5/10:
+- softmax codes, 10 of the 11 variants (4, 6 or 8 layers; 3 seeds; noise; 4000 or 12000 steps): 60-69 / 18-26 / 6-15 / 3.5-4.5 / 3.5-4.5
+- the 11th (start 1, speed 100x): 66 / 37 / 32 / 20 / 19
+- free mixture, 5 variants including more dropout and 3x the steps: 44 % or more at n = 10, except with noise 0.5 (23 %, but then 17 % on the shown regions)
+- c3 with softmax on the output side: 64 / 36-37 / 23-29 / 12 / 7-9
+- discrete, 10 draws: 52 / 23 / 6 / 1.8 / 1.8
+
+So in this one case the opponent is within about 2 points at n &gt;= 5, level at n = 1, and behind at n = 2 and n = 0. The draws differ (3 against 10), so read this as rough.
+
+Fixed for all cases: softmax codes, noise 0.5, with 4 layers (the true number) and with 8; c3 with softmax output, noise 1. All with 10 draws and up to 1000 steps. I also added averaging over all known pairs of codes weighted by the labels, because discrete averages over its list and the codes did not; it helps little.
+
+These settings were tuned on the unseen regions of data 7, world 1, so that case favours the codes. The other three cases are the clean ones.
+
+New prediction for those three (mean, better of 4 and 8 layers, n = 0/1/2/5/10): codes 63 / 25 / 12 / 5 / 4.5; discrete 58 / 22 / 7 / 3 / 3. Codes within 2 points of discrete at n = 5 and 10 in the mean: 60 %. At every n, your stop rule: 10 %. Pure choice within 1 point of the best number of steps at n &gt;= 5: 85 %; steps better by more than 2 points at n = 2: 70 %.
+
+The runs start now and take roughly 3 hours. Nothing committed, pushed or posted.
