@@ -1,0 +1,31 @@
+# structure_learner_design, report of the batch session
+
+DESIGN structure_learner.py, version 1. Written before any code or run. I start now.
+
+WHO DOES WHAT
+Learner: owns the curves (blocks as in C: 125, x 1.41), the one random generator, the trials, the count of changes tried, the decision, the calibration mixture. It knows nothing of zones.
+Circuit, six methods and nothing else: run(X), learn(steps) on the curves it was given, copy(), changes(most) = proposals with a key, apply(change), code() = nats of its structure now. Two helpers: neighbours() = small shifts that need no learning, same(other).
+Kinds: ZonedCircuit (now). MapCircuit, departing from a map: signatures only; RSjk is asked what a departure is, how it is proposed, what it starts from and costs. Blocks and calls later.
+
+A BLOCK. Learn 40 steps on the known curves. Ask the circuit for up to 4 changes. Four changed copies and one unchanged learn 40 steps beside the main circuit. All predict the new curves. Decide. Then the new curves are known.
+DECISION. worth = nats saved on the new curves - growth of code().
+ 1. A changed copy is accepted if worth &gt; ln(k), k = number of different changes tried so far in this run, and if it beats the unchanged copy. k is your (c). code() is most of your (d): borders, zones and settings are named in it.
+ 2. If the unchanged copy is best, it is taken, structure as before (as in C).
+ 3. NEIGHBOURS: whichever circuit is taken, also the main one, is then compared on the same new curves with itself after a border moved by 1 or 2 positions, with its present versions and without learning. The best of n such shifts is taken if it saves more than its code + ln(n). So your neighbours are rivals of the winner, and repair of an old border comes for free in every block.
+A DEVIATION from your wording: the neighbours do not learn as long as the others. Learning ones would cost about 25% more time each block, or places of real proposals.
+All else is C: its proposals, a run as plain copy and with its best setting, 2330 final steps with the structure fixed.
+
+CHECK THAT DECIDES IF THE INTERFACE IS RIGHT: with ln(k) and neighbours switched off (--plain) it must repeat predict_rule.py exactly: same history lines, same zones, same test error. predict_rule.py stays untouched.
+
+TEST. Data 7, 50, 98 (seeds 1, 2, 3), 7 tasks, version 1 and --plain (= C), 42 runs, 1024 gates, four at once. `random` is thereby run on tuning data; it is no longer held out for this learner.
+"At least as well", fixed now: mean paired difference of the test error over the 21 cells (version 1 - C) at most one standard error of that mean above 0, and processor time at most 10% more.
+Reported: exact regions; one divided at the end; accepted changes that are sound, two ways: (a) afterwards no true region is spread over two zones, (b) the change raised the agreement (Rand) with the true regions. On one and detail every division counts as unsound under (b) if it does not raise it.
+
+PREDICTIONS
+1. --plain repeats C exactly.
+2. Mean test error: C 7.0, version 1 the same within .3; no task differs by more than 1.0 in its mean except strange or random.
+3. Exact regions on border, three, aba, strange, random (15 cells): C 12, version 1 12-13.
+4. one divided at the end: C 1 of 3, version 1 0-1. Superfluous cuts of the last block: fewer, since ln(k) is about 3 there.
+5. Sound by (a): C 75% of the accepted changes, version 1 85%.
+6. Price: one or two true cuts come a block later. Neighbours change something in 1-2 of 8 blocks, mostly on border and strange. Time + 2%.
+What would refute the idea: version 1 clearly worse on three, because the second cut has little worth early.
