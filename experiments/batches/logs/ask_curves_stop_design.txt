@@ -1,0 +1,25 @@
+# ask_curves_stop_design, report of the batch session
+
+STOPPING BY A TEST THAT CAN FAIL: design and predictions, before any run of it.
+
+RULE. As before ("most disputed") until all short programs found agree. Then draw a random pair of symbols that hardly ever came; the agreed program's sum is fixed first, then the pair is asked (200 labels; the told sum is the most frequent one). Miss: the labels go in, new search, disputed pairs again, and the count of right ones returns to 0. K right in a row: stop. At most 15 questions, tests included.
+"Hardly ever came" = less than 0.7 of the expected count and never asked. It has to be wide: misread curves make some left-out pairs look half shown (seen on data 7), and those must be testable.
+
+THE BOUND. n cells left, m of them wrong. K tests that never repeat a cell miss them with C(n-m,K)/C(n,K), a bit less than your (1-m/n)^K. For m = 2, yours / exact:
+n = 22 (data 98 seed 2): K=3 .75/.74, K=5 .62/.59, K=8 .47/.39
+n = 16 (data 50 seed 2): K=3 .67/.65, K=5 .51/.46, K=8 .34/.23
+So on the case it must repair, even K=8 fails to notice 4 times in 10; 12 tests, all that 15 questions leave there, still 2 in 10. The rule gives a known risk, not a proof. n is counted in the learner's symbols in the run, so it can differ a little from 22.
+
+RUNS: 4, K = 8, data 50 and 98, seeds 1 and 2. K = 3 and 5 are read off the same runs: up to their stop the path is the same. No states were saved, so the runs start from nothing. Tests use their own random numbers, so everything before the first test must repeat the old log exactly; I check that. Each run also prints n, the true m, and the exact chance of missing for K = 3, 5, 8. One draw per case says little; that number is the better result.
+
+PREDICTIONS
+v. Data 98 seed 2: a test hits 7+9 or 9+7 within 8: 60% (the calculation above, nothing more).
+w. If it is hit, all 25 are right at the end: 75%.
+x. The three runs that ended right stay right: 85%. No miss is reported while the program is right (a false alarm): 90%.
+y. At least one run ends on the limit of 15 questions before 8 right in a row: 75% (50 seed 2 has 6 questions left after its 9).
+z. All 4 right at the end: 45%.
+
+Code: --test K in ask_curves.py; without it the same as before (old version c934f97e kept, that is the one the 14 runs used). One trial on data 7 first, for errors only. Data 164 and 165 noted, design to you first; both texts come with the report of the 22 runs.
+
+THROUGH: I read through_a_block_step1. The parallel is good in one point: in my 6 failures too the right program is known to be shorter and the search does not see it. Whether it is the same obstacle I don't know: there S and A are given and the wiring is sought, here the names are sought as well. I will test that apart before I write it up as the same finding.
+Nothing committed or pushed.
