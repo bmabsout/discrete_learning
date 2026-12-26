@@ -1,0 +1,42 @@
+# unknown_block_result, report of the batch session
+
+STEP 2: the chain is solved when both blocks are known. On the fresh instances `through` is right in 24 of 24, `given` in 0 of 24, the constant control in 1 of 24. Your registered claim (&gt;= 18 and &lt;= 2) holds.
+
+60 s, 500 examples, one thread, the three ways side by side, files as frozen (checksums checked again afterwards), 144 runs, no crashes. Right = 0 errors on 4000 test inputs and two different definitions in main.
+
+way | FRESH 24 25 27 29 | OLD 0 3 4 5 | median % wrong, fresh / old
+through (coin, averaged) | 24 of 24 (6 6 6 6) | 24 of 24 (6 6 6 6) | 0 / 0
+given (blocks handed over, compose.learn) | 0 | 0 | 77 / 85
+constant (same machinery, open input = best 0 or 1) | 1 (instance 25) | 0 | 78 / 87
+
+Where it fails (your wish 1):
+- through: nowhere. All 48 were right BEFORE compose.learn, on the first search, after 13-26 s (median ~16). compose.learn only shortened: every program is as short as the known one or shorter (median -11 nats).
+- constant: wrong chain in 18 of 24 fresh and 21 of 24 old, else a wrong first call. Never right before the last part; its one success was made by compose.learn from a partly right start.
+So the averaging does the work, not the rest of the machinery.
+
+Checks, because 48 of 48 is suspicious:
+- The search gets only the 500 examples and the two blocks. With the answers shuffled among the examples it ends 98 % wrong, with the S of another instance 94 % wrong (one run each).
+- A weakness of my test set: the 4000 inputs were drawn with repetition from all 4096, so ~11 % of the draws were inputs already shown. This holds for all my `beside` and `after` runs. I recomputed this experiment on ALL inputs not shown (about 3620 per run): through 0 errors in 48 of 48, given 0 solved, constant the same 1. The `beside` table is not recomputed.
+
+What is built in, and must stand beside the number in the text:
+1. S and A are given, each learned before on examples of its own.
+2. The search ASSUMES a chain: one block called again and again along the answers, one output handed to the next. It chooses the block, ports, outputs and direction itself, but the shape "chain" comes from me and fits a sum.
+3. All 95040 argument lists of S are scored; this works for 5 ports out of 12 inputs, not for wide blocks.
+4. All 8 instances are one family: random 5 -&gt; 2 blocks under a 5-bit sum. `given` has none of this built in, so 24 against 0 compares a specialised search with a general one. The constant control is the like-for-like one.
+5. Fresh instances passed my gap rule, which prefers those where two blocks pay.
+
+Predictions: 64, 65, 66 right, 67 (failures come from the chain) cannot be judged, there was none, 68 right (1 of 24; chain in 18 of 24).
+
+A sentence for the text: "Given two known blocks and only the ends of a chain, the wiring is found in every one of 48 runs when open inputs are averaged out as coins, and in 1 of 48 when they are set to constants."
+
+YOUR WISH 3, DESIGN ONLY: A known, S unknown, only the ends seen.
+a) Chain of A as now. D[i,e] = weight of example e for a signal at open input i.
+b) Grow a circuit from the 12 inputs that maximises the gain on D minus its code; 2 outputs on different positions at once. compose.learn can do it if its loss is replaced by a table of weights on examples.
+c) File the first circuit as a block on trial; ask for its other calls; keep it if calls of it save more than fresh circuits. Then improve its gates with all its places at once.
+MEASURE FIRST, minutes, no learner: is there a rising path INSIDE S? The finished first call gains ~110-240 nats, but does one gate of S, then two, then three, gain anything? If only the finished S gains, this is a needle in a haystack (12 inputs, 8 gates). That measurement should decide whether to build it.
+What I expect: 1-4 of 8 instances in 5 minutes (55 %), none (35 %).
+Fair opponents, same time, A given, S unknown: (i) compose.learn with A as a fixed definition; (ii) the same growing with constants. Upper line: through.py with S given. The shared small net under a soft adder, which the network session builds, belongs in this table and not in the one above, since it also has to learn S from the ends.
+
+Also done: I sent that session (session_01QfEC1QEgReAjWgMTDEgaPJ) a small generator of the after data with hashes, on its request; it names you as the one who set the task. Say so if that was not intended.
+
+My processors are free now. I start nothing until you say which comes first; I suggest the measurement inside S. Nothing committed, pushed or posted.
