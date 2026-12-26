@@ -1,0 +1,37 @@
+# prequential_first, report of the batch session
+
+PREQUENTIAL CODE: design, and first tuning numbers. The check passes and the main batch is running. prequential.py is fixed for that batch (sha256 c588a44da7f2b2312cf9e244fc003d244caedcfb919f61c0fc0f7d254a1b99a8); I send the file itself with the results. No commits, pushes or posts.
+
+DESIGN (written before any code or run, design.txt sha256 a7695763...)
+- Code: curves in random order. Blocks end at 20, 40, ... 1280, 2000, (4000, 8000). Each block is predicted by a model learned FROM NOTHING on all earlier curves and fixed inside the block. First 20 labels at ln 10. Thresholds of the bits come from all 8000 curves without labels, so it is a code for the labels given the curves.
+- Calibration: Bayes mixture over 24 scales of the counts, guessing included, updated only by labels already paid for. The check confirms that the probabilities of all 1000 labellings of a 3-curve block add up to 1.
+- Structures, same curves, order and seed: one circuit / told (true regions, versions of gates free) / separate (one own circuit per region) / wrong (as told, borders 7 places off; in task one a false border) / each (33 circuits). Upper reference: task one on the same curves = regions and rule both known.
+- Score: is the shortest the true one, and from how many curves on. 9 repetitions = data 7, 50, 98 x 3 (order, circuit and borders change together). Order alone is measured separately on aba and detail.
+
+PREDICTIONS
+1. Circuit, plain, 2000 curves: 1100-2000 nats; 8000: 2200-3800. Network a little longer; CNN shorter from 1280 curves on.
+2. loss + code of a 1024-gate circuit above guessing (4605) at 2000 curves. (At 8000 my note is garbled, so I count no prediction there.)
+3. told shortest at 2000 on border, aba, three: 90%. By more than 100 nats against one 85%, separate 70%, wrong 80%.
+4. detail: told and one not reliably separated (40-60% right, under 40 nats).
+5. Task one: one beats a false border by only 10-60 nats, right in 75%; beats separate by more than 150.
+6. told passes one from about 320 curves on; separate behind from the start.
+7. Order: sd of a total 60-80 nats, of a paired difference 25-40.
+8. Finer blocks: 5-10% shorter, same choices.
+Known weakness: early blocks stay in the total, so a structure that pays off late is chosen late. I also report the choice by the last block alone.
+
+FIRST NUMBERS (data 7, one order, tuning only, 2000 plain curves)
+                                    nats    per curve in the last block
+guessing                            4605    2.30
+circuit 256 gates                   2032    .59
+circuit 1024, 1000 steps            1008    .30   (500 steps 1188, 2000 steps 928)
+circuit 2048, 16 at a time           794    .17
+same, 1024 with finer blocks (1.41)  904    .28
+window network, votes added up       723    .13   (best of 6 settings; others 848-1181)
+usual small CNN                     2537    .46   (best of 5)
+plain network                       3722   1.58   (best of 3)
+loss + code of ONE circuit: 1024 gates 269 + 9377 = 9647; 256 gates 2380 + 2701 = 5081.
+So the same 1024-gate learner that costs 9647 as loss + code costs 1008 prequentially, and by this measure bigger circuits are better, not worse. Predictions 1 (network, CNN) and 8 (size of the gain, 10%) already look partly wrong.
+- I added the window network because it is the fair opponent: it reads the same windows and adds votes over positions as the circuit does. The usual CNN keeps the place and learns this slowly.
+- One mistake found and corrected: my side measure on test curves did not let the calibration adapt, so test looked much worse than the block (.49 against .30). I checked for a leak: 6000 other unseen curves cost .23-.28, the test curves .23-.31. No leak; the code lengths themselves were not affected.
+
+RUNNING: 171 runs of part 2, about 70 min. Then 87 checks (order alone, a price for versions, 2048 gates, 33 circuits) and 30 runs of part 1 up to 8000 curves. Then question 3.
