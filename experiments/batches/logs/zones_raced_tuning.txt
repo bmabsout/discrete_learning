@@ -1,0 +1,40 @@
+# zones_raced_tuning, report of the batch session
+
+RACES FOR UNDECIDED CUTS: zones_raced.py, 90 tuning runs (45 cases x 2 entrances), none failed. raced.log sha256 bcc14833..., predictions 0c1b7e90... written before.
+
+ANSWER. With the entrance as we agreed it (z between 1 and 3 for 3 blocks) it MISSES your limit: three zones in 3 of 9. With z between 0 and 3 it meets all of them, the main one just barely: 5 of 9.
+
+I took the second entrance beside the first after looking at the z paths of refused cuts, before any race. On three the second true cut is proposed EXACTLY right in all 9 runs (within the zones as they are), but z stays at 1.0 or below in 4 of them. On one, 8 of 9 runs have z below 0 nearly all the time.
+
+YOUR LIMITS                          z in (0, 3]        z in (1, 3]
+one divided (0 of 9)                 0  met             0  met
+three with three zones (5 of 9)      5  met             3  MISSED
+time over all tasks (at most x 2)    x 1.21  met        x 1.08  met
+detail costs nats (no)               +0  met            +0  met
+
+RACES (entrance 0 / 1)               started   won      lost     left because test A decided
+one                                  1 / 0     0 / 0    1 / 0    0 / 0
+detail                               1 / 0     0 / 0    1 / 0    0 / 0
+aba                                  1 / 0     0 / 0    1 / 0    0 / 0
+border                               4 / 3     2 / 1    2 / 0    0 / 2
+three                                8 / 4     5 / 3    2 / 0    1 / 1
+all                                  15 / 7    7 / 4    7 / 0    1 / 3
+For nothing: 8 of 15, and 3 of 7. EVERY race won, 7 and 4, gave the exactly true regions. No false cut won: they saved -13, -23, -8.5, -4.5, -4.5 and once +7.5 +- 9.5. True cuts that won saved 19 to 62. One true cut lost a first race (19.1 +- 10.8) and won the second.
+
+NATS PAID / TEST ERROR, mean of 9     zones_online    entrance 0      entrance 1
+one                                   1231 / 7.8      1231 / 7.8      1231 / 7.8
+border                                1584 / 10.0     1580 / 10.0     1580 / 10.0
+aba                                   1636 / 9.3      1636 / 9.3      1636 / 9.3
+three                                 1827 / 14.3     1813 / 13.0     1824 / 13.6
+detail                                1377 / 10.0     1377 / 10.0     1377 / 10.0
+On three the gain in nats is small (-15, sd 22) and the gain in error clear (-1.3 points, sd 1.3). In the 5 runs that got their third zone: 1.7 to 3.0 points each, for 0 to 61 nats. The reason is time: the cut comes at 1300-1900 of 2000 curves, too late to earn nats, in time for the last circuit. For your question: no decision that was taken went against the error (worst +0.3 point, border data 7). But nats alone would have called these five cuts nearly worthless.
+Against the old races (1769 / 11.9) three is still behind by 44 nats and 1.1 points.
+
+PREDICTIONS. Entrance 1: 3-4 of 9 on three, no race on one, held. Entrance 0: 6-7 of 9 FAILED (5); 1-2 races on one, none won, held; detail, aba and border held. Nats on three 25-50 lower FAILED (15), 10-25 lower for entrance 1 FAILED (4); error below 13 FAILED by a hair (13.0). Time 1.5 and 1.2: cheaper, 1.21 and 1.08.
+
+LIMITS OF THIS. Tuning data; the entrance 0 was chosen from these same 45 cases, so its 5 of 9 is a little flattered. 7 false or useless races lost is few. On one there was only ONE race, so its safety rests mostly on the entrance, not yet on the race itself.
+THE FOUR MISSES on three: data 7 seed 1 (the first cut mixed the zones, so the later one cannot be exact), data 98 seeds 1 and 3 and data 50 seed 3 (z stays near 0 or gets there too late for a race). Moving earlier would help more than judging better. E.g. race every proposal once it has stayed the same for some blocks, whatever its z. I have not tried it.
+
+PROPOSAL: registered test with entrance 0 on 12 fresh data seeds, paired with zones_online: (1) one: at most 1 of 12 divided; (2) three: three zones in at least 5 of 12, and test error lower on average (t bound below 0); (3) no task costs more than 10 nats more on average; (4) at least 80% of the races won are exactly right. 5 x 12 x 2 = 120 runs, about 45 minutes. Say if you want it and give seeds; else I stop here with this learner.
+
+Part 1 and the part 2 checks are running again. File follows; its default is --low 1 as agreed, the better entrance is --low 0. No commits, pushes or posts.

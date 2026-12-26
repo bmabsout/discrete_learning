@@ -1,0 +1,129 @@
+# REGISTERED before any run. zones_raced.py sha256 3bdeccb2361971ecd3e195556b387d3f2154af03765f96ad926db39139f9be90 with --low 0 (all else default)
+# against zones_online.py sha256 f1e4c6a3e9fc3b64701b135ffa73aa93e4a57990b7df70125a991d54d61f7941, defaults, paired, 2000 curves.
+# Data seeds 174 ... 185, the run's own seed (order, circuit, borders) 4 ... 15 in the same order. Never used before.
+# All 120 runs must finish; no seed is added or replaced; results are looked at once, after the last run. The claim holds if ALL four hold:
+#  (1) one: zones_raced divides at some time in at most 1 of 12
+#  (2) three: three zones at the end in at least 5 of 12, AND test error minus zones_online: one-sided 95 % t upper bound over the 12 data seeds below 0
+#  (3) no task costs more than 10 nats more on average than zones_online
+#  (4) at least 80 % of the races won lead to a division in which every zone lies within one true region and no true region is cut in two (exactly the true regions, or true regions still joined)
+# Reported beside: nats, test errors, exact regions of all tasks, races started, won, lost, left, time.
+zones_online.py run --task one --data 174 --seed 4
+zones_raced.py run --task one --data 174 --seed 4 --low 0
+zones_online.py run --task border --data 174 --seed 4
+zones_raced.py run --task border --data 174 --seed 4 --low 0
+zones_online.py run --task aba --data 174 --seed 4
+zones_raced.py run --task aba --data 174 --seed 4 --low 0
+zones_online.py run --task three --data 174 --seed 4
+zones_raced.py run --task three --data 174 --seed 4 --low 0
+zones_online.py run --task detail --data 174 --seed 4
+zones_raced.py run --task detail --data 174 --seed 4 --low 0
+zones_online.py run --task one --data 175 --seed 5
+zones_raced.py run --task one --data 175 --seed 5 --low 0
+zones_online.py run --task border --data 175 --seed 5
+zones_raced.py run --task border --data 175 --seed 5 --low 0
+zones_online.py run --task aba --data 175 --seed 5
+zones_raced.py run --task aba --data 175 --seed 5 --low 0
+zones_online.py run --task three --data 175 --seed 5
+zones_raced.py run --task three --data 175 --seed 5 --low 0
+zones_online.py run --task detail --data 175 --seed 5
+zones_raced.py run --task detail --data 175 --seed 5 --low 0
+zones_online.py run --task one --data 176 --seed 6
+zones_raced.py run --task one --data 176 --seed 6 --low 0
+zones_online.py run --task border --data 176 --seed 6
+zones_raced.py run --task border --data 176 --seed 6 --low 0
+zones_online.py run --task aba --data 176 --seed 6
+zones_raced.py run --task aba --data 176 --seed 6 --low 0
+zones_online.py run --task three --data 176 --seed 6
+zones_raced.py run --task three --data 176 --seed 6 --low 0
+zones_online.py run --task detail --data 176 --seed 6
+zones_raced.py run --task detail --data 176 --seed 6 --low 0
+zones_online.py run --task one --data 177 --seed 7
+zones_raced.py run --task one --data 177 --seed 7 --low 0
+zones_online.py run --task border --data 177 --seed 7
+zones_raced.py run --task border --data 177 --seed 7 --low 0
+zones_online.py run --task aba --data 177 --seed 7
+zones_raced.py run --task aba --data 177 --seed 7 --low 0
+zones_online.py run --task three --data 177 --seed 7
+zones_raced.py run --task three --data 177 --seed 7 --low 0
+zones_online.py run --task detail --data 177 --seed 7
+zones_raced.py run --task detail --data 177 --seed 7 --low 0
+zones_online.py run --task one --data 178 --seed 8
+zones_raced.py run --task one --data 178 --seed 8 --low 0
+zones_online.py run --task border --data 178 --seed 8
+zones_raced.py run --task border --data 178 --seed 8 --low 0
+zones_online.py run --task aba --data 178 --seed 8
+zones_raced.py run --task aba --data 178 --seed 8 --low 0
+zones_online.py run --task three --data 178 --seed 8
+zones_raced.py run --task three --data 178 --seed 8 --low 0
+zones_online.py run --task detail --data 178 --seed 8
+zones_raced.py run --task detail --data 178 --seed 8 --low 0
+zones_online.py run --task one --data 179 --seed 9
+zones_raced.py run --task one --data 179 --seed 9 --low 0
+zones_online.py run --task border --data 179 --seed 9
+zones_raced.py run --task border --data 179 --seed 9 --low 0
+zones_online.py run --task aba --data 179 --seed 9
+zones_raced.py run --task aba --data 179 --seed 9 --low 0
+zones_online.py run --task three --data 179 --seed 9
+zones_raced.py run --task three --data 179 --seed 9 --low 0
+zones_online.py run --task detail --data 179 --seed 9
+zones_raced.py run --task detail --data 179 --seed 9 --low 0
+zones_online.py run --task one --data 180 --seed 10
+zones_raced.py run --task one --data 180 --seed 10 --low 0
+zones_online.py run --task border --data 180 --seed 10
+zones_raced.py run --task border --data 180 --seed 10 --low 0
+zones_online.py run --task aba --data 180 --seed 10
+zones_raced.py run --task aba --data 180 --seed 10 --low 0
+zones_online.py run --task three --data 180 --seed 10
+zones_raced.py run --task three --data 180 --seed 10 --low 0
+zones_online.py run --task detail --data 180 --seed 10
+zones_raced.py run --task detail --data 180 --seed 10 --low 0
+zones_online.py run --task one --data 181 --seed 11
+zones_raced.py run --task one --data 181 --seed 11 --low 0
+zones_online.py run --task border --data 181 --seed 11
+zones_raced.py run --task border --data 181 --seed 11 --low 0
+zones_online.py run --task aba --data 181 --seed 11
+zones_raced.py run --task aba --data 181 --seed 11 --low 0
+zones_online.py run --task three --data 181 --seed 11
+zones_raced.py run --task three --data 181 --seed 11 --low 0
+zones_online.py run --task detail --data 181 --seed 11
+zones_raced.py run --task detail --data 181 --seed 11 --low 0
+zones_online.py run --task one --data 182 --seed 12
+zones_raced.py run --task one --data 182 --seed 12 --low 0
+zones_online.py run --task border --data 182 --seed 12
+zones_raced.py run --task border --data 182 --seed 12 --low 0
+zones_online.py run --task aba --data 182 --seed 12
+zones_raced.py run --task aba --data 182 --seed 12 --low 0
+zones_online.py run --task three --data 182 --seed 12
+zones_raced.py run --task three --data 182 --seed 12 --low 0
+zones_online.py run --task detail --data 182 --seed 12
+zones_raced.py run --task detail --data 182 --seed 12 --low 0
+zones_online.py run --task one --data 183 --seed 13
+zones_raced.py run --task one --data 183 --seed 13 --low 0
+zones_online.py run --task border --data 183 --seed 13
+zones_raced.py run --task border --data 183 --seed 13 --low 0
+zones_online.py run --task aba --data 183 --seed 13
+zones_raced.py run --task aba --data 183 --seed 13 --low 0
+zones_online.py run --task three --data 183 --seed 13
+zones_raced.py run --task three --data 183 --seed 13 --low 0
+zones_online.py run --task detail --data 183 --seed 13
+zones_raced.py run --task detail --data 183 --seed 13 --low 0
+zones_online.py run --task one --data 184 --seed 14
+zones_raced.py run --task one --data 184 --seed 14 --low 0
+zones_online.py run --task border --data 184 --seed 14
+zones_raced.py run --task border --data 184 --seed 14 --low 0
+zones_online.py run --task aba --data 184 --seed 14
+zones_raced.py run --task aba --data 184 --seed 14 --low 0
+zones_online.py run --task three --data 184 --seed 14
+zones_raced.py run --task three --data 184 --seed 14 --low 0
+zones_online.py run --task detail --data 184 --seed 14
+zones_raced.py run --task detail --data 184 --seed 14 --low 0
+zones_online.py run --task one --data 185 --seed 15
+zones_raced.py run --task one --data 185 --seed 15 --low 0
+zones_online.py run --task border --data 185 --seed 15
+zones_raced.py run --task border --data 185 --seed 15 --low 0
+zones_online.py run --task aba --data 185 --seed 15
+zones_raced.py run --task aba --data 185 --seed 15 --low 0
+zones_online.py run --task three --data 185 --seed 15
+zones_raced.py run --task three --data 185 --seed 15 --low 0
+zones_online.py run --task detail --data 185 --seed 15
+zones_raced.py run --task detail --data 185 --seed 15 --low 0

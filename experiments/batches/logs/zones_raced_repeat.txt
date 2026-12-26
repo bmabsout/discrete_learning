@@ -1,0 +1,2 @@
+# Coordinating session: zones_raced.py 3bdeccb2, check passes. --low 0 repeated: three data 98 seed 2 and data 50 seed 2 both end with the exact three regions
+# (one race each, won, saved 23.8 and 26.1), test 12.2 and 10.4; one data 50 seed 2 stays undivided, no race.
