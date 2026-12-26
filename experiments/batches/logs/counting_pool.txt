@@ -1,0 +1,32 @@
+# counting_pool, report of the batch session
+
+REPORT, assignment 9 (number of examples, half mirrored), complete as reduced: more examples at the same 7000 steps do not help. The rule "examples are the limit" fails on both seeds, and the sign is the other way.
+
+Data 7, --pool 32000 (same 2000 test curves, nested training sets), 512:8:1, place, 256 votes, stages 1000:3000 4000:4000. Seed 1 / seed 2 (mean)
+examples | train | test | wrong curves | my prediction for test
+8000 | 0.3 / 0.4 (0.35) | 3.6 / 3.0 (3.30) | 72 / 60 | 4.6 (4.0-5.3): wrong
+16000 | 2.0 / 1.8 (1.90) | 3.6 / 3.2 (3.40) | 72 / 65 | 3.4 (2.9-3.9): held
+32000 | 3.1 / 2.9 (3.00) | 3.8 / 4.0 (3.90) | 75 / 81 | 2.7 (2.3-3.2): wrong
+Rule: 32000 at least 0.4 below 16000 on both seeds. Found: 0.2 and 0.8 ABOVE.
+
+Paired, curves only one of the two gets wrong (exact sign test per seed)
+- 8000 vs 32000: 28 / 31 (p .80), 17 / 38 (p .006)
+- 16000 vs 32000: 27 / 30 (p .79), 22 / 38 (p .052)
+- 8000 vs 16000: 31 / 31 (p 1), 24 / 29 (p .58)
+Six tests, none corrected; "32000 is worse" rests on seed 2 alone. Wrong in all three sizes: 34 and 30 curves.
+
+At work: 32000 / 16000 / 8000, seed 1: 406 / 408 / 395 comparators, layer 1 190 / 193 / 214 and layer 2 349 / 337 / 277 place gates. Seed 2: 413 / 405 / 370, 194 / 199 / 210, 317 / 317 / 308. Place wires grow alike (about 130-150 after the first point, 506-557 at the end; still rising in the last points of all but the 8000 runs).
+
+READING. Training error rises with the examples (0.35, 1.90, 3.00) and the gap test minus train falls (2.95, 1.50, 0.90). At 32000 nearly all of the error is already on the training curves, so there the limit is fitting: steps, or what this circuit can say. At 8000 it is the opposite. This does not say which of steps and size it is.
+
+AGAINST IT
+- Same steps, not same passes: a 32000 curve is seen a quarter as often as one of 8000. With more steps 32000 may win; not tested.
+- Two seeds, one draw of curves, tuning data.
+- The rounding grid depends on the training set (upper end 3.622 / 3.612 / 3.614), so inputs differ slightly.
+- The independent earlier runs at 16000 (other curves) gave 3.2, 3.4: consistent, not pooled.
+- 17 settings tried on 512:8:1 with place so far (14 before, 3 here). The gap mirrored minus ordinary under --pool is not measured, since the ordinary runs were dropped.
+SUGGESTION, if you go on: 32000 with twice the steps, against 8000 with twice the steps.
+
+Run in five tasks with KEEP_STATE, each but the last stopped at the 2-hour limit and continued; three at a time, 13,600-16,300 s per run. Log of 6 lines, sha256 84b2d02e9880abd7396736c543eb2fb3b0a137c29f5db8260830458cbd9d0525.
+
+ONE RULE: 32 of 126 runs at 2000 examples are in, and it now has all four cores. Your notes are taken: the paid version is the claim; the symmetry refund as an option next round; a partition distance goes into the evaluation. For that the current logs have the zone of every position, which gives the distance for zones; per gate I would have to save circuits, which these runs do not do. I will watch early false births on `one`. No commits, pushes or posts.
