@@ -1,0 +1,7 @@
+# finer_scales_predictions, report of the batch session
+
+Predictions for table 1 with 8 times finer scales and standard errors over labels, 24 choices of shared against separate, written before any run:
+- Decided (beyond 2 standard errors) 9 to 14 of 24: 70%. Digits random 4/4 decided: 90%; digits given at least 3/4: 65%; Fashion given at most 1/4: 80%; Fashion random at most 2/4: 65%.
+- Every decided choice but at most one has the lower error on the same labels: 75%.
+- Fashion random: the mean goes from -77 to between -60 and -25: 75%. No choice on digits changes its sign: 80%.
+The 48 runs are going and keep all votes, so later questions about scales need no new learning. Files and the list for (3) come with the results.
