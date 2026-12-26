@@ -1,0 +1,32 @@
+# shared_function_design: one function shared by many tasks, and functions as arguments
+Written by the coordinating session before any code or run.
+
+QUESTION (from the owner). T tasks, each solved by its own circuit F_t. Every F_t takes the same
+circuit g as an input and uses it, perhaps only once. g is never shown its own right answers. A change
+to g is made if it helps across the tasks. Does g become a function that generalizes to new tasks, and
+what does it compute?
+
+TWO DIRECTIONS
+ A. The shared circuit is the argument: y_t = F_t(g)(x). g is shared, F_t belongs to the task.
+ B. The shared circuit takes the argument: y_t = H(g_t)(x). H is shared (how a function is applied: to every
+    item, item after item with a state, to pairs), g_t belongs to the task. This is map, fold and the like.
+
+UPDATE. For every possible change of g, the exact change of the loss in nats is computed in each task
+through that task's own circuit, then added over tasks. The length of g is paid once, F_t by each task.
+Judged by the common rule (worth more than ln(number tried)). Compare as separate arms:
+ sum: added over tasks | votes: number of tasks it helps | held out: proposed on half of the tasks, judged on the other half
+
+STAGE 1, known answer. A hidden g of 4 to 6 inputs and 1 to 3 outputs; tasks are different small readers of g and
+of other bits, one use of g each, with label noise. T = 1, 2, 5, 10, 20, 40; few to many examples per task.
+ Measures: is g right up to a relabelling of its outputs (allow every relabelling); error on tasks used; examples
+ a NEW task needs with g given, compared with nothing given.
+STAGE 2, direction B on known answers: hidden H, tasks differ in g_t. Test: new g_t, longer inputs.
+STAGE 3, images. At least 20 yes/no tasks; g reads a small patch or window and each F_t uses it. New tasks come from
+ classes never used, and from another data set. Then look at what g computes.
+
+CONTROLS in every stage: own g per task | random g, frozen | g learned from one task only | tasks with nothing in
+ common (there sharing must not help and should be refused) | relaxed network with a shared part, tuned equally | in stage 3
+ also simple known patch functions (edges, averages) in place of g.
+MAIN RISKS. (1) g and F_t can trade work, so g is only fixed up to relabelling, and if all F_t are alike g is not determined:
+ vary how different the tasks are. (2) At the start all F_t are wrong, so g gets no useful signal. (3) A g with many outputs only passes
+ its input on: report the number of outputs and hold it small.
