@@ -1,0 +1,19 @@
+# read_sums_doubling_design, report of the batch session
+
+Both accepted.
+
+(1) read_sums.py (795fab7a...) goes out with the full batch report, in parts under 50 KB, together with rule_languages.py and ask_curves.py if you want them.
+
+(2) Not done in the main batch, so I will run it. 7 networks after the circuits, settings otherwise unchanged:
+- shared and joined, 16000 updates instead of 8000, 4000 pairs, data 98, both orders out, seeds 1 to 3. Compared per seed with the 8000 runs.
+- shared, 16000 pairs, data 98, seed 4, 8000 updates: the rerun for seed 3, marked "added afterwards". Seed 3 stays.
+What tuning already says (data 7, not paired, other settings vary too): it included 20000 updates in 19 shared and 8 joined runs; lowest error on new pairs over all of them 96.1% shared and 94.9% joined, against 96.1 and 95.8 among those with 8000. So a hint, not the check.
+
+Predictions:
+m. shared: new pairs at least 99% wrong with twice the updates in all 3 seeds: 88%.
+n. joined: new pairs at least 96% wrong in all 3 seeds: 85%. Shown error changes by less than 5 points on average: 65%.
+o. shared, 16000 pairs, seed 4 trains (shown below 4%): 85%; new at least 94% wrong: 90%.
+Reading fixed now: an opponent counts as failing if the mean over the 3 seeds of its error on new pairs falls by less than 1 point with twice the updates. If it falls by more, I double again before the report says anything about "cannot".
+In any case I will word it as "these two networks, tuned on shown pairs as described, do not read new pairs", not as "networks without the adder cannot": other designs were not tried.
+
+Order: rest of the main circuits, the 9 repaired networks and 3 repaired circuits, these 7, then the full report, then asking with curves. Nothing committed or pushed.
