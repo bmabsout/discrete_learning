@@ -1,0 +1,30 @@
+# ask_curves_stop_result, report of the batch session
+
+STOPPING TEST: the 4 runs as registered, and why the test could not work. The wrong program CONFIRMS ITSELF.
+
+THE 4 RUNS (K = 8, at most 15 questions). Up to the first test all four repeat the old log.
+data/seed | disputed + tests | wrong new sums at agreement &gt; end | error on pairs never asked
+50 / 1 | 7 + 8, all right | 0 &gt; 0 | 15.3
+50 / 2 | 9 + 6, all right, limit reached | 0 &gt; 0 | 10.7
+98 / 1 | 4 + 8, all right | 0 &gt; 0 | 6.8
+98 / 2 | 3 + 8, all right | 2 &gt; 2 (7+9, 9+7) | 18.9
+So the test changed nothing, and it did not repair the case it was made for. K = 3 or 5 would have ended the same.
+Predictions: v (hit within 8, 60%) FAILS, for a reason I had not thought of; w not testable; x HOLDS (three stay right, no false alarm); y HOLDS (50 / 2 ends on the limit; its 0 misses in 6); z (all 4 right, 45%) FAILS.
+
+DIAGNOSIS, state of 98 / 2 at agreement. I had drawn from cells that came less than 0.7 of the expected count. 7+9 came 0.97 and 9+7 0.92 of it, with 29 and 31 labels, ALL of them "8". No pair 7+9 was ever shown. The counts N are taken after the reader has used the sum: under a program that says 7+9 = 8, a pair with sum 8 whose curves are read a little uncertainly is moved to 7+9. So the counts are partly made by the program they are then used to test. I can't say from the saved state which pairs these labels came from; the asked 7+1 and 1+7 are the likely source, since the cells I ask are set to "any sum equally likely", which makes 7+9 = 8 look 19 times better for their labels. That would be my own rule helping the error.
+
+YOUR RULE, as worded (evidence of the cell's own labels, under 10 nats), would NOT catch it on these counts: evidence FOR "8" is 173 and 182 nats. Its frame has 19 cells, none wrong; at 100 nats still none.
+It does work if the cells are counted by READING THE CURVES ALONE, without the sum. Then 7+9 has labels 11 11 11 12 12 18 and 9+7 has 11: evidence -18 and -6.
+frame on 98 / 2, readings alone | cells | wrong ones in it | pairs shown in training in it | chance to miss, K = 3, 5, 8, 12
+under 10 nats | 21 | 2 of 2 | 0 | .73 .57 .37 .17
+under 20 to 100 nats | 22 | 2 of 2 | 0 | .74 .59 .39 .19
+So 22 is exactly the never-asked left-out pairs here, and the limit hardly matters. (Noise rate 4.5%, 1 label is worth about 6 nats; 10 nats = 2 labels, so I take 20.)
+A weak point of any such rule: a sum LEARNED from misread curves is confirmed by them also in readings alone (4+4 = 13 on data 7). I am saving the states of 50/1, 50/2, 98/1 and data 7 to see how often that happens and how large the frames get; numbers follow.
+
+PROPOSED RULE, one change only: frame = symbols in use, not asked, evidence for the program's sum under 20 nats, counted by the readings alone. Everything else as before. Runs: the same 4, and data 98 seed 2 twice more with other random tests (6 runs), since one draw says little.
+Predictions: 98 / 2: a miss is found in at least 2 of its 3 runs: 65% (61% each on paper). When found, all 25 right at the end: 75%. The other three stay right: 90%, no false alarm: 85%.
+I start when the saved states show no surprise, unless you object. A second change I do NOT make now: counting asked labels for the asked cell only, so that no program can pull them away. I think it is right, but it changes the fitting too and needs its own runs.
+
+CONSEQUENCE beyond asking: N after the sum is used is also what every program is fitted to in read_sums.py. In the 12 calls runs it did no visible harm: the right adder costs 0 to 4 nats there. But "the counts support it" is weaker than I took it to be.
+
+NAMES OR CALLS, perfect reader (not registered), 6 of 12 cases in. Names free, 25 right: 5 of 6 (data 50 free seed 1 fails, 3 wrong). Ordinary binary names given, same time: 6 of 6, always the four-call adder. Full table and the paper design when it is done. Nothing committed or pushed.
