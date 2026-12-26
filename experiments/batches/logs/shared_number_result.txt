@@ -1,0 +1,71 @@
+# shared_number_result, report of the batch session
+
+SCORED: the NUMBER of shared functions and who uses which. 144 + 24 runs, all finished, none repeated, frozen files unchanged.
+
+RESULT
+- Registered C1 at E=100 and C3 for J=1,2 HOLD: 12/12 (none), 12/12 (one), 12/12 (two).
+- Registered C8 FAILS as I wrote it. The priced learner assigns more tasks rightly in 7 of the 8 far cells, not all 8. The exception is J=3 E=50: 9.2 of 24 priced, 11.4 with all 5 slots. The second half of C8 holds: without the price, tasks using no function have higher mean error in 8/8 cells.
+- At E=100 the number is right in 48 of 48 far worlds (0, 1, 2 or 3 functions), and 23.5 to 24 of 24 tasks go to the right function or to none. At E=50 it is right in 12, 12, 6 and 0 of 12.
+
+PREDICTIONS (16 parts: 12 hold, 4 fail)
+C1 holds: 12/12 at E=50, 12/12 at E=100.
+C2: J=1 E=50 holds, 12/12. J=2 E=50 FAILS, 6/12 (I said >=8).
+C3 holds: J=1 12/12, J=2 12/12 (>=23 of 24); J=3 12/12 (>=8).
+C4 holds: J=3 E=50 right 0/12, no failed search 12/12. It found 1 function in 8 worlds and 0 in 4, with 31 to 57 nats fewer than the truth. So this is too little data under this price, not a bad search.
+C5 holds: 23.4 of 24.
+C6: 2 rows merged 12/12, always with fewer nats, holds (both parts). 4 rows FAILS: two found in 2 (I said 3 to 10). 8 rows FAILS: 9 (>=10). Overlapping wires holds: 12/12.
+C7 holds: 7 failed searches of 120. Six of them are in the 4 and 8 row cells (24 runs), so there it is 25%, and the overall rate flatters it.
+C8: assignment FAILS (7 of 8 cells), error of tasks using none holds.
+C9 holds: told the number and priced are the same at E=100 (0.64% both), since the number was right every time.
+C10 holds, three parts: network E=100 worse 12/12 (32.5% against 0.7%); assigned 12.2 (<=18); E=1000 mean 5.4% (<10%).
+
+MEANS, priced learner. Error in %, "true" = with the true functions given.
+cell          number right | true functions found exactly | assigned of 24 (true) | users: priced, no g, true | none-users: priced, no g | new tasks, users, 64 ex.: priced, true
+far J=0 E50     12/12 |  -        | 24   (24)   |  -              | 29.1 29.1 |  -
+far J=0 E100    12/12 |  -        | 24   (24)   |  -              | 18.7 18.7 |  -
+far J=1 E50     12/12 | 0.92 of 1 | 23.5 (23.5) |  3.4 29.1 3.2   | 31.1 30.3 |  2.6 2.5
+far J=1 E100    12/12 | 1.00 of 1 | 23.9 (23.9) |  0.4 17.8 0.4   | 19.2 19.2 |  2.9 2.9
+far J=2 E50      6/12 | 0.08 of 2 | 17.5 (22.2) | 14.7 28.4 4.9   | 30.8 29.7 | 13.7 2.8
+far J=2 E100    12/12 | 1.75 of 2 | 23.7 (23.7) |  0.7 18.0 0.5   | 19.5 19.0 |  2.8 2.7
+far J=3 E50      0/12 | 0.00 of 3 |  9.2 (21.9) | 25.8 28.4 4.7   | 31.4 30.2 | 22.9 2.5
+far J=3 E100    12/12 | 1.92 of 3 | 23.5 (23.5) |  0.8 17.8 0.3   | 19.7 18.7 |  3.9 3.0
+2 rows E100      0/12 | 0.67 of 2 | 14.9 (21.7) |  2.1 17.6 0.8   | 19.3 19.0 |  5.1 3.0
+4 rows E100      2/12 | 0.33 of 2 | 16.2 (23.2) |  2.8 17.7 0.6   | 19.3 19.0 |  6.5 3.2
+8 rows E100      9/12 | 1.17 of 2 | 21.3 (23.4) |  1.8 17.9 0.6   | 19.3 19.0 |  4.7 3.0
+overlap E100    12/12 | 1.83 of 2 | 23.6 (23.6) |  0.7 17.9 0.6   | 19.5 19.0 |  3.0 3.0
+The right number is not the same as the right functions: with J=3 E=100 all three are exact in only 1 of 12 worlds, usually two of three. All 12 have fewer nats than the truth or as many, so 6 tasks per function don't settle every row.
+
+ALL 5 SLOTS WITHOUT A PRICE, against priced: assigned of 24 / error of tasks using none
+J=0 E50 5.1 v 24, 33.2 v 29.1 | J=0 E100 10.2 v 24, 21.0 v 18.7 | J=1 E50 17.6 v 23.5, 33.7 v 31.1 | J=1 E100 18.8 v 23.9, 22.7 v 19.2 | J=2 E50 15.8 v 17.5, 32.6 v 30.8 | J=2 E100 19.7 v 23.7, 21.2 v 19.5 | J=3 E50 11.4 v 9.2, 33.8 v 31.4 | J=3 E100 20.3 v 23.5, 20.5 v 19.7
+Users hardly suffer (at most 2.2 points, J=1 E50). At J=3 E50 they gain a little (25.0 v 25.8).
+
+TOLD THE NUMBER helps only where the number was wrong: J=2 E50 assigned 18.7 v 17.5; J=3 E50 12.6 v 9.2; 4 rows 18.8 v 16.2, users 1.5 v 2.8. In the 2-row cell it assigns fewer (13.8 v 14.9).
+
+EVERY MERGE IN THE ALIKE CELLS: nats of the merged answer minus the truth's (minus = merging was right by nats)
+2 rows (12 merges, all right): 206011 -27.9, 206012 -27.6, 207011 -17.3, 207012 -7.4, 208011 -26.0, 208012 -33.0, 209011 -10.3, 209012 -41.7, 210011 -24.3, 210012 -26.7, 211011 -27.8, 211012 -17.7
+4 rows (10 merges, 7 right, 3 failed searches): 206011 -2.7, 207011 +3.4 FAILED, 207012 +11.2 FAILED, 208011 -3.6, 208012 -4.7, 209011 +14.0 FAILED, 209012 -5.4, 210011 -1.2, 210012 -2.8, 211011 -2.3
+8 rows (3 merges, 0 right): 208011 +30.4, 210011 +28.5, 211011 +36.7, all FAILED
+Overlapping wires: no merge.
+So by the price, two functions are worth separating at roughly 4 different rows of 32 (with 9 tasks x 100 examples each). When they differ more and are still merged, it is the search: in all six cases the second slot never reached the true pair, even in the state with two slots. My repair before the freeze was not enough.
+
+EVERY RUN, priced: number found : functions exact : assigned : nats minus truth : error users % : error none-users %. Worlds 206011 206012 207011 207012 ... 211012.
+far J0: number 0, 24 assigned, nats equal to the truth in all 24; error none-users E50: 29 29 28 29 29 29 29 29 29 27 27 34; E100: 16 21 15 21 18 16 22 17 19 19 20 20
+far J1 E50: 1:1:24:0:1:26 1:1:24:0:2:31 1:1:23:0:1:34 1:1:23:0:4:36 1:1:24:0:6:23 1:1:24:0:1:26 1:1:24:0:2:28 1:1:23:0:4:31 1:1:24:0:4:34 1:0:23:-3:7:33 1:1:23:0:6:28 1:1:23:0:2:42
+far J1 E100: 1:1:24:0:0:13 1:1:24:0:0:23 1:1:23:0:0:22 1:1:24:0:0:19 1:1:24:0:0:21 1:1:24:0:0:15 1:1:24:0:2:18 1:1:24:0:1:22 1:1:24:0:0:30 1:1:24:0:1:17 1:1:24:0:0:11 1:1:24:0:0:19
+far J2 E50: 1:1:13:-8:17:35 2:0:22:-5:9:31 2:0:17:-12:18:33 1:0:15:-9:22:37 2:0:21:-12:14:23 2:0:21:-11:10:30 1:0:14:-13:20:22 2:0:22:-7:6:33 1:0:14:+13:19:29 1:0:14:-7:19:29 2:0:23:-12:7:28 1:0:14:-6:17:40
+far J2 E100: 2:2:24:0:0:13 2:2:24:0:0:19 2:1:24:-4:1:22 2:2:23:0:1:24 2:1:24:-1:1:16 2:2:23:0:1:16 2:1:24:-3:2:21 2:2:24:0:0:23 2:2:24:0:0:20 2:2:24:0:0:18 2:2:23:0:1:19 2:2:23:0:1:24
+far J3 E50: 1:0:10:-53:30:29 1:0:8:-41:27:37 1:0:11:-37:18:38 1:0:12:-31:20:40 1:0:11:-39:23:26 1:0:11:-54:26:32 1:0:12:-44:28:25 1:0:12:-49:23:29 0:0:6:-46:27:34 0:0:6:-56:30:28 0:0:6:-57:30:24 0:0:6:-53:29:35
+far J3 E100: 3:2:24:-2:0:12 3:2:24:-2:2:18 3:2:23:0:1:22 3:1:24:-9:2:22 3:2:24:-1:0:16 3:2:24:-1:0:19 3:2:24:-5:1:19 3:2:24:-2:1:24 3:2:22:-2:0:22 3:3:23:0:1:20 3:1:23:-5:1:19 3:2:23:0:1:25
+overlap: 2:2:24:0:0:13 2:2:24:0:1:19 2:1:24:-4:1:22 2:2:23:0:1:24 2:1:22:-1:2:17 2:2:23:0:0:17 2:2:24:0:1:21 2:2:24:0:1:23 2:2:24:0:1:20 2:2:24:0:0:17 2:2:24:0:0:18 2:2:23:0:1:23
+2 rows: 1:0:15:-28:2:13 1:1:15:-28:2:19 1:0:15:-17:3:22 1:0:15:-7:2:24 1:1:15:-26:2:16 1:1:14:-33:2:17 1:0:15:-10:2:21 1:1:15:-42:2:23 1:1:15:-24:3:20 1:1:15:-27:2:18 1:1:15:-28:2:18 1:1:15:-18:3:23
+4 rows: 1:0:15:-3:3:13 2:1:24:-4:1:19 1:0:15:+3:3:22 1:0:14:+11:2:24 1:0:15:-4:2:16 1:0:14:-5:4:17 1:0:15:+14:3:21 1:0:15:-5:4:23 1:1:15:-1:5:20 1:0:15:-3:3:18 1:0:15:-2:2:17 2:2:23:0:1:23
+8 rows: 2:2:23:0:1:13 2:1:24:-4:1:18 2:1:24:-4:1:22 2:2:23:0:1:24 1:0:15:+30:4:16 2:0:22:0:2:16 2:2:24:0:1:21 2:2:24:0:0:23 1:0:15:+28:4:20 2:2:24:0:1:18 1:0:15:+37:4:18 2:2:23:0:1:23
+NETWORK, error users % : none-users % : assigned. E100: 32:32:11 35:34:11 30:35:12 37:41:14 32:28:14 33:31:10 32:31:12 33:34:13 30:38:9 32:35:11 34:29:15 30:38:14. E1000: 4:19:20 8:23:20 2:19:20 5:25:19 8:15:18 5:20:20 10:18:19 4:19:22 3:22:23 6:16:23 5:15:19 5:26:15
+
+CAVEATS
+1. GIVEN: task boundaries, reader class, equal mixture weights over the slots, at most 5 slots. FOUND: number, wires, sizes, tables, readers, users.
+2. Each task uses one function or none. No task here uses two.
+3. The network was told the number (J+1 modules). Setting chosen by validation loss on 7001 and 12001: no sharpening, step size 0.003, which is the lowest value I tried, so a lower one might do better. I stopped three tuning runs (sharpening 20 on 12001) early because that setting could hardly win any more. Its best matched assignment is above zero by chance alone, so 12 of 24 at E=100 says little.
+4. The worlds are inside the class the learner assumes.
+
+NEXT: worlds outside the class, then your half-page design with first numbers on unscored worlds of 7 and 12, then all code. No commits, pushes or posts.
