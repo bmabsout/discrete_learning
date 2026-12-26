@@ -1,0 +1,24 @@
+# zones_online_scale_interim, report of the batch session
+
+INTERIM, zones at scale (08:20 UTC, 19 of 42 runs of the first list done, no failures; the rest is running, about 3 more hours, then more seeds).
+
+SHORT ANSWER SO FAR on `three`: more data gives the third zone, more gates do not give it sooner. At 2000 curves all 6 runs have two zones; at 8000 curves 6 of 6 have found the third region.
+All "found" runs, seed 1, defaults except gates and examples. The 2000 column is the same run as the 8000 column, read earlier (block 100 kept, so this is exact). "exact" = zones equal the true regions.
+
+three: data gates | zones at 2000 / 4000 / 8000 | third region separated at curve | end | nats to 2000 / 8000 | test error at 2000 / 8000
+50 1024 | 2 / 3 / 3 | 2600 | exact | 1856 / 3071 | 12.8 / 3.8
+50 4096 | 2 / 2 / 3 | 4700 | exact | 1615 / 2667 | 10.3 / 3.6
+50 8192 | 2 / 2 / 3 | 7300 | exact | 1670 / 2727 | 9.8 / 2.6
+7 1024 | 2 / 4 / 4 | 2800 | NOT exact, agree .89: region C lies in two zones (CCCCCDCDDD), left over from a muddled first cut and never joined again | 1944 / 3345 | 16.6 / 5.9
+7 4096 | 2 / 2 / 3 | 4300 | exact | 1696 / 2755 | 11.6 / 3.5
+7 8192 | 2 / 3 / 3 | 3300 | one position wrong (32, moved away at 700, never moved back), agree .91 | 1734 / 2677 | 11.7 / 3.1
+
+border: exact in 6 of 6 at 8000, 4 of 6 at 2000 (4096 gates cut late in both data sets): cut at 1200, 2200, 1200 (data 50; 1024, 4096, 8192) and 1100, 3000, 1100 (data 7). Nats to 8000: 2425, 2194, 2029; 2570, 2173, 2047.
+one: never cut, 6 of 6, up to 8000 curves and 8192 gates.
+JUDGE: largest z for a false cut (halves of a zone holding one region, and the proposals on `one`), all blocks: 2.42 (three, 7, 4096, curve 4700); on `one` 2.27 (curve 300), its own proposals at most 1.94. No growth with gates or curves visible.
+JUDGING'S SHARE at 8000 curves on 1024 / 4096 / 8192 gates: three 48-54 / 39-41 / 24-32 %, border 40 / 27-28 / 21 %, one 27 / 17 / 12 %. At 2000 curves: 25-34 / 14-25 / 12-18 %.
+NEVER DIVIDED, first of its runs (three, data 50, 1024 gates): 7967 nats and test error 29.5 against 3071 and 3.8 when found. One run only.
+
+AGAINST THE PREDICTIONS: 1 (one) holds. 2 (border) holds in the counts. 3: third zone at 2000 0 of 6 (said at most 1), at 8000 6 of 6 (said 4, range 3-6), exact 4 of 6 (said 2, range 0-4); data more than gates: yes. 5 (false z below 3) holds so far. 4, 6 and 8 need the never and told runs.
+CAUTION: one seed per cell. Several cuts were made at z 3.0-3.1, so the curve at which a cut comes is noisy; I would not yet read "more gates find it later" out of 2600 / 4700 / 7300. That is what the added seeds are for.
+4 CPUs, 14.0 GB limit, scratch copy that decides the same, runs continued from saved states after a 2-hour stop. Nothing committed, pushed or posted.
