@@ -1,0 +1,168 @@
+timed.py strange_judge.py learn --task one --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task one --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task one --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task one --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task one --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task one --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task border --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task border --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task border --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task border --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task border --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task border --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task three --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task three --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task three --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task three --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task three --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task three --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task aba --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task aba --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task aba --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task aba --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task aba --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task aba --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task detail --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task detail --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task detail --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task detail --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task detail --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task detail --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task strange --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task strange --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task strange --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task strange --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task strange --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task strange --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task random --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task random --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task random --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task random --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task random --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task random --data 146 --seed 146 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task one --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task one --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task one --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task one --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task one --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task one --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task border --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task border --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task border --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task border --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task border --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task border --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task three --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task three --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task three --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task three --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task three --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task three --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task aba --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task aba --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task aba --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task aba --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task aba --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task aba --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task detail --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task detail --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task detail --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task detail --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task detail --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task detail --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task strange --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task strange --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task strange --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task strange --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task strange --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task strange --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task random --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task random --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task random --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task random --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task random --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task random --data 147 --seed 147 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task one --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task one --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task one --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task one --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task one --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task one --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task border --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task border --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task border --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task border --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task border --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task border --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task three --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task three --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task three --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task three --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task three --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task three --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task aba --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task aba --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task aba --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task aba --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task aba --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task aba --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task detail --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task detail --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task detail --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task detail --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task detail --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task detail --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task strange --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task strange --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task strange --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task strange --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task strange --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task strange --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task random --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task random --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task random --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task random --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task random --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task random --data 148 --seed 148 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task one --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task one --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task one --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task one --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task one --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task one --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task border --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task border --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task border --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task border --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task border --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task border --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task three --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task three --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task three --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task three --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task three --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task three --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task aba --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task aba --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task aba --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task aba --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task aba --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task aba --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task detail --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task detail --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task detail --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task detail --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task detail --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task detail --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task strange --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task strange --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task strange --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task strange --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task strange --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task strange --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490
+timed.py strange_judge.py learn --task random --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000
+timed.py strange_predict.py learn --task random --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --each 40 --rivals 4 --same 1 --steps 2330
+timed.py strange.py known learn --task random --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method fixed --steps 3860
+timed.py strange.py known learn --task random --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method told --price .1 --steps 4490
+timed.py strange.py known learn --task random --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method zones --price .1 --steps 3310
+timed.py strange.py known learn --task random --data 149 --seed 149 --examples 2000 --gates 1024 --pick 8 --method learned --price .3 --steps 3490

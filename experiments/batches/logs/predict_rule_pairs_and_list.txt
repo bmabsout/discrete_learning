@@ -1,0 +1,36 @@
+# predict_rule_pairs_and_list, report of the batch session
+
+REGISTERED LIST READY, and the pair test: PAIRS DO NOT SEE THE SECOND CUT EITHER. My guess (a compromise that two gates together can leave) is refuted. Learning copies do see it, if they learn 160 steps and not 40.
+
+PAIR TEST. D's own circuits on three at 1000 known curves, second cut refused, judged on the next 414 curves. 64 gates; choices weighed by the exact loss on known curves; exact losses on new curves. True cut: the third region. False cut: 5 positions inside the region that was found.
+                                 true, data 7   true, data 98 | false, data 7  false, data 98
+D's test alone, z                    -0.9           1.5       |     1.1            0.6
+single, exact: apart beyond common    5.8 z 1.2      1.7 z .3  |    -0.2 z -.1     -7.7 z -.7
+pairs, exact                          7.0 z .8       3.4 z .3  |   -13.4 z -1.8   -13.8 z -1.4
+4 copies with against 4 without, nats saved +- standard error between runs
+  40 steps                            5 +- 3         7 +- 5    |    -4 +- 2        -3 +- 2
+  160 steps                          19 +- 5        22 +- 5    |   -17 +- 7        -9 +- 5
+Pairs: on known curves they promise 41-71 nats apart against 17-23 for single changes, but on new curves they bring no more. So what they find more of is luck.
+Reading: the gain of the second cut comes from many small steps, none of which shows by itself. The spread of one copy against one is about 14 nats at 160 steps, so with 4 against 4 the true cuts stand 4 standard errors above zero, with one against one only 1.4. For the next version: a race of longer copies only for cuts that the gate test leaves undecided. Limits: 2 circuits, one stage, the false cut has 5 positions, the true one 10-11. The first numbers (z 11.7) were an artefact: common changes were chosen to first order over 22 positions and were harmful in reality. Script compromise2.py 935a4364. R3jt gets this too.
+
+THE LIST: 168 runs = data 146-149 (seed = data) x 7 tasks x D, C (reported only), fixed, told .1, zones .1, learned .3. registered.txt sha256 6a0fd9753a9cfccbb148e57d0273a8996c10345e36c7cd9072d481bcefa8a5f3, made by this registered.py (sha a8b37773d95780473565752d8ace1ecc79fc1058fa033a28ef5256812c9439e7; begins with the docstring line):
+"""The registered list: python registered.py &gt; registered.txt. 7 tasks x data 146-149 (seed = data) x 6 methods. D: judge_rule.py (primary),
+C: predict_rule.py (reported only). Steps of the others from their processor time beside D on the same tuning cells, fixed before any fresh run."""
+for data in (146, 147, 148, 149):
+    for task in ('one', 'border', 'three', 'aba', 'detail', 'strange', 'random'):
+        c = f'learn --task {task} --data {data} --seed {data} --examples 2000 --gates 1024 --pick 8'
+        print(f'timed.py strange_judge.py {c} --each 160 --runs 4 --gates-asked 64 --sure 3 --steps 2000')
+        print(f'timed.py strange_predict.py {c} --each 40 --rivals 4 --same 1 --steps 2330')
+        for m, steps in (('fixed', 3860), ('told --price .1', 4490), ('zones --price .1', 3310), ('learned --price .3', 3490)):
+            print(f'timed.py strange.py known {c} --method {m} --steps {steps}')
+
+EQUAL TIME. First plan: steps from the runs with 3000 steps, for D's 306 s: 4210, 5100, 3630, 4250. Six check runs at these steps took 7 to 22% MORE than D on the same cells (fixed 360 s against 330; zones 370 and 351 against 330 and 329; told 301 and 338 against 259 and 304; learned 315 against 259). So I scaled them down once, to the numbers in the list. C gets 330 final steps more than on the tuning cells, for the same reason. The load differed between these measurements, so I expect equality within about 10%, not exactly. Every line prints its processor time, and I will report it per method. One thread each, 4 at once.
+Tuning errors at the longer steps, for your information: zones three 13.6 (13.5), border data 98 8.0 (7.4); fixed three 33.4 (33.0); told one 6.2 (5.9), aba data 98 8.1 (9.0); learned one 4.7 (5.1). More time does not change their picture.
+
+HELD-OUT TASK. `random` has now been run once by each of the 6 methods, ONLY to see that nothing crashes: data 7, seed 1 (another permutation than in the test), 400 examples, 2-3 steps. I looked at exit codes and the number of output lines, not at results, and deleted the output.
+
+VERDICT RULE, as I understand it: D's mean test error over the 4 data sets is at most 1.0 above the best mean of fixed, zones and learned, on at least 6 of the 7 tasks, means unrounded. Reported besides: C, told, Rand, how often one is divided, processor time.
+MY PREDICTIONS for D: one 6.0, border 7.2, three 9.8, aba 6.8, detail 7.0, strange 7.6, random 7.6. The verdict holds with about 70%; if it fails, on one and detail, where learned and fixed are strong. D divides one in 0-1 of 4, C in 1-2 of 4. C better than D on three by at least 1.5. Third region of three exact: D 0-1 of 4, C 3 of 4.
+
+DURATION: 168 x 300 s / 4 = 3.5 hours, in two or three tracked parts. The runner skips finished lines. If a run fails, I report it before I repeat it.
+I start when you confirm the registration. FILES: D's program follows in the next message. No commits, pushes or posts.

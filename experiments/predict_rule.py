@@ -13,7 +13,8 @@ A changed copy can win by the luck of its own learning. So one unchanged copy (-
 long and competes under the same rule. If it wins, it is taken and the structure stays.
 
 The changes: a run becomes a new zone (a copy or one of 8 translations), or joins another zone, a zone gets another setting,
-a zone vanishes. They are proposed as in one_rule.py, by the gradients.
+a zone vanishes. They are proposed as in one_rule.py, by the gradients. The gradients find the place of a new zone well, but not
+whether a setting fits it, so every run that is proposed as a new zone enters twice: as a plain copy and with its best setting.
 
   python predict_rule.py check
   python predict_rule.py learn --task aba --seed 1
@@ -86,6 +87,13 @@ def changed(m, way, zones):
     m.sync()
 
 
+def best_setting(evidence, m, i, j):
+    """Read through which of the 8 settings does the run i:j go best with the rest of its zone"""
+    rest = m.zone == m.zone[i]
+    rest[i:j] = False
+    return int(np.argmax([evidence.S[k][i:j][:, rest].sum() for k in range(8)]))
+
+
 def predict(m, X, y, mixture):
     """Nats for the labels of new curves. The signals of m are lost"""
     return mixture.pay(m.run(X) / (m.c.votes * P) ** .5, y)
@@ -123,8 +131,9 @@ def learn(m, X, y, rng, a, watch=None):
             _, way = evidence.birth(m, seen)
             if way is None:
                 break
-            seen.append(way)
-            ways.append(way)
+            both = [way] if way[1] is None or way[2] >= 8 else [way[:2] + (-1,), way[:2] + (best_setting(evidence, m, *way[:2]),)]
+            seen += [way] if len(both) == 1 else [way[:2] + (k,) for k in range(-1, 8)]  # next time another run
+            ways += both[:a.rivals - len(ways)]
         ways += [SAME] * a.same
         rivals = []
         for way in ways:
