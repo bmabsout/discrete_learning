@@ -1,0 +1,15 @@
+# fast_place_pool_data7, report of the batch session
+
+fast_place_pool: 6 of 12 runs done, no FAILED lines; data 7 is complete. New lines, nothing dropped:
+
+fast_place.py learn --data 7 --pool 32000 --tests 10000 --examples 8000 --batch 4096 --seconds 9000 --gates 16384 --half-mirrored --seeds 1 || half mirrored, 8000 examples, 16384 gates, batch 4096 | seed 1 | wrong: train  0.00% test  2.86% | loss 7 at sharpness 1.4 | 11258 gates at work | 1458366 tries, 1027964 tested, 110196 accepted | after seconds: train/test (accepted): 30: 19.4/22.8 (2449), 60: 9.1/12.8 (4136), 120: 3.9/8.0 (6622), 240: 1.1/5.4 (10117), 480: 0.1/4.3 (14945), 900: 0.0/3.7 (20932), 1800: 0.0/3.2 (30230), 3600: 0.0/2.9 (46641), 5400: 0.0/2.7 (65179) | 9000 s
+fast_place.py learn --data 7 --pool 32000 --tests 10000 --examples 32000 --batch 4096 --seconds 9000 --gates 16384 --half-mirrored --seeds 1 || half mirrored, 32000 examples, 16384 gates, batch 4096 | seed 1 | wrong: train  0.10% test  2.14% | loss 823 at sharpness 1.4 | 11396 gates at work | 1211730 tries, 1131812 tested, 36125 accepted | after seconds: train/test (accepted): 30: 27.7/28.4 (2006), 60: 14.5/15.2 (3367), 120: 8.2/9.0 (5335), 240: 4.5/5.8 (8004), 480: 2.7/4.0 (11390), 900: 1.7/3.3 (14905), 1800: 1.0/2.8 (19613), 3600: 0.5/2.3 (25522), 5400: 0.2/2.2 (29587) | 9000 s
+
+Data 7, paired on the same 10000 test curves (smaller minus larger, points; standard error from curves only one run gets wrong):
+- ordinary 1.86 / 1.45 / 1.29: 8000 to 16000 +0.41 +- 0.11; 16000 to 32000 +0.16 +- 0.10
+- half mirrored 2.86 / 2.49 / 2.14: 8000 to 16000 +0.37 +- 0.15 (125 against 88 curves); 16000 to 32000 +0.35 +- 0.13 (106 against 71)
+Both steps are positive in 2 of 2 cases so far. The rule needs all 4, so data 98 decides. Learning noise is not in these errors (one learning seed each).
+
+Predictions already failed: P4 (half mirrored gains more than ordinary from 8000 to 16000 on both data seeds: 0.37 against 0.41 here), P5 (training error 0.00 in all: 0.10 % at half mirrored 32000), P6 (tries within 15 %: 17 % fewer at 32000 for both kinds). P1, P2 and P3 are open.
+
+Data 98 is running; end still about 10:30 UTC.
