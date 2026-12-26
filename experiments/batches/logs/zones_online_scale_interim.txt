@@ -22,3 +22,5 @@ NEVER DIVIDED, first of its runs (three, data 50, 1024 gates): 7967 nats and tes
 AGAINST THE PREDICTIONS: 1 (one) holds. 2 (border) holds in the counts. 3: third zone at 2000 0 of 6 (said at most 1), at 8000 6 of 6 (said 4, range 3-6), exact 4 of 6 (said 2, range 0-4); data more than gates: yes. 5 (false z below 3) holds so far. 4, 6 and 8 need the never and told runs.
 CAUTION: one seed per cell. Several cuts were made at z 3.0-3.1, so the curve at which a cut comes is noisy; I would not yet read "more gates find it later" out of 2600 / 4700 / 7300. That is what the added seeds are for.
 4 CPUs, 14.0 GB limit, scratch copy that decides the same, runs continued from saved states after a 2-hour stop. Nothing committed, pushed or posted.
+
+# CORRECTION by the author (26 Dec, 12:17 UTC): "largest false z 2.42" and "no false cut" do not hold with more seeds. three, data 50, seed 3, 1024 gates: a false cut at z 3.52 one block after the exact division; same data and seed, 4096 gates: two true regions joined again at z -3.12. Neither is repaired with more curves. See zones_online_scale_correction.txt.

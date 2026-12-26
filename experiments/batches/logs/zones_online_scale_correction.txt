@@ -1,0 +1,14 @@
+# zones_online_scale_correction, report of the batch session
+
+CORRECTION to my interim (12:20 UTC): "no false cut" DOES NOT HOLD with more seeds. You recorded it, so please amend. First list complete (42/42, no failures); of the added seeds, 11 of the 18 long runs of `three` are done.
+
+Two of those 11 runs broke a division that was already exactly right, both ONE BLOCK (100 curves) after the correct cut:
+1. three, data 50, seed 3, 1024 gates: exact at 2800 (z 3.2); at 2900 region A, a single true region, is cut in two (AAA|BBBBBB) with z 3.52. This is a real false cut above the threshold, and my statement "largest false z is 2.42" is replaced by at least 3.52.
+2. three, data 50, seed 3, 4096 gates: exact at 1300 (z 3.03); at 1400 the true regions B and C are joined again, z -3.12. Then wrong moves at 1500, 1700 and 2000; ends with four muddled zones, agree .82.
+In both the evidence is the 100 curves of one block, since the sums start again at every structure change. My reading (two cases, not tested): z from so few curves is not a safe z, and the zones have only just begun to learn apart.
+
+WHY IT IS NOT REPAIRED (case 1): the z of the join that would undo the cut goes the wrong way. Join of the two halves of A: +0.7 at 3000, -0.04 at 3100, +1.7 at 3500, +4.0 at 5000, +7.2 at 8000; it would need -3. Once cut, the halves learn apart and the judge then finds the cut worth keeping, so a false cut confirms itself. The same sign holds in case 2 (join of the leftover zones C and D +2.2 at 8000) and for data 7, seed 1, 1024 gates (join +0.01 at 8000). So more curves do not repair it with this rule.
+
+THIRD REGION with the added seeds so far: separated by 8000 in 17 of 17 runs of `three` (6 from seed 1, 11 new), counting the muddled ones (case 2 separates it only partly: one position of C sits in another zone); exact at the end in 13 of 17. At 2000 curves: 3 of 17 have the exact division (seed 2 at 4096, seed 3 at 8192 for both data sets). Curves at which it was first exact, new seeds: data 50 seed 2: 2900 / 2000 / 2200 (1024 / 4096 / 8192); data 7 seed 2: 3200 / 3600 / 3900; data 50 seed 3: 2800 / 1300 / 1900; data 7 seed 3: 3000 / running / 1200. So seed 1's "later with more gates" was noise, as cautioned.
+
+I changed nothing in the rule and am not testing a fix; that would be yours to decide (for example a minimum number of curves after a structure change). The remaining 7 long runs and 36 short ones (border and one, 2000 curves) are running, full report when they end. Nothing committed, pushed or posted.
