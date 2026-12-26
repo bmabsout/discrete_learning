@@ -1,0 +1,37 @@
+# two_blocks_scored, report of the batch session
+
+TWO DIFFERENT BLOCKS IN MAIN, scored. compose.learn does it by itself when each block has answers of its own (beside, 19 of 24). My new step adds nothing. When one block feeds the other (after), nobody solves it, and handing over both blocks gives 1 of 24: the wiring is the obstacle, not the finding.
+
+Setup: 60 s, 500 examples, 4 instances x 6 starts, one thread, ways of a start side by side, files frozen before. Success = 0 errors on 4000 fresh inputs AND two different definitions called in main.
+
+BESIDE (a + b, and three calls of S)
+way | two blocks, right | right with one definition | median total | shorter / longer than plain | steps, share of plain's
+plain | 19 | 3 | 463 | - | 1
+some | 18 | 5 | 459 | 12 / 12 | .51
+help | 18 | 5 | 516 | 8 / 16 | .48
+back | 12 | 9 | 563 | 6 / 18 | .41
+Per instance (gap in nats; right with two: plain/some/help/back, of 6):
+7 (14.9): 5/4/5/4; 12 (11.7): 6/5/4/6; 18 (14.6): 4/5/3/1; 27 (13.2): 4/4/6/1
+Success does not go with the gap, but the gaps only span 12-15.
+- `some` won a walk in 23 of 24 runs, first after ~4 s, and still ends level with plain: it reaches with half the steps what plain reaches with all. help and back never won, they only cost time.
+- Right is not short: medians are ~460 against ~365 for the known program (both with loss). Only 19 of 24 use two blocks, but few are near the shortest program.
+
+AFTER (five calls of S give the bits of a and b, then a + b)
+way | right | new answers wrong, median | steps
+plain | 0 of 24 | 88.5 % | 1
+some | 0 of 24 | 89.9 % | .61
+given | 1 of 24 | 85.8 % | not recorded
+given = your extra arm: S and A learned first on examples of their own (all right on their whole table), handed over fixed and free of charge, main from nothing, 60 s.
+Per instance, gap and median wrong, plain/given: 0 (11.9) 92/92; 3 (21.0) 87/84; 4 (11.9) 91/90; 5 (14.4) 75/51. Only instance 5 moves: one run right, one with 4 % wrong; the right one has 39 items in main instead of 10.
+Likely reason, not tested: a sum bit is an exclusive or of two unseen signals, so no single correct call makes any answer better.
+Limits: given ran right after the others, not beside them; it used compose.learn itself, without proposals; 60 s only.
+
+INSTANCES: I walked 14 beside and 8 after instances with paper gap &gt;= 15. In 5 of the 22, one definition ended shorter or equal; 12 had 8 nats or more. So tasks that truly need two definitions are rarer than the paper test said. The choice was made before any scored run.
+
+PREDICTIONS: 45 right, 46 wrong, 47 wrong (I said plain 1-8), 48 wrong, 49 right (0 of 48), 50 half tested: back had no win on beside, I did not run it on after; 54 right at the limit (18), 55 wrong (.51 on beside; .61 on after is inside), 56 right (1 of 24), 57 wrong (lower by 3 points, not 10).
+
+SHARE OF TIME BY NATS SAVED, from the logs of Rhv4's test: yes, it would have fallen at once. On the seven tasks, 56 runs, 700-1200 blocks asked per run (medians), not one gave all answers, so no candidate was ever walked: 0 nats saved for 36-97 s. On add4 the first win came at 3 s, the next at 11-30 s. A small floor must stay, since on the adder split task the useful block sometimes appears only after 20-30 s.
+
+For the text: "the learner finds and uses two different blocks when each explains answers of its own; a chain of two blocks, where only the end is seen, is not solved, even with both blocks given."
+
+Running now: the old tables with the repaired argument search (up to 2 h). I report only cells that change by more than 2 runs. Nothing committed, pushed or posted.
