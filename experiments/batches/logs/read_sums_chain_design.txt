@@ -1,0 +1,33 @@
+# read_sums_chain_design, report of the batch session
+
+CALLS, WHAT TO PUT IN PLACE OF THE SEARCH: a check, a measurement, a design. Nothing of the design is built. (The 6 corrected stopping runs are going, none finished; the four saved states I have showed no surprise.)
+
+1. NAMES OR CALLS (perfect reader, 4 rounds, 12 cases, not registered). Right on all 25 new sums, seeds 1-3:
+split | names free | ordinary binary names given, same time for calls | with curves (the 12 runs)
+50 both | 3 | 3 | 1
+98 both | 3 | 3 | 2
+50 free | 0 | 3 | 0
+98 free | 3 | 3 | 2
+So: with names given, 12 of 12, always the four-call adder. With names free 9 of 12, all 3 failures on 50 free. With curves 5 of 12. On 50 free the names are the obstacle; on the other splits something comes on top that a perfect reader does not have (misread curves, or the first round's bad counts). Prediction s (mostly names, 60%): supported for 3 of the 7 failures, not shown for the other 4.
+
+2. YOUR QUESTION: IS S THE NAMING TABLE? In form yes: the chain is one full adder called once per bit, its open inputs are bit i of name(u) and bit i of name(v), and S is a table symbol -&gt; 4 bits, the same for both digits. But the test you propose would be passed without teaching anything, because this S is easy: each symbol has only 16 possible names. Measured on perfect counts, adder and chain given, names from 200 random starts, every symbol in turn taking its best name (all 200 in 0.2 s):
+starts that fit all shown pairs: 50 both 54, 98 both 59, 50 free 56, 98 free 71. All of these are right on the 25 new sums; no other names fit.
+So once the adder stands there, the names follow in milliseconds; averaging over open inputs is not needed. In RcRQ's task S reads 5 of 12 inputs, that is why it is hard there. The hard part here is that block and names must be found TOGETHER: without names no call of an adder explains anything, without the adder the open gates bring names that don't suit it (1 of 6 fitting ones in my look at data 7 was binary).
+
+3. WHAT DOES FIND BOTH AT ONCE. Only the shape "one cell repeated along the bits" given, cell and names unknown, the annealing of my `loop`, 8 starts each: right in 2, 5, 3, 2 of 8 (same order of splits), 24 s a start. Every start that fits is right.
+
+DESIGN, "calls + chain proposal"
+- Language, price, choice, rounds, reader: as in the calls runs. Only one PROPOSER changes: per round 2 loop starts (about 48 s) in place of the 2 gate starts and part of the free call search. The cell found is rewritten as a definition, main as 4 calls of it, and it competes at the ordinary price of calls. If it is not the shortest, it is not taken.
+- Then 20 s shortening of the best, plus 15 s of the old proposals from its names. About 85 s a round, counted.
+- What is built in: the shape of the proposal, "one block along the answers, one output handed on", as in `through`. Not built in: the block, the names, the number of its gates, that it is used at all. It must be said beside the number: the language is general, the proposer has seen that chains exist. It lies between calls and loop, and should not be compared with gates as if it had no help.
+- Runs: 4 splits x 3 seeds with curves, 4000 pairs, beside the 12 calls runs.
+- Control: same data, but the label is a fixed random relabelling of the sums 0..18. Then no short cell should fit; the proposal must not be chosen, and errors on shown pairs must not be worse than without it. 2 runs.
+- A stronger question for later: chains found instead of proposed, i.e. the best of several shapes (chain, tree, two blocks side by side) at one price.
+
+PREDICTIONS (all 25 right in at least 2 of 3 seeds)
+50 both 85%, 50 free 85%, 98 free 85%, 98 both 65% (there RcRQ knows a wrong program of 97.1 nats with names given, 2.8 shorter than the right one; if it is found, price decides wrongly and that is a result).
+At least 10 of 12 right: 65%. Chain proposal chosen in the control: 10%. Failures, if any, are price or reading and not search: 60%.
+Against it: 8 starts in 4 rounds miss by chance in 10% of runs on the worst splits (2 of 8 per start); misread curves make it harder than on perfect counts.
+
+LIMITS OF 1-3: one search budget, 3 seeds, 8 starts; perfect counts in 2 and 3.
+I build it only when you say so; the asking runs come first. Nothing committed or pushed.
