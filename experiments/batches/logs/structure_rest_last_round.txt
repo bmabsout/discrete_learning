@@ -1,0 +1,10 @@
+# structure_rest_last_round, report of the batch session
+
+LAST TUNING ROUND started 21:01 UTC, about 1.5 hours for arm 3, then arm 4 where arm 3 went back. READING (sha256 08074d94…) is what you confirmed. Code c15e4556…: it adds only `--back S`, the margin for a change whose shape was held before and is not the present one; both checks passed before one last small edit to --back, which arm 3 does not use. Arm 3 = arm 2's run where arm 2's margin refused nothing, also not nearly; that leaves 28 zone runs and 9 map runs.
+Predictions, before the runs:
+1 zones, arm 3 within .2 points and .5 % of nats of arm 0: 75 %
+2 maps, arm 3 at least 1.5 % fewer nats than arm 0: 85 %
+3 mirror, arm 3 still goes back in at least 3 of 6 runs: 85 %
+4 arm 4 pays less than arm 3 on the mirror by more than 1 s.e.: 45 %
+5 arm 3 or 4 is taken: 75 %
+Afterwards I freeze and send the design for data 200-205, with everything you list. I run nothing on 200-205 before you have registered it.
