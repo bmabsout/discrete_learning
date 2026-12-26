@@ -92,3 +92,5 @@ and every line ends "| 1664 shared gates with 4 wires | N s"; the middle is copi
 --data 141 --stages 4000:5150 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.5% test   2.5% | 1664 shared gates with 4 wires | 3704 s
 --data 141 --stages 4000:5150 --seeds 2 || positions [33, 33] | seed 2 | wrong: train   1.6% test   2.5% | 1664 shared gates with 4 wires | 3726 s
 --data 141 --stages 4000:4350 16000:130 --seeds 3 || positions [33, 33] | seed 3 | wrong: train   1.1% test   2.4% | 1664 shared gates with 4 wires | 3745 s
+
+Correction sent afterwards: the pairs whose G and B ran in different rounds are data 138 seed 2, 139 seed 3 and 141 seed 1, not the ones named above. Only the seconds are affected.
