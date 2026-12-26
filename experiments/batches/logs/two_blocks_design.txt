@@ -1,0 +1,42 @@
+# two_blocks_design, report of the batch session
+
+Design for "main needs two different blocks". No search has been run for it; everything below is written and scored on paper.
+
+1. Your shape fails your condition. "a&lt;b ? c+d : c-d":
+- 3 bits: two definitions 186 nats, one 135. 4 bits: 206 against 151.
+- The comparison is the adder's carry, so one block does both.
+
+2. The reason is general. One definition may have several outputs, so it can hold two unrelated blocks side by side and share their ports. In all my trials with two 3-port blocks one definition was shorter (by 31-55 nats, before I optimised port orders). With a 4-port block next to the adder the gap was 0-4 nats after optimising. Two definitions pay only when the blocks have different numbers of ports, because each call then pays for the ports it does not need. So needing two blocks as an idea does not mean two definitions under this length, which may matter for the text.
+
+3. Two tasks that meet the condition. S = random block of 8 gates, 5 ports, 2 outputs, every port matters. A = full adder, 3 ports. 12 inputs, 500 examples, 4000 fresh test inputs.
+- beside: answers = a+b (5-bit words, 6 answers) and three calls of S on drawn inputs (6 answers). Seeds 2 6 7 9. Two definitions 288.5 299.2 291.2 292.7; one 308.2 317.1 306.2 309.4; gap 19.7 17.8 15.1 16.7; without definitions 486-512.
+- after: five calls of S on drawn inputs give the bits of a and b, answers = a+b (6). Seeds 0 1 3 4. Two 325.0 330.7 329.6 320.9; one 341.3 350.0 346.7 337.0; gap 16.3 19.3 17.1 16.0; without definitions 640-653.
+The seeds are the first four with gap &gt;= 15 (10 and 5 seeds looked at). The totals are lengths without loss; all programs give the same answers.
+
+Programs for beside, seed 2:
+two: S[5]: 0=or(p4,p2) 1=not p1 2=and(1,p0) 3=xor(p2,2) 4=nand(p0,1) 5=xor(p3,4) 6=nand(3,5) 7=xor(1,6) -&gt; 5,7 | A = full adder | main: five calls of A as a chain, three of S
+one: 11 gates, 5 ports, 4 outputs (S's two, sum, carry), one gate shared; main: the same eight calls, the adder calls with two ports they do not need.
+"after" is the same with S first and A on its outputs. All programs are in paper/picked.pkl.
+
+Limit: "one" is the best I can WRITE (union over all port matchings and signs, equal gates shared, free ports filled in the cheapest way, or either block written out in main). A shorter one may exist, so walks from the known programs come first and can throw a task out.
+
+4. Not yet known: whether each block can be found alone. That is the first check, before anything else: plain on S alone and A alone, 40 s, 8 starts. If S fails I take one with 6 gates; its gaps are 10-15 (beside) and 14-17 (after), so it needs new seeds.
+
+5. Then 8 instances x 6 starts x 60 s, ways:
+- plain
+- help = adder_calls.py. It can only propose a main made of ONE block, so it cannot show the case by itself.
+- some = help, but a block whose calls give only SOME answers also counts and the rest of main stays. This is the new step to test.
+- back = with the backwards search, frozen as it is.
+That is 192 runs, about 48 min.
+
+Predictions:
+45 S found alone in &gt;= 6 of 8 instances by at least half of the starts (60 %), A always (95 %)
+46 after walks two stays shorter by &gt;= 8 nats in &gt;= 6 of 8 (60 %)
+47 beside: plain gets a right program with two different blocks in 1-8 of 24 (50 %)
+48 beside: some gets &gt;= 4 of 24 more than plain (50 %)
+49 after: nobody solves more than 1 of 24 (80 %)
+50 back finds nothing on after (90 %) and no program on beside (80 %)
+
+If you only want one task, take beside: after will probably show 0 everywhere, as nested did.
+
+Rhv4's test is running (first 4 seeds done about 11:45 UTC, all 8 about 13:00). These runs follow it, then the old tables, unless you object. My scoring ran at low priority beside that test and took a few minutes. Nothing committed, pushed or posted.
