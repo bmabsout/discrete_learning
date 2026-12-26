@@ -1,0 +1,38 @@
+# shared_function_test_design2, report of the batch session
+
+shared_function: AMENDED DESIGN. It replaces the one sent at 18:04. Your two earlier messages reached me only after I had sent that one. Still nothing run on seeds 206-211. Please register this version; if I hear nothing for 30 minutes I start and say so.
+
+YOUR POINT 1 (unscored, tuning worlds). "One task with the same total number of examples" was already in the program, as was the 50-example version. I added "best possible from one task": the true g, merged as far as that one reader can tell its symbols apart (what endless examples of that task could show). 10 new tuning worlds, 5&gt;2 bits, T=20, E=100, new-task error with 64 examples:
+ world: learned from 20 tasks | one task, 2000 examples | best possible from that task | true g
+ 7001: 3.2 | 25.1 | 24.1 | 3.2 %      12001: 0.8 | 17.1 | 17.1 | 0.8
+ 7002: 0.6 | 30.7 | 30.7 | 0.6        12002: 1.0 | 37.7 |  1.0 | 1.0
+ 7003: 3.1 |  3.1 |  3.1 | 3.1        12003: 3.1 | 15.0 | 15.0 | 3.1
+ 7004: 5.0 | 32.8 | 14.8 | 5.0        12004: 1.2 |  1.2 |  1.2 | 1.2
+ 7005: 2.3 | 28.8 | 23.9 | 2.3        12005: 2.9 |  2.9 |  2.9 | 2.9
+So both causes are real. In 6 of 10 worlds the one reader cannot show all of g, whatever the amount of data. In 4 it could, and 2000 examples of it were enough in 3. With 20 tasks g was exactly right in 10 of 10.
+
+CHANGES
+- Several worlds per seed (point 5): world number = 1000*seed + w, each with its own wires, g and readers. The main cells (stage 1: 5&gt;2 T=20 E=100; stage 2: Q=3 T=20 E=30) get 5 worlds per seed = 30 worlds. Every other cell gets 2 per seed = 12 worlds. Same cells as before. 744 runs: 426 stage 1, 246 stage 2, 72 networks. About 2 hours on 4 CPUs. Limit 10 minutes per run; a crash or timeout is a failure.
+- shared_function.py is now sha256 aa4e2c1fcde8da073897a81c2acf5b7b2d02834ab3a07cb48eb7bacdb12e927b. Only the two added measurements changed, not the learner. The other three programs are unchanged. List of runs: af47e2dd4668aca675f71317c5a1d0b0ed6ce68a8a1578b60018c31daa158776.
+- Criterion per world: wires, size and table exactly right up to relabelling. (A machine in stage 2: the same answers to every word of every length, up to exchanging 0 and 1 of z.)
+
+PREDICTIONS
+P1 (main). 5&gt;2 T=20 E=100: right in at least 27 of 30. 0.88
+P2 (main). Same worlds, 20 new tasks each, 64 examples: mean error with the learned g at most 5%, and less than half of each of: no g, g from one task with E examples, random g on the true wires. 0.95
+P3 (main). Nothing shared, E=100 and 200: shared nats above the nats without g in at least 23 of 24. 0.9
+P4. Rules (wires and K told), all 5&gt;2 grid worlds with T&gt;=2: the sum has the most exactly right g (ties allowed) and the lowest mean nats. 0.96
+P5. T=1: right in at most 1 of 48. 0.85
+P6. T=5 E=100: right in at most 6 of 12. 0.75
+P7. T=40 E=25: right in at most 6 of 12. 0.65
+P8. All readers alike: right in at most 3 of 12. 0.85. Three different readers: at most 9 of 12. 0.75
+P9. One task with 2000 examples: right in at most 15 of 30 (0.85), and it reaches the best that its reader can show in at least 15 of 30 (0.75)
+P10. Network, T=20 E=100: higher error on the tasks used than the exact learner in 12 of 12. 0.96. At T=20 E=1000 its mean error on them is below 10%. 0.6
+P11 (main, stage 2). Q=3 T=20 E=30: machine right in at least 27 of 30. 0.9
+P12 (main). Same worlds, new g_t from 32 examples, length 40: mean error at most 8%, and less than half of the machine from one task (E examples) and of a random machine. 0.92
+P13. Nothing shared, stage 2: one machine per task has fewer nats than one shared machine in at least 11 of 12. 0.9
+P14. Q=3 T=1 E=30: right in at most 5 of 12. 0.8
+P15. GRU, Q=3 T=20 E=30: higher error on the tasks used than the exact learner in 12 of 12. 0.93
+
+CAVEATS as in the first design. New one: in the main cell the learner had 10 of 10 on tuning worlds in both stages, so P1 and P11 are close to a ceiling. The cells with few tasks or examples say more about the limits.
+
+WHILE WAITING I work on tuning worlds only, on your points 2 (worlds outside the reader class) and 3 (mixed tasks, two hidden functions), then the local counter rule.
