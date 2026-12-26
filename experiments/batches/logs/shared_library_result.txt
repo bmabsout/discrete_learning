@@ -62,3 +62,14 @@ COMPOSED: mainly g1 made steadier. Its outputs agree 71-92% with a g1 output at 
 LIMITS. The descriptions were searched after the fact among many, pairs especially (hundreds of combinations), so the 79-90% are flattering. The folds, the six held classes' split and the test files are shared by all seeds. One count of votes as F_t throughout.
 
 Code follows.
+
+# CORRECTIONS by the author, two minutes later
+a. 'Upright or not' is the best single description of at least one g2 output in 5 of 6 seeds (75-79 %), not 4; only seed 215 lacks it.
+b. g3 is mostly, not always, direction or ink. Exceptions: seed 215 first output (diagonal corners, 73 %), seed 216 second output (a corner pixel, 76 %).
+c. Three of the five tuning folds also learned from digits and clothes together; there library 4 and the four strong edges were level (3.1 against 3.1),
+   the edges' lead came from the clothes-to-digits fold. So "the folds ask another question" explains only part. The composed function agrees 71-92 %
+   with an output of g1 for 11 of its 12 outputs; for seed 212, second output, 'flat' over the 5x5 window is best (79 %).
+
+# In the coordinating session
+Programs in batches/shared_images/ (sha256 as sent). library.py's exact effects agree with brute force for all five sources (largest difference 3e-14).
+The averages and counts of L2, L4, L6, L7 and L8 were recomputed from the numbers above. The runs were not repeated.
