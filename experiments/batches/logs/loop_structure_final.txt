@@ -129,3 +129,5 @@ The check passes. One more change in it: the case whose gate effects are skipped
      p.add_argument('--blocks', type=int, nargs='+', default=[250, 500, 1000, 2000, 4000], help='choose: the blocks end at these numbers of curves')
 ```
 Nothing committed, pushed or posted.
+
+# Repeated in the coordinating session (26 Dec): in turn, data 50, seed 1: one reader, one table 5419 nats; one reader, two tables in turn 3680 nats. Both equal the report.
