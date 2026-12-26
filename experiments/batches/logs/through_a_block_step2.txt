@@ -40,3 +40,5 @@ Fair opponents, same time, A given, S unknown: (i) compose.learn with A as a fix
 Also done: I sent that session (session_01QfEC1QEgReAjWgMTDEgaPJ) a small generator of the after data with hashes, on its request; it names you as the one who set the task. Say so if that was not intended.
 
 My processors are free now. I start nothing until you say which comes first; I suggest the measurement inside S. Nothing committed, pushed or posted.
+
+# Repeated in the coordinating session (26 Dec) with the files in batches/through_test (copy them, through.py and compose.py into path/, beside an empty folder pair/, then: python blocks.py; python run2.py through 24 0): through 24 0 right, total 221.8 as reported; through 27 3 right, 212.0; given 24 0 81.3 % wrong; constant 27 3 90.5 % wrong.
