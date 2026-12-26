@@ -1,0 +1,48 @@
+# convolution_judge, report of the batch session
+
+CONVOLUTION, interim report 3: the judge (26 Dec, 06:4x UTC)
+
+**Result: yes, one z tells the right order from a wrong one, with 2000 known and 2000 new curves.** z &gt; 3 gives up the wrong order on 5 of 5 circuits and keeps the right one on 5 of 5. Two limits: with 1000 + 1000 curves it is not reliable, and it also rejects the mirror, which predicts better than no sharing.
+
+**1. z of separate changes over the common one**
+`alone`: each place's own best change, made alone, effects added over places and slots (227-251 slots). The sharpness of the votes is refitted on other curves (the test curves), because the wrong-order and mirror circuits are overconfident and any change might then look good.
+
+| circuit | data 7 | 50 | 98 |
+|---|---|---|---|
+| shared fully, right order | -0.3 | -2.1 | 1.0 |
+| shared fully, wrong order | 7.0 | 3.7 | 6.8 |
+| begins at all places, right | 2.9 | 1.4 | - |
+| begins at all places, wrong | 5.4 | 5.6 | - |
+| mirror | 4.0 | 5.2 | - |
+
+- Without the refit the picture is the same (right at most 1.2, wrong 3.7 to 7.0, mirror 4.1 and 5.9).
+- The refit moved "begins at all places, right, data 7" from 1.2 to 2.9, so for that learner the margin is thin. For full sharing it is wide: at most 1.0 against at least 3.7.
+- I chose `alone` after seeing the first ten runs; I had predicted it would NOT work. Data 98 and all refitted runs came after that choice.
+
+**2. Which form of the judge matters**
+With all 40 separate changes made together, or with two halves of the map, z never passes 3 for a wrong order (highest 2.7). Changes chosen place by place get in each other's way, so together they mostly do harm, whatever the order.
+
+**3. How many curves it needs** (full sharing, wrong order, data 7 / 50 / 98)
+
+| known + new | z, wrong order | highest z, right order |
+|---|---|---|
+| 250 + 250 | 0.2 / -0.2 / 0.6 | -0.4 |
+| 500 + 500 | 1.9 / -0.3 / -0.1 | -0.3 |
+| 1000 + 1000 | 2.9 / 0.8 / 2.5 | 1.1 |
+| 2000 + 2000 | 7.0 / 3.7 / 6.8 | 1.0 |
+
+This may not be a weakness. In the prequential runs, the all-places learner with a WRONG order predicts better than no sharing up to 1000 curves (969 against 1020 nats for curves 501-1000), about the same for 1001-2000 (1844 against 1832), and worse only after that (3547 against 3098). So the judge starts to object at about the point where wrong sharing starts to cost.
+
+**4. The mirror is a problem for "keep or drop the whole map"**
+The judge says drop it, but sharing along the mirror predicts better than free on 3 of 3 (6742 against 7055 nats in total, 2958 against 3098 in the last block). z &gt; 3 means "separate changes would still help", not "no sharing would be better". Those are different questions, and for an approximate or weak symmetry they can have different answers.
+
+**5. Data 98 for the maps, and where gates depart**
+- Right order 4714, wrong 7467, mirror 6903 nats, so the labels choose the right order on 3 of 3, by 2650-2750.
+- After 900 s on 4000 curves, "begins at all places" has 25.5 / 26.7 / 28.6 % test error with the right order and 67.1 / 65.0 / 64.3 % shuffled.
+- **Padded ends, by counting departures:** weak. The ten end places hold 38-40 % of them (25 % would be even; I had predicted more than half), and with the wrong order they hold 29-58 %, so the count does not prove much.
+- **Padded ends, by the judge:** clearer. With the right order, departing is worth more at the ten end places than at the 20 middle ones on 5 of 5 circuits with 2000 known curves (for example 3.6 against -14.7 nats per place). With the wrong order it never is, except by less than 1 nat in one of five.
+
+**6. Predictions**
+Right: 40 changes together do not tell the orders apart; halves with the right order stay below 3; the mirror is above 3 and stays there without its overconfidence being the reason (I had expected the refit to remove it, wrong); wrong order above right in every pair. Wrong: halves would show the wrong order; `alone` would not work; 1000 + 1000 curves would be enough on 2 of 3.
+
+**Running now** (about an hour): the last step of keep or drop. A map can only be dropped after the judge has seen 4000 curves, so I measure what the decision is worth for circuits learned on all 4000: right, wrong and mirror, shared fully, against nothing shared (44 %, known). That puts the learner together from separate runs; I will say so in the report. After that, the window judged by the same z, on right and wrong order, 3 data sets. No commits, pushes or posts.
