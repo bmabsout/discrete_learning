@@ -1,0 +1,227 @@
+# splits_places_and_files, report of the batch session
+
+Both jobs started at 23:13-23:14 UTC. Predictions, written before any result of either was read, then the table of split-off places (done), then the files.
+
+A. SETTINGS
+(a) off.txt: 2048 gates, 10,000 steps, price 1000, otherwise as the six finals, three at a time. Naming a gate costs ln(16 * inputs^2), so at price 1000 one split costs more than the whole starting loss.
+(b) longer.txt: one difference from your wish. The unfinished-run file is deleted when a run completes, so I have the finished circuit (wires, tables, who follows the pattern) but not the state of its random numbers. I go on from that circuit with NEW random numbers, so it is a valid continuation but not the exact path a single 40,000-step run would have taken. It runs beside (a), on the free core. About 3.3 h, with one planned stop, so about 02:30 UTC.
+Both use splitp.py (= split.py plus three switches, patch below). With its default settings it gives the same rows and the same circuit as split.py in a short trial (512 gates, 60 steps).
+
+B. PREDICTIONS
+(a) mean of the six 27 %; at least 20 % (your registered line): 93 %; every single run at least 20 %: 88 %; 0 places split off in all six: 99 %.
+(b) held-out error, mean of marks 36-40 thousand: 9.2 % (mean of marks 16-20 thousand was 9.85). Below 9.85: 75 %. Below 8.85 (a full point lower): 30 %.
+
+C. WHERE THE 2048-GATE CIRCUITS SPLIT OFF (six finals)
+Position p is the window over samples p to p+7; samples from 20 on are mirrored. So windows 0-12 are wholly normal, 13-19 contain the border, 20-32 are wholly mirrored.
+run | split-off places | in how many gates | by layer 1/2/3/4 | windows 0-12 / 13-19 / 20-32 | test error % | same circuit, split-off places put back to the common pattern
+50/1 | 33 | 3 | 33/0/0/0 | 0/12/21 | 10.25 | 41.70
+50/2 | 49 | 7 | 14/35/0/0 | 12/14/23 | 10.95 | 39.15
+50/3 | 29 | 5 | 28/1/0/0 | 0/9/20 | 10.05 | 40.45
+53/1 | 23 | 3 | 21/0/2/0 | 1/11/11 | 9.20 | 39.65
+53/2 | 37 | 8 | 36/1/0/0 | 1/16/20 | 10.20 | 41.60
+53/3 | 32 | 4 | 32/0/0/0 | 0/11/21 | 10.15 | 41.65
+(I counted the three groups by hand from the position lists; only the pooled line below is printed by the program.)
+Pooled per position 0 to 32: 3 1 1 1 1 1 1 1 1 1 1 1 1 | 2 6 7 15 15 12 12 | 13 12 11 12 12 12 10 10 7 7 5 4 4. Sums 15 | 69 | 119, that is 1.2, 9.9 and 9.2 per position.
+Pooled per layer: 164 / 37 / 2 / 0.
+
+Reading:
+- It is the first layer (81 %), and the border to the end, not the border alone: splitting begins sharply at about window 14-16, where about half the window is mirrored, and thins out after window 28.
+- It is very few gates: 3 to 8 per circuit, and typically one or two of them split off at nearly every window from about 16 on. Those gates are read directly by many others (typically 7 to 24).
+- They are NOT constant flags for "second half", which I had expected. All 203 are gates that need both inputs, every place has its own version, and the outputs still vary with the curve: in the most-split gates the share of ones is e.g. 88.7 % where the pattern is followed and 84.9 % where it is split off (50/1), 87.6 and 83.3 (50/3), 75.7 and 82.7 (53/2). A minority do differ strongly (53/1: 4.2 and 39.9; 53/2: 5.2 and 55.1).
+- So a careful sentence is: "a few widely read first-layer gates look at different things in the mirrored half". How the later gates use that I have not shown.
+- The last column shows that the finished circuit depends on these places. It does not show what a circuit would reach that learned without them; that is what (a) measures. Do not quote 40 % as the price of having no position.
+This table reads the test curves of circuits already finished; nothing was chosen on them.
+
+D. FILES
+sha256: split.py 174ef25f30846f31e873bff6e8c637000d36166dd362ca41adc8b60626bd1811 (4264 bytes); blind.py c281b69ca3861a64efdf373113ed977a34187f9f181a616ebd9be6ce2954ef03; splitp.py cfc3ea17f000095854a13566f0f83083b6e77bbdc27383ee2fcc7d7a5013707e
+
+=====BEGIN split.py=====
+"""
+Circuits that find the position themselves: discover_sharing.learn, unchanged, as the quoted runs used it (one common pattern,
+single gates may split off at single positions at price .3, no position bits), with the folds and counts of big.py and errors on the way.
+
+  python split.py --data 7 --fold 0 --gates 2048 --steps 20000        held-out error every --every steps
+  python split.py --data 50 --fold -1 --gates 2048 --steps 20000      all 4000 curves; test curves at the end, and at 5000 steps
+                                                                      to compare with the quoted runs (no choice is made on them)
+The votes count equally sharply all the time, so a run of 20000 steps passes through the end state of a run of 5000.
+An unfinished run is kept in states/ and continues with the same command.
+"""
+import argparse, json, os, sys, time
+import numpy as np
+import discover_sharing as ds
+from images import Kept
+from structure_descent import kind
+from big import nats
+from blind import arrays
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def look(m, X, y):
+    """Error in percent and nats per curve (mixture over the sharpness, as in big.py). Leaves m as it is"""
+    c, Z = m.c, np.zeros((m.J, X.shape[1]), np.int64)
+    for p in range(m.P):
+        V, S = np.zeros((m.at[-1], X.shape[1]), np.uint8), np.zeros((m.J, X.shape[1]), np.int16)
+        V[:c.d] = X[:, :, p]
+        ds.forward(c.d, m.at, *m.gates(p), V, c.votes, S)
+        Z += S
+    mix = np.array([nats(Z, y, s / (c.votes * m.P) ** .5).sum() for s in np.geomspace(.05, 30, 20)] + [len(y) * np.log(10)])
+    return [round(100 * float((Z.argmax(0) != y).mean()), 3), round(float(mix.min() - np.log(np.exp(mix.min() - mix).mean())) / len(y), 4)]
+
+
+def used(m):
+    """[places, places that need both inputs, distinct, distinct that need both] as discover_sharing.sizes, and gates that split off (places)"""
+    live = np.zeros((m.P, m.c.at[-1]), bool)
+    m.look(live)
+    use, out = live[:, m.c.d:], []
+    real = np.array([kind(t) == 3 for t in range(16)])[m.T[:m.P]]
+    for u in (use, use & real):
+        out += [int(u.sum()), int((u & (m.who < 0)).sum() + (u & (m.who == 0)).any(0).sum())]
+    return [out[0], out[2], out[1], out[3]], int((use & (m.who < 0)).sum()), live
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser()
+    p.add_argument('--data', type=int, default=7)
+    p.add_argument('--fold', type=int, default=0)
+    p.add_argument('--gates', type=int, default=2048)
+    p.add_argument('--seed', type=int, default=1)
+    p.add_argument('--steps', type=int, default=20000)
+    p.add_argument('--every', type=int, default=1000)
+    a = p.parse_args()
+    X, y, Xt, yt = arrays(a.data, a.fold, blind=True)
+    X, Xt = np.ascontiguousarray(X), np.ascontiguousarray(Xt)
+    rng, rows = np.random.default_rng(a.seed), []
+    name = f'd{a.data}_f{a.fold}_g{a.gates}_s{a.seed}_n{a.steps}'
+    os.makedirs(os.path.join(HERE, 'states'), exist_ok=True)
+    state = Kept(os.path.join(HERE, 'states', name), also=rows)
+    m = ds.Shared(len(X), 10, a.gates // 4, 4, X.shape[2], rng, 0)
+    m.free = True
+
+    def row(done):
+        n, off, _ = used(m)
+        r = dict(step=done, train=look(m, X, y), used=n, split=off, seconds=round(state.seconds()))
+        if a.fold >= 0:
+            r['held'] = look(m, Xt, yt)
+        elif done == 5000:
+            r['test'] = look(m, Xt, yt)
+        return r
+
+    def watch(step, live):
+        if (step + 1) % a.every == 0 and step + 1 < a.steps:
+            rows.append(row(step + 1))
+            print(json.dumps(rows[-1]), file=sys.stderr, flush=True)
+    ds.learn(m, X, y, rng, a.steps, 8, price=.3, sharp0=1.4, sharp=1.4, together=True, inputs=.5, single=True, watch=watch, state=state)
+    end = row(a.steps)
+    end['test' if a.fold < 0 else 'held'] = look(m, Xt, yt)
+    assert abs(100 * float((m.run(Xt).argmax(0) != yt).mean()) - end['test' if a.fold < 0 else 'held'][0]) < 1e-3
+    import resource
+    print(json.dumps(dict(rows=rows, end=end, memory=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6, 2))))
+    os.makedirs(os.path.join(HERE, 'saved'), exist_ok=True)
+    np.savez_compressed(os.path.join(HERE, 'saved', 'split_' + name), A=m.A, B=m.B, T=m.T, who=m.who)
+    state.done()
+=====END split.py=====
+
+=====BEGIN blind.patch (big.py to blind.py)=====
+--- big.py
++++ blind.py
+@@ -22,7 +22,7 @@
+     return np.concatenate([W, np.broadcast_to(after[:, None], (P - 1, W.shape[1], P))])
+ 
+ 
+-def arrays(data, fold, n=4000):
++def arrays(data, fold, n=4000, blind=False):
+     """(bits, classes, bits to measure on, classes): fold -1 gives the test curves, 0 to 4 the held-out fifth"""
+     x, y, xt, yt = ib.curves(n, data)
+     x[:, 20:], xt[:, 20:] = -x[:, 20:], -xt[:, 20:]
+@@ -33,7 +33,7 @@
+     out = []
+     for groups in ib.encode(GOOD, x, (x, xt)):
+         w, P = ib.window_bits(groups, 8, 1)
+-        out.append(place_bits(w.reshape(len(w), -1, P), P))
++        out.append(w.reshape(len(w), -1, P) if blind else place_bits(w.reshape(len(w), -1, P), P))
+     return out[0], y, out[1], yt
+ 
+ 
+@@ -69,7 +69,7 @@
+ 
+ 
+ def learn(a):
+-    X, y, Xt, yt = arrays(a.data, a.fold)
++    X, y, Xt, yt = arrays(a.data, a.fold, blind=a.blind)
+     order = np.random.default_rng(12345).permutation(len(y))
+     W, Wt, y = fp.pack(X, order), fp.pack(Xt), y[order]
+     rng = np.random.default_rng(a.seed)
+@@ -94,7 +94,7 @@
+     there = fp.wrong_there(c, Xt, yt)  # the plain evaluation of fast_place.py
+     assert abs(there - end['wrong']) < 1e-3, (there, end)
+     os.makedirs(KEEP, exist_ok=True)
+-    np.savez_compressed(os.path.join(KEEP, f'd{a.data}_f{a.fold}_g{a.gates}_s{a.seed}_sharp{a.sharp:g}_b{a.batch}_q{a.silence:g}'), A=c.A, B=c.B, T=c.T, Z=Z.astype(np.int32), y=yt)
++    np.savez_compressed(os.path.join(KEEP, f'd{a.data}_f{a.fold}_g{a.gates}_s{a.seed}_sharp{a.sharp:g}_b{a.batch}_q{a.silence:g}' + '_blind' * a.blind), A=c.A, B=c.B, T=c.T, Z=Z.astype(np.int32), y=yt)
+     live = np.zeros(c.at[-1], bool)
+     fp.find_live(c.d, c.at[-2], c.A, c.B, c.T, live)
+     import resource
+@@ -148,5 +148,6 @@
+     p.add_argument('--silence', type=float, default=0.)
+     p.add_argument('--silence-from', type=int, default=0)
+     p.add_argument('--seconds', type=int, default=1800)
++    p.add_argument('--blind', action='store_true', help='without the 32 position bits')
+     a = p.parse_args()
+     same_data() if a.mode == 'data' else learn(a)
+=====END blind.patch=====
+
+=====BEGIN splitp.patch (split.py to splitp.py, plain diff)=====
+52a53,55
+>     p.add_argument('--price', type=float, default=.3)
+>     p.add_argument('--start', default='', help='a circuit in saved/ to go on from, with new random numbers')
+>     p.add_argument('--before', type=int, default=0, help='steps that this circuit has behind it, only for the rows')
+57c60
+<     name = f'd{a.data}_f{a.fold}_g{a.gates}_s{a.seed}_n{a.steps}'
+---
+>     name = f'd{a.data}_f{a.fold}_g{a.gates}_s{a.seed}_n{a.steps}' + f'_price{a.price:g}' * (a.price != .3) + f'_after{a.before}' * bool(a.start)
+61a65,70
+>     if a.start:
+>         rng, old = np.random.default_rng([a.seed, a.before]), np.load(os.path.join(HERE, 'saved', a.start))
+>         m.A[:], m.B[:], m.T[:], m.who[:] = old['A'], old['B'], old['T'], old['who']
+>         if not os.path.exists(state.path):
+>             rows.append(dict(step=a.before, train=look(m, X, y), held=look(m, Xt, yt)))
+>             print(json.dumps(rows[-1]), file=sys.stderr, flush=True)
+74c83
+<             rows.append(row(step + 1))
+---
+>             rows.append(row(a.before + step + 1))
+76,77c85,86
+<     ds.learn(m, X, y, rng, a.steps, 8, price=.3, sharp0=1.4, sharp=1.4, together=True, inputs=.5, single=True, watch=watch, state=state)
+<     end = row(a.steps)
+---
+>     ds.learn(m, X, y, rng, a.steps, 8, price=a.price, sharp0=1.4, sharp=1.4, together=True, inputs=.5, single=True, resume=bool(a.start), watch=watch, state=state)
+>     end = row(a.before + a.steps)
+=====END splitp.patch=====
+
+E. LISTS: every line is `split.py --data D --fold F --gates G --seed S --steps N`. Tuning: data 7 fold 0 seed 1, both sizes, 20000 steps. Finals: data 50, 53, fold -1, seeds 1-3, 2048 with 10000 and 16384 with 20000 steps.
+off.txt: `splitp.py --data D --fold -1 --gates 2048 --seed S --steps 10000 --price 1000`. longer.txt: `splitp.py --data 7 --fold 0 --gates 16384 --seed 1 --steps 20000 --start split_d7_f0_g16384_s1_n20000.npz --before 20000`.
+
+F. LOGS IN SHORT FORM (steps: training error %/nats, places at work, distinct gates, split-off places). Test and held-out errors are in the last report.
+2048 d50 s1: 1k 14.05/.4064 40130 1259 41; 2k 7.825/.2307 41216 1285 36; 5k 3.325/.0937 42636 1325 33; 10k 1.325/.0412 44286 1375 33
+2048 d50 s2: 1k 15.075/.434 39932 1295 77; 2k 7.125/.2197 41479 1323 61; 5k 2.575/.0695 43989 1395 54; 10k .975/.0258 45249 1432 49
+2048 d50 s3: 1k 12.725/.3756 39072 1230 44; 2k 7.725/.229 40754 1270 34; 5k 2.725/.0784 42866 1330 31; 10k 1.25/.0332 45012 1393 29
+2048 d53 s1: 1k 13.625/.3777 39662 1246 44; 2k 7.525/.207 40956 1280 34; 5k 2.65/.0783 42869 1329 28; 10k 1.025/.0324 44117 1360 23
+2048 d53 s2: 1k 14.875/.4297 39667 1266 63; 2k 8.0/.2302 41251 1304 52; 5k 2.825/.0863 43165 1349 39; 10k 1.1/.0295 44781 1396 37
+2048 d53 s3: 1k 13.25/.3724 39708 1313 97; 2k 7.1/.2073 40723 1286 51; 5k 2.425/.07 43329 1347 34; 10k 1.025/.0265 45903 1423 32
+16384 d50 s1: 1k 12.3/.3556 368214 11189 31; 5k .075/.0037 361977 10988 19; 10k 0/.0003 362901 11016 19; 15k 0/.0003 363132 11023 19; 20k 0/.0002 364947 11078 19
+16384 d50 s2: 1k 12.25/.3604 368610 11195 25; 5k .15/.0036 362241 10996 19; 10k 0/.0003 363066 11019 17; 15k 0/.0003 364287 11056 17; 20k 0/.0003 367059 11140 17
+16384 d50 s3: 1k 11.925/.3501 370491 11257 30; 5k .05/.0033 367389 11158 25; 10k 0/.0003 368775 11194 19; 15k 0/.0003 369930 11229 19; 20k 0/.0003 372504 11307 19
+16384 d53 s1: 1k 14.1/.4029 370458 11253 27; 5k .075/.0028 363099 11017 14; 10k 0/.0003 364683 11065 14; 15k 0/.0003 365970 11104 14; 20k 0/.0002 368247 11173 14
+16384 d53 s2: 1k 15.0/.4169 368643 11197 26; 5k .05/.0022 366762 11133 19; 10k 0/.0003 369303 11209 18; 15k 0/.0003 370095 11233 18; 20k 0/.0002 372174 11296 18
+16384 d53 s3: 1k 13.5/.3843 372438 11303 17; 5k .05/.0018 365046 11073 11; 10k 0/.0003 366465 11116 11; 15k 0/.0003 368775 11186 11; 20k 0/.0002 370128 11226 10
+2048 d7 f0 s1: 1k 14.406/.4246 40028 1240 27; 5k 4.031/.1123 44089 1360 23; 10k 1.438/.044 46366 1428 22; 15k .906/.0232 47686 1468 22; 20k .406/.0106 48279 1485 22
+16384 d7 f0 s1: 1k 11.719/.3392 369501 11217 20; 5k 0/.0005 364485 11064 19; 10k 0/.0004 365970 11109 19; 15k 0/.0003 370128 11235 19; 20k 0/.0003 370359 11242 19
+(Nats have a floor of about .0003 from the mixture over sharpness, so they no longer show progress at 16384.)
+
+(a) should be complete about 00:05 UTC; I report it then. No commits, pushes or posts.
+
+# Correction by the session: the three groups of table C, counted by program (windows 0-12 / 13-19 / 20-32)
+50/1 0/12/21 | 50/2 13/13/23 | 50/3 0/9/20 | 53/1 1/9/13 | 53/2 1/15/21 | 53/3 0/11/21. The pooled line was right.
+
+# In the coordinating session
+split.py, blind.py, splitp.py have the stated checksums (batches/splits/). First 1000 steps of data 50 seed 1 repeated: train 14.05 / .4064, 40130 places, 1259 distinct, 41 split off, as in the log.

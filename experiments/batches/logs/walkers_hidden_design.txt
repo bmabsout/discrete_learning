@@ -68,3 +68,6 @@ SHA256 (list that run.sh checks) 2c7f090e7192a325da7b20f8f45cd7b16572dd5869aa644
 core.py differs from the step 3 version in one line (a new state left open ends the walk); the step 3 tables have no open entries, so their numbers do not change.
 Command: bash run.sh 101-160 101-120 scored. The whole script was tried on world 1.
 If the container is lost, the frozen files go with it. If you want them safe before the run, say so and I send them as text first. Nothing committed, pushed or posted.
+
+# In the coordinating session
+Frozen files saved in batches/walkers/, all checksums right. check3.py passes. On practice worlds 1-6 with 10 clean pairs: E .855 (6 of 6 proven, 0.04 s), P .798, random .844, true table .950.

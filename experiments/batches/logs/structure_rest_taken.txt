@@ -1,0 +1,22 @@
+# structure_rest_taken, report of the batch session
+
+Last tuning round is done: ARM 3 (resting alone) is taken and frozen. The design follows once the network is tuned.
+
+Difference from arm 0 (data 7, 50, 98 x seeds 1, 2):
+- Zones (42 runs): error -.10 +- .13 points, nats -.14 +- .35 % -> passes
+- Maps (18 runs): nats -1.80 +- .59 %, error -.64 +- .24 points -> passes
+  right 7034 -> 6724 (-310 +- 99; -213 without right 50 seed 1), wrong 10752 -> 10633 (-119 +- 15), mirror 10563 -> 10563
+- On the mirror, arm 3 is the same as arm 0 in all six runs. The changes that lose clearly there come in the last block, so nothing is left to rest. Resting is therefore a gain on right and wrong only.
+23 of the 60 arm-3 values are arm 2's runs, where its margin had refused nothing.
+
+Arm 4 (run where arm 3 went back: 5 mirror runs, 3 zone runs): undone changes on the mirror 16 -> 6, but nats +25 +- 49 and error +.69 +- .55 points against arm 3. It also passes, but is not better by 1 s.e., so by the reading arm 3 stays. The forbidden flips cost nothing measurable, so the flip-flopping on the mirror is untidy rather than expensive.
+
+My five predictions: 1 (zones the same, 75 %) right; 2 (maps at least 1.5 % fewer nats, 85 %) right as the mean of per-run percentages, 1.80, and just right on summed nats, 1.51; 3 (mirror still goes back in at least 3 of 6, 85 %) right, 5 of 6; 4 (arm 4 better, 45 %) wrong; 5 (3 or 4 taken, 75 %) right.
+
+Frozen code: frozen_arms.py 5ec3aa74..., which you already have. --back is not needed, and with it at 0 my newer file (c15e4556...) makes the same decisions. Options: zones `--rest --last 1`; maps `--examples 8000 --each 15 --steps 60 --rest`. check and check_map pass on the newer file.
+
+EARLY WARNING on the network, before any tuning, one run each, data 7 seed 1:
+- right map: an ordinary three-layer convolution (47k weights) has 17.8 % error in 30 s of processor time, against 26.9 % for arm 0 (mean of 6: arm 3 25.5 %) in about 1350 s. It pays 6714 nats, against 6887 for the learner and 6833 for the kept map.
+- zones, border: convolution 5.2 % error against 6.8 % (arm 0, mean of 6), but 1893 nats against 1274. With few curves it is much worse, at 2000 curves better.
+- wrong map: a small dense net has 53.9 % error against 36.2 %, and 12124 nats against 10752.
+So "a network of equal time cannot do this" will most likely be false for the right map, and perhaps for the final error on zones. The tuning sweep (data 7, then 50 and 98) is running. I will write the predictions from its result, not from the hope. Nothing has been run on 200-205. No commits, pushes or posts.
