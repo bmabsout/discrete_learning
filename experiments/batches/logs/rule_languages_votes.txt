@@ -1,0 +1,25 @@
+# rule_languages_votes, report of the batch session
+
+Both additions, worked out from the logged lengths. Limit: the log has whole nats and the NUMBER of wrong new pairs per program, with the pairs named only for the shortest. So I give a vote only where the gaps decide it, whichever pairs the others miss.
+
+(1) VOTE WITH exp(-nats). Each different program counts once, over both kinds of start. New pairs right of 25, shortest alone -&gt; vote:
+split | with calls | without calls
+7 both | 25 -&gt; 25 | 23 -&gt; 23
+50 both | 25 -&gt; 25 | 23 -&gt; 23
+98 both | 19 -&gt; 19 | 23 -&gt; at most 23
+7 free | 25 -&gt; 25 | 24 -&gt; 24
+50 free | 25 -&gt; 25 | 25 -&gt; 25
+98 free | 25 -&gt; 25 | 25 -&gt; 25
+- 98 both with calls: as you expected, no change. The 97-nat program holds about 95% of the weight, the adder about 5% (2 to 12% given the rounding).
+- 98 both without calls: a 96-nat program (2 wrong) against two entries at 97 (6 wrong each). Whether those two are one program or two, and the rounding, decide if the vote loses more pairs. Open.
+- Can the weights be trusted? Not as probabilities. The vote never repairs a wrong shortest program, and it is then very sure: without calls on 50 both the right adder is 26 nats behind (weight about 1e-11), on 98 both 31 nats. With calls they pointed the right way on 5 of 6 splits, by 10 nats or more. Six splits, one seed each, are too few to calibrate anything.
+- The weights cover only programs the search found, and with calls the adder's weight on 7 both and 50 free comes from the start at the right adder. From nothing alone those two still vote 25 of 25, with longer right programs.
+
+(2) WHICH PAIR SEPARATES 97 FROM 100 ON 98 BOTH: any one of six: 1+7, 7+1, 3+5, 5+3, 7+9, 9+7. The two agree on the other 19 new pairs, so asking those tells nothing between them.
+Would the most-disputed rule pick one?
+- With votes weighted by exp(-nats): yes, for certain. These two programs hold nearly all the weight, so only those six pairs are in real dispute.
+- With the rule as coded (each different ANSWER one equal vote): not known for this pool. There were 5 different answers and I did not log which pairs the others miss; it could pick a pair that separates two long programs instead. In the gates run on the same split its first question was 1+7, one of the six.
+- One question refutes the 97-nat program, but need not leave the adder on top: other wrong programs (2 pairs wrong, 119 nats and up) were found, and a new search could find shorter ones. The gates run needed 4 questions here.
+So the weighted form looks like the better rule once lengths differ this much. I have not tested it and leave the coded rule as it is for the six runs in progress.
+
+Search: understood, I will not build a better one. The six asking runs go on, then the main batch unchanged. Nothing committed or pushed.
