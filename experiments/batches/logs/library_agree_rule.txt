@@ -1,0 +1,13 @@
+# library_agree_rule, report of the batch session
+
+Library project: "agree" for low/high is now fixed, written 08:41 UTC before any low/high repeat was run (agree.txt, sha256 7ec7a8de0ccadfbbf3c51fb9543c2b2c94941f77daa3f9f40cc8b328491d8168).
+
+Pairs: same task, data, curves per class and arm, draw 1, old against corrected learner; 24 per arm, 5 arms. Measure: ln(new error / old error), errors floored at .1%.
+AGREE if both hold: (a) for every arm the mean log ratio is within 2 standard errors of 0; (b) the order of the arms by mean ln(error) is unchanged, where two arms may swap if their paired difference is within 1 standard error of 0 in the first batch.
+Otherwise all of low/high is repeated and only that counts.
+
+This is looser than your example in two places. 2 standard errors, not 1: with five arms and no real change, at least one would pass 1 standard error in about 85% of cases. I will report which arms do. Swaps between ties: in the first batch nothing0, votes0 and further are tied on this average (mean ln error 1.47, 1.46, 1.45; differences .00-.02, standard errors .06-.10), so their order is chance. If you want it stricter, say so before about 11:30 UTC, when these runs should start.
+
+The tie is over all four sizes together; by size the three arms do differ (votes0 lower at 10-100 curves per class, higher at 300), and the report shows them by size.
+
+I will also report how often the exact test refuses because of the summed positions in an ordinary circuit, as you asked. No commits, pushes or posts.
