@@ -3,3 +3,4 @@ __pycache__/
 *.so
 /experiments/new_region_*.npz
 /experiments/bench_*
+/experiments/saved/
