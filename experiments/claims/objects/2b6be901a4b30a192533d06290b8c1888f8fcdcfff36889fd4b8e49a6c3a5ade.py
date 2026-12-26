@@ -1,0 +1,1 @@
+Change(genesis='6bd675ff3480cda3896b9eb60b488bc667dc4bfae3e252155bb6a8d520b95378', deps=('9d49e72b3e8b9d98667c36b8f4bd3c680b3f3b369c11624c3126f96e30df5f18',), event=Settled(name='votes_given_230', at=datetime(2026, 12, 26, 22, 32, 21, 919822), actor='assistant', phase='held', concerns=()))

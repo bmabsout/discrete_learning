@@ -1,0 +1,67 @@
+# shared_composed_result, report of the batch session
+
+STAGE 3, PART B: SCORED RESULT OF THE TABLE ARMS. 420 of 420 pieces exit 0, seeds 230-235, frozen programs. The networks are still to come, so B6 and B10 are open.
+
+IN SHORT. B4 failed and B5 held, as registered. But the conclusion I tied to that pair, "the limit is F_t and g learning at the same time", is at most half right. With the KNOWN g1, plain restarts are enough. With a LEARNED g1, even perfect votes are not. The larger fault is that g1 is learned alone and fixed before g2 exists.
+
+CRITERIA (matched world, 40 tasks, best of 4 starts)
+B1 learned >= 3 points better than one table: 6/6 MET (p .8)
+B2 learned better than random g1: 5/6 MET (.6)
+B3 on the known g1, g2 becomes the part: 5/6 MET (needed 4; .7)
+B4 both learned, g2 becomes the part: 0/6 FAILED (.1)
+B5 votes given and kept: 6/6 MET (.85)
+B7 one wide table better than learned: 3/6 not met (.5)
+B8 40 tasks better than 5, same total: 1/6 not met (.5); the opposite in 5 of 6
+B9 free world, learned better than one table: 6/6 MET (.75)
+B6, B10: wait for the networks
+
+MATCHED WORLD. Error on new tasks, mean of 30-300, seeds 230..235 | "is there an LL" error of the chosen start | starts with LL <= 10
+known                11.4 11.7 10.6 11.8 11.5 11.0 |  3.3  4.5  4.2  3.9  3.7  4.5 | 6 of 6
+votes given          11.4 12.0 10.8 12.5 11.8 11.0 |  3.5  4.7  4.9  4.7  3.7  4.5 | 12 of 12
+kept                 10.9 11.8 10.5 11.6 11.6 10.2 |  3.3  5.1  4.9  4.7  3.7  4.5 | 6 of 6
+true, 40 tasks       11.0 11.9 16.3 10.9 12.6 10.1 |  3.3  5.5 13.9  4.7  3.9  4.5 | 13 of 24
+true, 20             11.0 13.4 10.3 11.1 11.3 10.2 |  3.4  5.9  4.2  4.6  3.7  4.5 | 18 of 24
+true, 10             11.1 11.2 10.5 10.8 11.6 11.0 |  3.4  4.5  4.2  3.9  3.7  4.5 | 17 of 24
+true, 5              11.6 12.1 10.6 10.9 11.3 10.7 |  3.3  4.5  4.2  3.9  3.7  4.5 | 19 of 24
+learned, 40          23.9 26.4 18.4 26.3 21.0 21.4 | 28.8 31.3 16.1 30.1 15.2 20.7 | 0 of 24
+learned, 20          18.8 17.9 14.9 18.9 21.2 23.2 | 15.5 15.7 10.4 16.5 14.6 24.1 | 0 of 24
+learned, 10          18.5 18.0 25.0 16.1 22.5 18.9 | 15.7 11.8 22.9 10.5 19.5 16.5 | 0 of 24
+learned, 5           17.0 16.8 19.2 25.1 14.6 19.1 | 13.5 13.2 13.0 29.6 12.0 16.5 | 0 of 24
+random g1            24.2 27.1 23.3 30.4 25.7 21.4 | 20.7 22.1 19.7 24.4 21.5 14.7 | 0 of 24
+wide table           22.4 25.0 25.3 24.8 26.0 23.7 | 10.2 11.4 15.0 12.9 18.3 13.9 | 0 of 24
+one table            32.2 30.8 31.0 32.1 30.7 35.4 | 52.8 48.3 49.1 50.4 51.3 48.9 | 0 of 24
+g1given              32.7 31.7 32.1 33.4 31.3 35.8 | 52.8 51.1 49.1 50.4 51.5 48.2 | 0 of 6
+FREE WORLD, mean of six seeds, 30/100/300: known 12.8 12.3 12.1 | true 12.5 11.4 11.2 | learned 19.9 18.5 18.2 | random g1 23.6 22.1 21.7 | wide 24.7 23.9 24.0 | one table 26.0 25.4 24.6
+The linear reader gives the same picture. With it, 2 of the 72 "learned" starts with 20, 10 or 5 tasks just pass 10% (9.7 both).
+
+YOUR QUESTIONS
+Does g2 become the corner? On the right first layer yes, in 5 of 6 seeds and 13 of 24 single starts. On a first layer it had to learn: never.
+Does it need the layer it was given? It needs the RIGHT one. A learned g1 is better than a random one (B2), but by 3 points on average, and neither is enough.
+How many tasks? 5 are enough on the known g1. More tasks with fewer images each are no better, and with g1 learned they look worse. Tasks and images per task change together here, so I cannot say which of the two matters.
+
+AFTER THE RUN, exploratory, same seeds: is the corner within reach on the learned g1? I learned g2 on it with the votes of the known corner given (2 starts each, best shown), LL error:
+on the learned g1: 17.7 28.7 14.7 30.8 17.0 14.1 | on the random g1: 12.8 15.7 19.9 16.5 18.5 10.5 | on the known g1 (B5): 3.5-4.9
+So with ideal votes a random g1 is no worse a basis than the learned one, on average better. The learned g1 responds to a broad mix, 10 to 25 of the 40 commonest windows, single pixels and line ends included, not just to rows and columns of three. That is reasonable for what it was asked to do: in this world one layer alone gains nothing from being a clean line piece.
+Limit of this check: the votes used one output of g2 only.
+
+THE REAL NETWORK, seed 7, no scored run yet. Start 3 at 24000 steps: held-out 9.4 | LL 4.5, so 3 of 4 starts at rate .03 are at 11.3 or better. Rate .01 works too: start 0 has 11.6 | 6.3 at 12000. The binary one: no start below LL 44 at 24000. It learns both layers TOGETHER, which fits the diagnosis above.
+
+THE OWNER'S QUESTION: cutting the network into tables (seed 7, starts 0 and 2, readers refitted). Held-out | LL:
+real network:            11.0 | 6.5     11.3 | 6.4
+only g2 cut at 0:        11.9 | 7.4     11.9 | 7.3
+both cut at 0:           36.2 | 45.2    21.7 | 24.1
+So g2 can be read off as a table, g1 cannot: it carries graded values. In start 2, one g1 unit cut at 0 is exactly "column of 3" among the 24 commonest windows (3 windows differ from the empty one, precisely the three columns), and the other is "row of 3" plus rows of 2. In start 0 neither unit has such a name. So a plain cut does not give a circuit. Sharpening during training, or more than one bit per g1 output, would be the thing to try.
+
+NEXT, unless you object
+1. Finish the doubling to 48000 (running) and freeze the network setting.
+2. Scored networks with 2 starts instead of 4: 4 would take about 5 hours on 4 CPUs, 2 about 2.5. Both kinds, matched and free world would double that again, so I propose the matched world only, and B10 stays unanswered; tell me if you want it.
+3. The extra row at equal compute: "learned" with about 90 starts per seed, the time of 2 network starts. About 1.3 hours.
+4. Next step on seed 7. Given the above I would put the soft start first, with both layers learned together, and test the other three arms with g1 learned as well. On the known g1 alone they would repair something that restarts already repair.
+
+sha256: post_b.py 476ec5c4581402cb896a14587908b26110cf05953f320808fbb5ede95fc0af1a; look_net.py 9ab832da2d5e49d87c6c67e39a5006e7fbce435dedfa8afae18b2c09d26d11e6; nets_long.py ea48c741f30b506e085b56ff4b29e34a1b0cd6bda1040e09eece97fece44b313. Code of part B when you want it (about 30 KB).
+
+# In the coordinating session
+Dialectic: composed_part_230 failed (0 of 6), votes_given_230 held (6 of 6). The second holds for the true first layer only: on a learned first layer
+the given votes did not bring the second layer to the corner (exploratory, after the run). So the reading fixed beforehand, "B5 held and B4 failed means the limit is
+readers and function learning at the same time", is wrong or at most half right; learning the first layer alone and freezing it is the larger fault.
+Next: both layers learned together, soft and hard, and a first layer with more output symbols. Networks (B6) still to come, with 2 starts against the tables' 4.
