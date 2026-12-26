@@ -1,0 +1,25 @@
+# free_wiring_audit_and_repeat, report of the batch session
+
+AUDIT PASSED, AND DATA 7 REPEATED WITH THE REPAIRED CODE. Plain annealing of wires, block and names, no list, perfect counts. The condition you set (sum right in at least 4 of 5) is met: 5 of 5.
+
+target | right on all new pairs | found by the annealing itself, seconds until every label was explained
+sum, seeds 1-5 | 5 of 5 | 5 of 5: 2, 80, 1, 5, 16
+down, 1-3 | 3 of 3 | 3 of 3: 2, 1, 1
+threes, 1-5 | 5 of 5 (64 new pairs each) | 3 of 5: 192, 360, 161 (seeds 3, 4, 5); seeds 1 and 2 not in 1500 s
+scrambled, 1-2 | - | 0 of 2: best wiring leaves 3413 and 3307 nats, 64 and 62 wrong bits; open gates won both, no false claim
+Programs: sum 100-111 nats with 4 calls, down 102-106 with 3, threes 109-118 with 4 where the annealing found it.
+
+READ THE 5 OF 5 FOR THREES WITH CARE. In seeds 1 and 2 the wiring was still wrong at the limit (26 and 34 wrong bits). The 20 s of shortening in compose afterwards got to 0 wrong and right new pairs, from the unfinished wiring in seed 2 (169 nats, 6 calls) and from open gates in seed 1 (169 nats, no calls). So the wiring search itself has 3 of 5. In the scored runs I will report both counts, the search's first.
+
+RATES, successes of starts (300000 changes, heat 3 to .2 cells):
+sum: 10 of 555 and 15 of 897 starts, 11 s of work per success both times. With 100000 changes 7 of 1690, with 1 million 3 of 148 (16 and 37 s). 53 of 54 successes in the tuning had all 25 new pairs right; one had 8% wrong, so explaining the shown pairs is not quite proof.
+threes: in tuning 1 success in 5 minutes to 15 of work or none (0 of 1186 starts in 220 s at the setting above; 1 of 323 at 1 million changes, heat 1.5). In the runs above 3 successes in 14 400 starts, about 20 minutes each. Rare, and few.
+Tried for threes: new names from 30-200 random beginnings for the best tenth of the starts: 0 successes in 6 x 200 s, no gain; left off.
+Equal limit: growing had 1500 s too; on the sum 1 of 1 in 1218 s, on down 1 of 1 in 464 s, on threes 0 of 1. Growing did not have the fault.
+
+THE AUDIT (audit_wiring.py, plain Python, own count of wrong bits and of the wiring's price): 200 random wirings, blocks and names each for 75 cells of sums, 192 cells of threes, 20-200 random cells with scrambled labels; after 1000 changes the running cost, and the best cost with its number of wrong bits, equal the count from scratch in all 1200 comparisons. A cost below zero raises an error.
+I put the old kind of fault back in to see whether the audit catches it. The first version did not for 75 cells: the fault makes some states dear, cooling leads away from them, and the end looks clean. Now every other beginning walks at great heat; the fault is caught at the second beginning. Worth knowing for other audits of annealing: check a hot walk, not only the end.
+free_wiring.py 1527049940fcda3db6b950d977cccef53c13f4fd40312203345cb296b12511d5
+audit_wiring.py c72a13fb529bd712ced8e66c775ff2be231ffd4f730b366f7f4665b5ab754e74
+
+NOW RUNNING: sums of 4, 6, 8 bits (192 of 256, 1024 of 4096, 2048 of 65536 cells shown at random), names given and sought, about half an hour; then growing on the same with the names given, under your two hours. Then the frozen design with predictions. No commits or pushes.
