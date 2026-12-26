@@ -1,0 +1,30 @@
+# read_loop_design, report of the batch session
+
+READING ALONG A SEQUENCE, ANY LENGTH: design (read_loop.py, new file; written 26 Dec before any code or run). I go on without waiting. No commits, pushes or posts.
+
+KNOWN. The basic result exists. Deep Symbolic Learning (r): parity of 4 images of 0/1 learned from the last label only, 98.7 % at length 20, by a network reader and a free table. MetaAbd (r): sums and products, trained at lengths 2-5, tested up to 100, with add and mult given. "Learning Minimal Symbolic Representations and Temporal Rules from Visual Sequences", 2025 (search result only, not read) learns automaton and reader together. So "a loop from sequence labels" is NOT our claim. Open, as far as I found: readers of gates learned by exact changes, a state that is no sum and is not visible in every label, and prediction of the next block deciding loop or no loop, one reader or several.
+
+TASK. C different curves in sequences of length 1-4, equally many of each length; "without length 1": 2-4, same C. Each curve is used once. One label per sequence. Rules: parity (of the sum of classes), sum10 (sum modulo 10), largest, and hidden: a random machine over the classes with 6 states and 3 labels, drawn by the data seed, every state reached within 2 steps and any two told apart within 2 more, so lengths 1-4 can fix it in principle. Test: 2000 new curves, 4000 sequences each at 4, 8, 16, 32. Main size C = 4000; then 1000 and 16000.
+
+MODEL. Reader = fast_place's circuit with votes for 16 nameless symbols, P(u | curve) = softmax. State = one of 16 codes, next = f(state, symbol), label = o(state). Loss = -log P(label), summed over all symbol strings exactly by the forward recursion. For one curve with the rest fixed the likelihood is linear in P(u | curve), so a gate gets exact effects per case with weights c(u) from forward and backward; a change is accepted only by the exact loss over all sequences.
+f: T a table, learned by counting (expected transitions), then hardened, states merged if the loss allows. G gates on 4+4 bits, searched on those counts together with the names of states and symbols. T is the first stage and the reference.
+
+CEILING. From the reader's confusions (symbol named by majority on the training curves) the error at length n of the TRUE update with this reader is a Markov chain on (true state, believed state), exact for independent uniform classes. I report it, the same measured on the very test sequences (paired, less noise), and the learned model's distance to it. Reading softly can beat this ceiling, so hard and soft are both given.
+
+CHOICE. Reader shared or one per step; update shared or one per step: 4 structures. Each block of sequences is predicted by a model learned from nothing on the earlier ones (blocks end at 250 500 1000 2000 4000 curves), calibrated as in R3jt's code. Worlds: true loop; reader truly different (every second curve mirrored); update truly different (add, then subtract, in turn). A choice counts as right only if it follows the world. A model with an update per step says nothing beyond length 4; that is its nature, and I count it as such.
+
+OPPONENTS, tuned at random on data 7 by validation at lengths 1-4 only, same number of settings: GRU and small transformer over a shared network reader that reads windows and adds votes (R3jt's finding: the fair reader). Third, the nearest known method: the same network reader with a free soft table of 16 states (as in Deep Symbolic Learning). Reported on 50 and 98, 3 seeds.
+
+PREDICTIONS (C = 4000, data 50 and 98, 3 seeds, unless said)
+1. With length 1: exact update found in at least 5 of 6 runs: parity 95 %, largest 85 %, sum10 80 %, hidden 45 %.
+2. Where the update is exact, the error at 32 is within 1 point of the ceiling on the same sequences: 90 %.
+3. The ceiling itself is bad: with 5-7 % reader error sum10 at length 32 is 75-85 % wrong (guessing: 90), parity 40-50 (guessing: 50), largest under 15. So for sums only the distance says anything: 90 %.
+4. Without length 1: reader error at most 1.5 times larger where it learns: 60 %. Exact in at least 4 of 6: parity 75 %, largest 55 %, sum10 45 %, hidden 25 %. Failures come from two classes under one symbol.
+5. G finds an exact short form for parity and hidden or largest in most runs, for sum10 in fewer than half: 65 %. G is not needed for length: T is as good at 32 whenever all cells were seen: 85 %.
+6. Choice: at 4000 the right one of 4 in at least 80 % of cases: 60 %; shared reader right from 500 curves on: 75 %; the update is harder to decide than the reader: 70 %.
+7. GRU and transformer: at 32 more than 10 points worse than their own reader's ceiling on sum10: 85 %; on largest the GRU within 5 points: 50 %. The transformer fails beyond length 4 on all but largest: 80 %.
+8. The network reader with the free table is the strongest opponent; where it finds the update it is as near to its ceiling as we are: 75 %. Then our gain, if any, is only the reader's error and the choice of structure.
+READING. The claim holds if at 4000 on data 50 and 98, sum10 and hidden, the learned machine is within 1 point of its ceiling at 32 in at least 5 of 6 runs each.
+MAIN RISKS. Symbols merged at the start; duplicate states that never matter up to length 4 but do later; a hidden machine that the data do not fix.
+
+(design file sha256 b6700bbd418af36cfb1f91d64170a113dd8e6557fd6f6662173c0566cb471236)
